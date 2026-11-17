@@ -1,0 +1,28 @@
+{
+  "tasks_file": "/tmp/smoke_tasks.json",
+  "timeout_sim": 180.0,
+  "n_tasks": 1,
+  "n_success": 1,
+  "success_rate": 1.0,
+  "results": [
+    {
+      "status": "succeeded",
+      "sim_duration": 14.97,
+      "wall_duration": 47.41,
+      "path_len": 5.73,
+      "name": "smoke_forward_6m",
+      "goal": [
+        -0.46,
+        -2.0
+      ],
+      "final": [
+        -0.536,
+        -2.296
+      ],
+      "dist_to_goal": 0.306,
+      "distance_remaining_last": 0.25899043679237366,
+      "amcl_err": 0.018,
+      "success": true
+    }
+  ]
+}

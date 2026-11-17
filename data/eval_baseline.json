@@ -1,0 +1,104 @@
+{
+  "tasks_file": "configs/tasks/baseline_tasks.json",
+  "timeout_sim": 180.0,
+  "n_tasks": 5,
+  "n_success": 5,
+  "success_rate": 1.0,
+  "results": [
+    {
+      "status": "succeeded",
+      "sim_duration": 14.07,
+      "wall_duration": 45.3,
+      "path_len": 5.7,
+      "name": "forward_6m",
+      "goal": [
+        -0.46,
+        -2.0
+      ],
+      "final": [
+        -0.505,
+        -2.306
+      ],
+      "dist_to_goal": 0.309,
+      "distance_remaining_last": 0.2690834403038025,
+      "amcl_err": 0.161,
+      "success": true
+    },
+    {
+      "status": "succeeded",
+      "sim_duration": 28.37,
+      "wall_duration": 89.26,
+      "path_len": 11.68,
+      "name": "corridor_mid",
+      "goal": [
+        -0.46,
+        4.0
+      ],
+      "final": [
+        -0.462,
+        3.673
+      ],
+      "dist_to_goal": 0.327,
+      "distance_remaining_last": 0.2690834403038025,
+      "amcl_err": 0.129,
+      "success": true
+    },
+    {
+      "status": "succeeded",
+      "sim_duration": 42.87,
+      "wall_duration": 143.67,
+      "path_len": 17.74,
+      "name": "corridor_far",
+      "goal": [
+        -0.46,
+        10.0
+      ],
+      "final": [
+        -0.556,
+        9.724
+      ],
+      "dist_to_goal": 0.292,
+      "distance_remaining_last": 0.2589907944202423,
+      "amcl_err": 0.048,
+      "success": true
+    },
+    {
+      "status": "succeeded",
+      "sim_duration": 26.4,
+      "wall_duration": 88.7,
+      "path_len": 6.14,
+      "name": "side_right",
+      "goal": [
+        4.0,
+        -4.0
+      ],
+      "final": [
+        3.969,
+        -4.038
+      ],
+      "dist_to_goal": 0.049,
+      "distance_remaining_last": 0.04091867804527283,
+      "amcl_err": 0.068,
+      "success": true
+    },
+    {
+      "status": "succeeded",
+      "sim_duration": 4.23,
+      "wall_duration": 14.15,
+      "path_len": 1.28,
+      "name": "return_near",
+      "goal": [
+        -0.46,
+        -6.5
+      ],
+      "final": [
+        -0.352,
+        -6.734
+      ],
+      "dist_to_goal": 0.257,
+      "distance_remaining_last": 0.264794260263443,
+      "amcl_err": 0.207,
+      "success": true
+    }
+  ]
+}

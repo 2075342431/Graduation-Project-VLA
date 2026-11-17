@@ -1,0 +1,17 @@
+{
+  "version": 1,
+  "num_tokens": 256,
+  "num_steps": 6,
+  "token_dt": 0.1,
+  "token_horizon": 0.6000000000000001,
+  "footprint": {
+    "width": 0.8,
+    "length": 1.0
+  },
+  "limits": {
+    "v_max": 0.6,
+    "w_max": 0.8
+  },
+  "samples_used": 33969,
+  "seed": 0
+}

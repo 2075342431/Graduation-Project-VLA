@@ -1,0 +1,22 @@
+#usda 1.0
+(
+    defaultPrim = "World"
+    doc = """果园导航场景：引用原始 orchard 包，去掉自带的 Ranger Mini/机械臂和 ROS OmniGraph。
+
+    机器人由 configs/scene_orchard.py 单独 spawn（关节驱动参数由 IsaacLab 重配），
+    相机/雷达由桥接脚本自己发布，避免和包里 OmniGraph 的 /odom、/camera 话题重复。
+    根级的 /Graph、/PhysicsScene、/Render 位于原始文件 defaultPrim 之外，reference 时不会带入。
+    """
+    metersPerUnit = 1
+    upAxis = "Z"
+)
+
+def Xform "World" (
+    prepend references = @./orchard_package_20261028_101939/apple_orchard_3trees_cameras.usd@
+)
+{
+    over "ranger_mini_01" (active = false) {}
+    over "nero_gripper_d435" (active = false) {}
+    over "ActionGraph" (active = false) {}
+    over "ApplePickPhysics" (active = false) {}
+}

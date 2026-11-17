@@ -1,0 +1,581 @@
+"""用 Nav2 作为专家，在 Isaac 果园里逐任务采集 VLA 示范数据（HDF5）。
+
+每条 episode 记录：
+  - 前视 RGB（JPEG 压缩，默认 5 Hz）
+  - 专家指令 /cmd_vel（Nav2 输出）
+  - 真值里程计 /odom（30 Hz）、雷达 /scan（对齐到图像）
+  - 语言指令、任务类型、目标点（地图系 + 每帧车体系）
+  - 成功/失败、仿真起止时间、相机内参
+
+运行前提：Isaac 桥接已在跑（/camera、/odom、/scan、/cmd_vel、/reset），
+宿主机 Nav2 已 bringup（/navigate_to_pose）。推荐流程：
+
+  scripts/collect_episodes.sh --tasks configs/tasks/orchard_approach.json
+
+数据写到 data/episodes/<scene>/<task>_<时间>.h5，另写 summary.json。
+"""
+
+import argparse
+import datetime as dt
+import json
+import math
+import os
+import re
+import time
+from pathlib import Path
+
+import cv2
+import h5py
+import numpy as np
+import rclpy
+from action_msgs.msg import GoalStatus
+from geometry_msgs.msg import PoseStamped, PoseWithCovarianceStamped, Twist
+from nav2_msgs.action import NavigateToPose
+from nav_msgs.msg import Odometry
+from rclpy.action import ActionClient
+from rclpy.node import Node
+from rclpy.qos import (DurabilityPolicy, QoSProfile, ReliabilityPolicy,
+                       qos_profile_sensor_data)
+from sensor_msgs.msg import CameraInfo, Image, LaserScan
+from std_msgs.msg import String
+from std_srvs.srv import Trigger
+
+STATUS_NAMES = {
+    GoalStatus.STATUS_SUCCEEDED: "succeeded",
+    GoalStatus.STATUS_ABORTED: "aborted",
+    GoalStatus.STATUS_CANCELED: "canceled",
+}
+
+
+def stamp_s(msg):
+    return msg.header.stamp.sec + msg.header.stamp.nanosec * 1e-9
+
+
+def yaw_from_quat(q):
+    return math.atan2(2 * (q.w * q.z + q.x * q.y), 1 - 2 * (q.y * q.y + q.z * q.z))
+
+
+def image_to_bgr(msg):
+    arr = np.frombuffer(msg.data, dtype=np.uint8).reshape(msg.height, msg.width, -1)
+    if msg.encoding.lower() in ("rgb8", "rgba8"):
+        return arr[..., :3][..., ::-1].copy()
+    if msg.encoding.lower() in ("bgr8", "bgra8"):
+        return arr[..., :3].copy()
+    raise ValueError(f"unsupported image encoding: {msg.encoding}")
+
+
+def image_to_depth(msg):
+    if msg.encoding.lower() != "32fc1":
+        raise ValueError(f"unsupported depth encoding: {msg.encoding}")
+    return np.frombuffer(msg.data, dtype=np.float32).reshape(msg.height, msg.width).copy()
+
+
+def jpeg_encode(bgr, quality):
+    ok, buf = cv2.imencode(".jpg", bgr, [cv2.IMWRITE_JPEG_QUALITY, int(quality)])
+    if not ok:
+        raise RuntimeError("cv2.imencode failed")
+    return np.frombuffer(buf.tobytes(), dtype=np.uint8)
+
+
+def depth_encode(depth_m):
+    mm = np.clip(np.nan_to_num(depth_m, nan=0.0, posinf=0.0) * 1000.0, 0, 65535)
+    ok, buf = cv2.imencode(".png", mm.astype(np.uint16))
+    if not ok:
+        raise RuntimeError("cv2.imencode depth failed")
+    return np.frombuffer(buf.tobytes(), dtype=np.uint8)
+
+
+_BLANK_PNG = np.frombuffer(
+    cv2.imencode(".png", np.zeros((1, 1), dtype=np.uint16))[1].tobytes(), dtype=np.uint8)
+
+
+class Episode:
+    """单条 episode 的内存缓冲与 HDF5 落盘。"""
+
+    def __init__(self, task, out_dir, fps, store_scan=True, store_depth=False,
+                 depth_scale_mm=1):
+        self.task = task
+        self.out_dir = Path(out_dir)
+        self.fps = float(fps)
+        self.store_scan = bool(store_scan)
+        self._depth_enabled = bool(store_depth)
+        self.depth_scale_mm = depth_scale_mm
+
+        self.goal = None
+        self.t = []
+        self.rgb_jpeg = []
+        self.depth_png = []
+        self.depth_valid = []
+        self.goal_ego = []
+        self.scan = []
+        self.odom = []          # (t, x, y, yaw, v, w)
+        self.cmd = []           # (t, v, w)
+        self.cam_info = None
+        self.latest_odom = None
+        self.latest_scan = None
+        self.latest_depth = None
+        self.last_img_t = None
+
+    def add_odom(self, t, x, y, yaw, v, w):
+        self.latest_odom = (t, x, y, yaw, v, w)
+        self.odom.append(self.latest_odom)
+
+    def add_cmd(self, t, v, w):
+        self.cmd.append((t, v, w))
+
+    def add_scan(self, t, ranges):
+        self.latest_scan = (t, ranges)
+
+    def add_image(self, msg):
+        t = stamp_s(msg)
+        if self.last_img_t is not None and t - self.last_img_t < 1.0 / self.fps - 1e-6:
+            return False
+        self.last_img_t = t
+
+        if self.goal is None or self.latest_odom is None:
+            # 丢帧而不是写零标签：首帧可能早于新 recorder 收到第一条 odom
+            return False
+
+        self.t.append(t)
+        self.rgb_jpeg.append(jpeg_encode(image_to_bgr(msg), 88))
+        _, x, y, yaw, _, _ = self.latest_odom
+        dx, dy = self.goal[0] - x, self.goal[1] - y
+        c, s = math.cos(-yaw), math.sin(-yaw)
+        self.goal_ego.append(np.array(
+            [c * dx - s * dy, s * dx + c * dy, math.hypot(dx, dy)], dtype=np.float32))
+
+        if self.store_scan:
+            if self.latest_scan is not None and abs(self.latest_scan[0] - t) < 0.3:
+                self.scan.append(self.latest_scan[1].copy())
+            else:
+                self.scan.append(np.full(360, np.inf, dtype=np.float32))
+
+        if self.latest_depth is not None and abs(self.latest_depth[0] - t) < 0.3:
+            self.depth_png.append(self.latest_depth[1])
+            self.depth_valid.append(1)
+        elif self.depth_png is not None and self._depth_enabled:
+            self.depth_png.append(_BLANK_PNG)
+            self.depth_valid.append(0)
+        return True
+
+    def add_depth(self, msg):
+        self.latest_depth = (stamp_s(msg), depth_encode(image_to_depth(msg)))
+
+    def save(self, success, status):
+        if len(self.t) < 5:
+            return None
+
+        ts = np.asarray(self.t, dtype=np.float64)
+        odom = np.asarray(self.odom, dtype=np.float64) if self.odom else np.zeros((0, 6))
+        cmd = np.asarray(self.cmd, dtype=np.float64) if self.cmd else np.zeros((0, 3))
+
+        def sample(rows, cols, max_dt=None):
+            if len(rows) == 0:
+                return np.zeros((len(ts), cols), dtype=np.float32)
+            rt = rows[:, 0]
+            idx = np.searchsorted(rt, ts)
+            idx = np.clip(idx, 1, len(rt) - 1)
+            left = np.abs(rt[idx - 1] - ts)
+            right = np.abs(rt[idx] - ts)
+            pick = np.where(right < left, idx, idx - 1)
+            out = rows[pick, 1:].astype(np.float32)
+            if max_dt is not None:
+                out[np.abs(rt[pick] - ts) > max_dt] = 0.0
+            return out
+
+        odom_at_img = sample(odom, 5, max_dt=0.2)[:, :4]   # x, y, yaw, v
+        cmd_at_img = sample(cmd, 2, max_dt=0.3)            # v, w
+        goal_ego = np.asarray(self.goal_ego, dtype=np.float32)
+
+        name = re.sub(r"[^A-Za-z0-9_.-]+", "_", self.task["name"])[:48]
+        stamp = dt.datetime.now().strftime("%Y%m%d_%H%M%S")
+        path = self.out_dir / f"{name}_{stamp}.h5"
+        n = 1
+        while path.exists():
+            path = self.out_dir / f"{name}_{stamp}_{n}.h5"
+            n += 1
+        self.out_dir.mkdir(parents=True, exist_ok=True)
+
+        with h5py.File(path, "w") as f:
+            a = f.attrs
+            a["instruction"] = self.task.get("instruction", self.task["name"])
+            a["instruction_zh"] = self.task.get("instruction_zh", "")
+            a["task_name"] = self.task["name"]
+            a["task_type"] = self.task.get("task_type", "navigate")
+            a["target"] = self.task.get("target", "")
+            a["scene"] = self.task.get("scene", "orchard")
+            a["success"] = int(bool(success))
+            a["status"] = status
+            a["fps"] = self.fps
+            a["sim_start"] = float(ts[0])
+            a["sim_end"] = float(ts[-1])
+            a["duration_sim"] = float(ts[-1] - ts[0])
+            if self.goal is not None:
+                a["goal_global"] = np.asarray(self.goal, dtype=np.float64)
+            if self.cam_info is not None:
+                a["camera_fx"] = float(self.cam_info[0])
+                a["camera_fy"] = float(self.cam_info[1])
+                a["camera_cx"] = float(self.cam_info[2])
+                a["camera_cy"] = float(self.cam_info[3])
+                a["camera_width"] = int(self.cam_info[4])
+                a["camera_height"] = int(self.cam_info[5])
+
+            f.create_dataset("t", data=ts)
+            vlen = h5py.vlen_dtype(np.dtype("uint8"))
+            d = f.create_dataset("rgb_jpeg", (len(self.rgb_jpeg),), dtype=vlen)
+            for i, b in enumerate(self.rgb_jpeg):
+                d[i] = b
+            if self.depth_png:
+                d = f.create_dataset("depth_png", (len(self.depth_png),), dtype=vlen)
+                for i, b in enumerate(self.depth_png):
+                    d[i] = b
+                f.create_dataset("depth_valid", data=np.asarray(self.depth_valid, dtype=np.uint8))
+                f.attrs["depth_scale_mm"] = self.depth_scale_mm
+
+            f.create_dataset("goal_ego", data=goal_ego, compression="gzip", compression_opts=4)
+            f.create_dataset("odom_at_img", data=odom_at_img, compression="gzip", compression_opts=4)
+            f.create_dataset("cmd_at_img", data=cmd_at_img, compression="gzip", compression_opts=4)
+            f.create_dataset("odom", data=odom, compression="gzip", compression_opts=4)
+            f.create_dataset("cmd", data=cmd, compression="gzip", compression_opts=4)
+            if self.store_scan:
+                f.create_dataset("scan", data=np.asarray(self.scan, dtype=np.float32),
+                                 compression="gzip", compression_opts=4)
+        return str(path)
+
+
+class Collector(Node):
+    def __init__(self, args):
+        super().__init__("episode_collector")
+        self.args = args
+        self.rec = None
+        self.latest_odom = None
+        self.cam_info = None
+        self.goal = None
+
+        self.create_subscription(Image, "/camera/color/image_raw",
+                                 self.on_image, qos_profile_sensor_data)
+        if args.depth:
+            self.create_subscription(Image, "/camera/depth/image_rect_raw",
+                                     self.on_depth, qos_profile_sensor_data)
+        self.create_subscription(Odometry, "/odom", self.on_odom, 50)
+        self.create_subscription(Twist, "/cmd_vel", self.on_cmd, qos_profile_sensor_data)
+        self.create_subscription(LaserScan, "/scan", self.on_scan, qos_profile_sensor_data)
+        self.create_subscription(CameraInfo, "/camera/color/camera_info",
+                                 self.on_cam_info, 10)
+
+        self.instruction_pub = self.create_publisher(
+            String, "/task/instruction",
+            QoSProfile(depth=1, durability=DurabilityPolicy.TRANSIENT_LOCAL,
+                       reliability=ReliabilityPolicy.RELIABLE))
+
+        self.reset_cli = self.create_client(Trigger, "/reset")
+        self.pose_pub = self.create_publisher(PoseWithCovarianceStamped, "/initialpose", 10)
+        self.action_cli = ActionClient(self, NavigateToPose, "/navigate_to_pose")
+
+        self.out_dir = Path(args.out)
+        self.out_dir.mkdir(parents=True, exist_ok=True)
+        self.summary_path = self.out_dir / "summary.json"
+
+    # ---------- callbacks ----------
+    def on_odom(self, m):
+        p, q = m.pose.pose.position, m.pose.pose.orientation
+        t = stamp_s(m)
+        self.latest_odom = (t, p.x, p.y, yaw_from_quat(q),
+                            m.twist.twist.linear.x, m.twist.twist.angular.z)
+        if self.rec is not None:
+            self.rec.add_odom(*self.latest_odom)
+
+    def on_cmd(self, m):
+        t = self.sim_now()
+        if self.rec is not None and t is not None:
+            self.rec.add_cmd(t, m.linear.x, m.angular.z)
+
+    def on_scan(self, m):
+        if self.rec is not None:
+            self.rec.add_scan(stamp_s(m), np.asarray(m.ranges, dtype=np.float32))
+
+    def on_cam_info(self, m):
+        self.cam_info = (m.k[0], m.k[4], m.k[2], m.k[5], m.width, m.height)
+        if self.rec is not None:
+            self.rec.cam_info = self.cam_info
+
+    def on_image(self, m):
+        if self.rec is not None:
+            self.rec.add_image(m)
+
+    def on_depth(self, m):
+        if self.rec is not None:
+            self.rec.add_depth(m)
+
+    # ---------- helpers ----------
+    def sim_now(self):
+        return None if self.latest_odom is None else self.latest_odom[0]
+
+    def spin_until(self, pred, timeout_sim=5.0, wall_guard=20.0):
+        t0 = self.sim_now()
+        w0 = time.time()
+        while rclpy.ok():
+            rclpy.spin_once(self, timeout_sec=0.05)
+            if pred():
+                return True
+            if t0 is not None and self.sim_now() is not None and self.sim_now() - t0 > timeout_sim:
+                return False
+            if time.time() - w0 > wall_guard:
+                return False
+        return False
+
+    def seed_amcl(self):
+        if self.latest_odom is None:
+            return False
+        _, x, y, yaw, _, _ = self.latest_odom
+        m = PoseWithCovarianceStamped()
+        m.header.frame_id = "map"
+        m.pose.pose.position.x = float(x)
+        m.pose.pose.position.y = float(y)
+        m.pose.pose.orientation.z = float(math.sin(yaw / 2))
+        m.pose.pose.orientation.w = float(math.cos(yaw / 2))
+        m.pose.covariance[0] = m.pose.covariance[7] = 0.05
+        m.pose.covariance[35] = 0.02
+        for _ in range(5):
+            m.header.stamp = self.get_clock().now().to_msg()
+            self.pose_pub.publish(m)
+            self.spin_until(lambda: False, 0.2, wall_guard=8.0)
+        return True
+
+    def reset_and_seed(self, spawn):
+        if not self.reset_cli.wait_for_service(timeout_sec=5.0):
+            print("collect: /reset 不可用（桥接在跑吗？）", flush=True)
+            return False
+        fut = self.reset_cli.call_async(Trigger.Request())
+        if not self.spin_until(lambda: fut.done(), 5.0, wall_guard=15.0):
+            return False
+        self.spin_until(
+            lambda: self.latest_odom is not None and
+            math.hypot(self.latest_odom[1] - spawn[0], self.latest_odom[2] - spawn[1]) < 0.6,
+            8.0, wall_guard=20.0)
+        self.spin_until(lambda: False, 1.0, wall_guard=10.0)
+        self.seed_amcl()
+        self.spin_until(lambda: False, 1.0, wall_guard=10.0)
+        return True
+
+    def start(self, task, goal):
+        self.goal = goal
+        self.rec = Episode(task, self.out_dir, self.args.fps,
+                           store_scan=not self.args.no_scan,
+                           store_depth=self.args.depth,
+                           depth_scale_mm=1)
+        self.rec.goal = goal
+        self.rec.cam_info = self.cam_info
+        if self.latest_odom is not None:
+            self.rec.add_odom(*self.latest_odom)
+
+        msg = String()
+        msg.data = task.get("instruction", task["name"])
+        self.instruction_pub.publish(msg)
+        print(f"collect: 开始记录 {task['name']} | {msg.data}", flush=True)
+
+    def stop(self, success, status):
+        rec, self.rec = self.rec, None
+        self.goal = None
+        if rec is None:
+            return None
+        path = rec.save(success, status)
+        if path is None:
+            print("collect: 帧数不足，丢弃本条", flush=True)
+            return None
+        entry = {
+            "task": rec.task["name"],
+            "instruction": rec.task.get("instruction", ""),
+            "task_type": rec.task.get("task_type", "navigate"),
+            "path": path,
+            "frames": len(rec.t),
+            "duration_sim": float(rec.t[-1] - rec.t[0]),
+            "success": bool(success),
+            "status": status,
+        }
+        if self.summary_path.exists():
+            summary = json.loads(self.summary_path.read_text())
+        else:
+            summary = {"episodes": []}
+        summary["episodes"].append(entry)
+        self.summary_path.write_text(json.dumps(summary, indent=2, ensure_ascii=False))
+        print(f"collect: 保存 {path} ({entry['frames']} 帧, "
+              f"{entry['duration_sim']:.1f} 仿真秒, {status})", flush=True)
+        return path
+
+
+def load_tasks(path):
+    cfg = json.loads(Path(path).read_text())
+    tasks = []
+    for raw in cfg.get("tasks", []):
+        task = dict(raw)
+        if "goal" in task:
+            goal = [float(v) for v in task["goal"]]
+        else:
+            goal = [float(task["x"]), float(task["y"]), float(task.get("yaw", 0.0))]
+        task["goal"] = goal
+        task.setdefault("name", f"task_{len(tasks)}")
+        task.setdefault("instruction", task["name"])
+        task.setdefault("instruction_zh", task["instruction"])
+        task.setdefault("task_type", "navigate")
+        task.setdefault("timeout_sim", float(cfg.get("timeout_sim", 120.0)))
+        task.setdefault("spawn", list(cfg.get("spawn", [0.5, 0.5])))
+        tasks.append(task)
+    return tasks
+
+
+def self_test(out):
+    out = Path(out)
+    task = {"name": "self_test", "instruction": "stop beside the tree trunk",
+            "task_type": "approach_tree", "target": "tree_1"}
+    rec = Episode(task, out, fps=5.0)
+    rec.goal = (2.0, 1.2)
+    rng = np.random.default_rng(0)
+    for i in range(60):
+        t = i * 0.2
+        rec.t.append(t)
+        rec.rgb_jpeg.append(jpeg_encode(
+            rng.integers(0, 255, (360, 640, 3), dtype=np.uint8), 88))
+        rec.goal_ego.append(np.array([2.0 - 0.1 * i, 1.2, 1.0], dtype=np.float32))
+        rec.odom.append((t, 0.1 * i, 0.0, 0.0, 0.4, 0.1))
+        rec.cmd.append((t, 0.4, 0.1))
+        rec.scan.append(np.full(360, 3.0, dtype=np.float32))
+    rec.cam_info = (549.75, 549.75, 320.0, 180.0, 640, 360)
+    path = rec.save(True, "succeeded")
+    with h5py.File(path, "r") as f:
+        print("self-test:", path)
+        print(" attrs:", dict(f.attrs))
+        for k in ("t", "goal_ego", "odom_at_img", "cmd_at_img", "odom", "cmd", "scan"):
+            print(f" {k}: {f[k].shape}")
+        print(" rgb_jpeg[0]:", f["rgb_jpeg"][0].shape)
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--tasks", default="configs/tasks/orchard_approach.json")
+    ap.add_argument("--out", default="data/episodes/orchard")
+    ap.add_argument("--fps", type=float, default=5.0, help="图像采样率（仿真时间）")
+    ap.add_argument("--max-episodes", type=int, default=0, help="0=全部")
+    ap.add_argument("--repeat", type=int, default=1, help="任务列表重复次数（增加数据量）")
+    ap.add_argument("--continuous", action="store_true",
+                    help="任务之间不回出生点（从上一终点继续，起始位姿更多样）")
+    ap.add_argument("--goal-jitter", type=float, default=0.0,
+                    help="每个任务目标点随机偏移幅度（米），增加示范多样性")
+    ap.add_argument("--depth", action="store_true", help="同时记录 16-bit PNG 深度")
+    ap.add_argument("--no-scan", action="store_true")
+    ap.add_argument("--timeout", type=float, default=0.0,
+                    help="覆盖任务超时（仿真秒），0=用任务文件")
+    ap.add_argument("--self-test", action="store_true")
+    args = ap.parse_args()
+
+    if args.self_test:
+        self_test(args.out)
+        return 0
+
+    tasks = load_tasks(args.tasks)
+    tasks = [dict(t) for _ in range(max(1, args.repeat)) for t in tasks]
+    rng = np.random.default_rng(0)
+    if args.goal_jitter > 0:
+        for task in tasks:
+            task["goal"] = [task["goal"][0] + float(rng.uniform(-args.goal_jitter, args.goal_jitter)),
+                            task["goal"][1] + float(rng.uniform(-args.goal_jitter, args.goal_jitter)),
+                            task["goal"][2]]
+    rclpy.init()
+    node = Collector(args)
+    print(f"collect: {len(tasks)} 个任务 -> {args.out}", flush=True)
+
+    if not node.spin_until(lambda: node.latest_odom is not None, 10.0, wall_guard=30.0):
+        print("collect: 没有 /odom（桥接在跑吗？）", flush=True)
+        node.destroy_node()
+        rclpy.shutdown()
+        return 2
+    if not node.action_cli.wait_for_server(timeout_sec=15.0):
+        print("collect: /navigate_to_pose 不可用（宿主机 Nav2 没起？）", flush=True)
+        node.destroy_node()
+        rclpy.shutdown()
+        return 1
+
+    saved = 0
+    base_tasks = max(1, len(tasks) // max(1, args.repeat))
+    for task_i, task in enumerate(tasks):
+        if args.max_episodes and saved >= args.max_episodes:
+            break
+        variants = task.get("instructions")
+        if variants:
+            task = dict(task)
+            vi = (task_i // base_tasks) % len(variants)
+            task["instruction"] = variants[vi]
+            zh = task.get("instructions_zh")
+            if zh and vi < len(zh):
+                task["instruction_zh"] = zh[vi]
+        timeout = args.timeout or task["timeout_sim"]
+        print(f"\ncollect: ==== {task['name']} -> {task['goal']} "
+              f"(timeout {timeout:.0f} 仿真秒) ====", flush=True)
+        if task_i == 0 or not args.continuous:
+            if not node.reset_and_seed(task["spawn"]):
+                print("collect: reset 失败，跳过", flush=True)
+                continue
+        else:
+            node.spin_until(lambda: False, 1.0, wall_guard=10.0)
+
+        node.start(task, task["goal"][:2])
+        node.spin_until(lambda: node.rec is not None and len(node.rec.t) >= 3,
+                        3.0, wall_guard=15.0)
+
+        goal = NavigateToPose.Goal()
+        goal.pose = PoseStamped()
+        goal.pose.header.frame_id = "map"
+        now_s = node.sim_now() or 0.0
+        goal.pose.header.stamp.sec = int(now_s)
+        goal.pose.header.stamp.nanosec = int((now_s - int(now_s)) * 1e9)
+        goal.pose.pose.position.x = float(task["goal"][0])
+        goal.pose.pose.position.y = float(task["goal"][1])
+        goal.pose.pose.orientation.z = float(math.sin(task["goal"][2] / 2))
+        goal.pose.pose.orientation.w = float(math.cos(task["goal"][2] / 2))
+
+        send_fut = node.action_cli.send_goal_async(goal)
+        if not node.spin_until(lambda: send_fut.done(), 5.0, wall_guard=15.0):
+            node.stop(False, "send_timeout")
+            continue
+        gh = send_fut.result()
+        if not gh.accepted:
+            print("collect: 目标被拒绝", flush=True)
+            node.stop(False, "rejected")
+            continue
+
+        t0 = node.sim_now()
+        w0 = time.time()
+        res_fut = gh.get_result_async()
+        timed_out = False
+        while rclpy.ok() and not res_fut.done():
+            rclpy.spin_once(node, timeout_sec=0.1)
+            if node.sim_now() is not None and t0 is not None and node.sim_now() - t0 > timeout:
+                gh.cancel_goal_async()
+                timed_out = True
+                break
+            if time.time() - w0 > timeout * 5.0 + 60.0:
+                gh.cancel_goal_async()
+                timed_out = True
+                break
+        if timed_out:
+            node.spin_until(lambda: False, 1.0, wall_guard=10.0)
+            node.stop(False, "timeout")
+            node.reset_and_seed(task["spawn"])
+            continue
+        status = res_fut.result().status
+        success = status == GoalStatus.STATUS_SUCCEEDED
+        node.spin_until(lambda: False, 1.0, wall_guard=10.0)
+        path = node.stop(success, STATUS_NAMES.get(status, f"status_{status}"))
+        if path is not None:
+            saved += 1
+        if not success:
+            node.reset_and_seed(task["spawn"])
+
+    print(f"\ncollect: 完成，保存 {saved} 条 episode -> {node.out_dir}", flush=True)
+    node.destroy_node()
+    rclpy.shutdown()
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

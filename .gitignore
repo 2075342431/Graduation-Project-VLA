@@ -1,0 +1,27 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+venv/
+
+# 运行产物（体积大，可由脚本重建）
+/assets/*
+!/assets/orchard/
+/assets/orchard/*
+!/assets/orchard/orchard_nav.usda
+/data/*
+!/data/eval_*.json
+!/data/eval_vla/
+/logs/
+/runs/
+*.log
+
+# 编译产物（源码在 tools/nvenc_fix/*.c）
+/tools/nvenc_fix/*.so
+/tools/nvenc_fix/nvenc_probe
+
+# 编辑器 / 系统
+.vscode/
+.idea/
+.DS_Store

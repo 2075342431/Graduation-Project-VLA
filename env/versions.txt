@@ -1,0 +1,37 @@
+# 版本快照 2026-11-10T15:03:40+08:00
+isaac_sim: 6.0.1-rc.7+release.42383.32955d8d.gl
+isaaclab_repo: 3.0.0
+python: 3.12.13
+torch: 2.10.0+cu128
+cuda_build: 12.8
+numpy: 2.5.4
+sm120: (12, 0)
+NVIDIA GeForce RTX 5090, 595.71.05
+
+# CoWorld-VLA 复现环境快照 2026-11-16T18:20:00+08:00
+# 独立 uv venv：/workspace/coworld_env（Python 3.10.22）
+coworld_repo: AFARI-Research/CoWorld-VLA @ main (2026-11)
+coworld_python: 3.10.22
+coworld_torch: 2.10.0+cu128
+coworld_transformers: 5.20.2
+coworld_nuplan_devkit: 1.2.0
+coworld_navsim: 1.1.0（navtest 136 log / 12146 token）
+coworld_numpy: 1.26.4
+coworld_timm: 1.0.31
+coworld_ckpt: hmq1211/CoWorld-VLA model_state_dict.pt（bf16, 5.69B 参数）
+coworld_vlm: Qwen/Qwen3-VL-2B-Instruct
+coworld_vggt: facebook/VGGT-1B（model.safetensors）
+coworld_vjepa: vjepa2_1_vitG_384.pt（Meta 官方）
+coworld_patch: models/vlm/qwen3_vl.py 用 COWORLD_ATTN_IMPL 切换 attention（默认 sdpa，替代 flash-attn）
+coworld_data: OpenScene v1.1 navtest 仅解压 CAM_F0（75,122 帧，15GB）
+
+# CoWorld-VLA 复现结果 2026-11-16
+coworld_result_v1_pdms: 0.9001（navtest 12,146 场景，全部有效；论文 90.0）
+coworld_result_subset242: 0.9114（5 log / 242 场景）
+coworld_eval_time: 2h45m（单卡 RTX 5090，1.22 it/s，显存峰值 29.3GB）
+coworld_output: /workspace/navsim_workspace/exp/pdm_full/2026.11.16.18.20.34/
+
+# CoWorld-VLA NAVSIM v2.2 EPDMS 2026-11-17
+coworld_navsim_v2: 2.2（/workspace/navsim_v2，PYTHONPATH 遮蔽 v1.1）
+coworld_cache_v2: /workspace/navsim_workspace/exp/metric_cache_v2（12,146 场景，8 线程约 68 分钟）
+coworld_result_subset242_epdms: 0.9014（5 log / 242 场景，one-stage navtest 协议）

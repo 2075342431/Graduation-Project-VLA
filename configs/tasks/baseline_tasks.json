@@ -1,0 +1,10 @@
+{
+  "timeout_sim": 180.0,
+  "tasks": [
+    {"name": "forward_6m",   "x": -0.46, "y": -2.0, "yaw": 1.5708},
+    {"name": "corridor_mid", "x": -0.46, "y": 4.0,  "yaw": 1.5708},
+    {"name": "corridor_far", "x": -0.46, "y": 10.0, "yaw": 1.5708},
+    {"name": "side_right",   "x": 4.0,   "y": -4.0, "yaw": 0.0},
+    {"name": "return_near",  "x": -0.46, "y": -6.5, "yaw": 1.5708}
+  ]
+}

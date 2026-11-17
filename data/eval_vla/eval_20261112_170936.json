@@ -1,0 +1,88 @@
+{
+  "results": [
+    {
+      "task": "approach_tree1_front",
+      "instruction": "Drive forward and stop beside the trunk of the first tree on the left.",
+      "goal": [
+        2.0,
+        1.2,
+        0.7752
+      ],
+      "success": true,
+      "final_dist": 0.4956371125136929,
+      "duration_sim": 4.066666667000163,
+      "min_scan": 1.6961421966552734,
+      "collided": false
+    },
+    {
+      "task": "approach_tree2_middle",
+      "instruction": "Drive down the row and stop beside the second tree.",
+      "goal": [
+        4.5,
+        1.2,
+        0.7752
+      ],
+      "success": true,
+      "final_dist": 0.49376012871806196,
+      "duration_sim": 10.63333333300011,
+      "min_scan": 1.156965970993042,
+      "collided": false
+    },
+    {
+      "task": "approach_tree3_far",
+      "instruction": "Continue to the third tree in the row and stop beside its trunk.",
+      "goal": [
+        7.0,
+        1.2,
+        0.7752
+      ],
+      "success": true,
+      "final_dist": 0.49378318914236496,
+      "duration_sim": 15.333333332999928,
+      "min_scan": 1.0022835731506348,
+      "collided": false
+    },
+    {
+      "task": "approach_tree1_near",
+      "instruction": "Approach the nearest apple tree and stop next to its trunk.",
+      "goal": [
+        2.0,
+        1.2,
+        0.7752
+      ],
+      "success": true,
+      "final_dist": 0.49790162490921597,
+      "duration_sim": 0.8666666670001177,
+      "min_scan": 1.7063559293746948,
+      "collided": false
+    },
+    {
+      "task": "approach_tree2_trunk",
+      "instruction": "Go to the middle apple tree and stop next to the trunk.",
+      "goal": [
+        4.5,
+        1.2,
+        0.7752
+      ],
+      "success": true,
+      "final_dist": 0.494241952715015,
+      "duration_sim": 10.733333334000008,
+      "min_scan": 1.0669283866882324,
+      "collided": false
+    },
+    {
+      "task": "approach_tree3_last",
+      "instruction": "Drive to the last tree on the left and stop next to it.",
+      "goal": [
+        7.0,
+        1.2,
+        0.7752
+      ],
+      "success": true,
+      "final_dist": 0.4932659455073085,
+      "duration_sim": 16.166666667000072,
+      "min_scan": 0.9317961931228638,
+      "collided": false
+    }
+  ]
+}

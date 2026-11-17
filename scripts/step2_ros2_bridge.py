@@ -1,0 +1,507 @@
+"""阶段 2/5：Isaac Sim -> ROS 2 桥接。
+
+两种机器人/场景（--robot 选择）：
+    nova_carter（默认）  Nova Carter + Simple_Warehouse
+    ranger               AgileX Ranger Mini 底盘（4 轮，差速模式，转向锁直）+ 果园场景
+
+发布：
+    /clock                        rosgraph_msgs/Clock
+    /odom                         nav_msgs/Odometry        odom -> base_link
+    /tf, /tf_static               tf2_msgs/TFMessage
+    /scan                         sensor_msgs/LaserScan     2D 雷达（PhysX raycast）
+    /camera/color/image_raw       sensor_msgs/Image         rgb8
+    /camera/depth/image_rect_raw  sensor_msgs/Image         32FC1 (m)
+    /camera/*/camera_info         sensor_msgs/CameraInfo
+
+订阅：
+    /cmd_vel                      geometry_msgs/Twist -> 轮速
+
+服务：
+    /reset                        std_srvs/Trigger -> 瞬移回出生点并清零速度（任务重置）
+
+运行（必须先 source Isaac 自带的 ROS 2 环境，见 scripts/step2_run.sh）：
+    scripts/step2_run.sh --headless --duration 30
+    scripts/step2_run.sh --robot ranger --livestream 2     # 果园 + Ranger Mini
+"""
+
+import argparse
+import math
+import os
+import sys
+import time
+
+from isaaclab.app import AppLauncher
+
+PROJECT_ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+sys.path.insert(0, PROJECT_ROOT)
+
+import configs.step1_config as C
+import configs.step2_config as R
+
+parser = argparse.ArgumentParser(description="Stage2/5 ROS2 bridge")
+parser.add_argument("--duration", type=float, default=0.0, help="仿真运行秒数，0 表示一直跑")
+parser.add_argument("--autodrive", action="store_true", help="不依赖 ROS 指令，脚本化行驶（冒烟测试）")
+parser.add_argument("--robot", choices=["nova_carter", "ranger"], default="nova_carter",
+                    help="nova_carter: 仓库 + Nova Carter；ranger: 果园 + Ranger Mini")
+AppLauncher.add_app_launcher_args(parser)
+args_cli = parser.parse_args()
+args_cli.enable_cameras = True
+
+if args_cli.robot == "ranger":
+    import configs.step5_config as P
+    import configs.scene_orchard as scene_orchard
+
+app_launcher = AppLauncher(args_cli)
+simulation_app = app_launcher.app
+
+import omni.kit.app
+
+omni.kit.app.get_app().get_extension_manager().set_extension_enabled_immediate("isaacsim.ros2.bridge", True)
+
+import carb
+import numpy as np
+import torch
+
+import isaaclab.sim as sim_utils
+import omni.physx
+from isaaclab.scene import InteractiveScene
+from isaaclab.sim import SimulationContext
+
+from configs.scene import NovaWarehouseSceneCfg
+
+import rclpy
+from builtin_interfaces.msg import Time as TimeMsg
+from geometry_msgs.msg import Quaternion, TransformStamped, Twist, Vector3
+from nav_msgs.msg import Odometry
+from rclpy.node import Node
+from rclpy.qos import DurabilityPolicy, HistoryPolicy, QoSProfile, ReliabilityPolicy, qos_profile_sensor_data
+from rosgraph_msgs.msg import Clock
+from sensor_msgs.msg import CameraInfo, Image, LaserScan
+from std_msgs.msg import Header
+from std_srvs.srv import Trigger
+from tf2_msgs.msg import TFMessage
+
+ROBOT_PRIM_MARK = "/NovaCarter/"
+
+
+def quat_to_mat(q):
+    """(x,y,z,w) -> 3x3 rotation matrix."""
+    x, y, z, w = q
+    return np.array(
+        [
+            [1 - 2 * (y * y + z * z), 2 * (x * y - z * w), 2 * (x * z + y * w)],
+            [2 * (x * y + z * w), 1 - 2 * (x * x + z * z), 2 * (y * z - x * w)],
+            [2 * (x * z - y * w), 2 * (y * z + x * w), 1 - 2 * (x * x + y * y)],
+        ]
+    )
+
+
+def sim_time_msg(t):
+    sec = int(t)
+    return TimeMsg(sec=sec, nanosec=int((t - sec) * 1e9))
+
+
+def header(frame, t):
+    h = Header()
+    h.stamp = sim_time_msg(t)
+    h.frame_id = frame
+    return h
+
+
+def main():
+    log = lambda m: print(f"[bridge] {m}", flush=True)  # noqa: E731
+    ranger = args_cli.robot == "ranger"
+
+    log("creating SimulationContext")
+    sim = SimulationContext(
+        sim_utils.SimulationCfg(dt=C.PHYSICS_DT, device="cuda:0", enable_scene_query_support=True)
+    )
+    log(f"creating scene robot={args_cli.robot}")
+    if ranger:
+        scene = InteractiveScene(scene_orchard.OrchardRangerSceneCfg(num_envs=1, env_spacing=0.0))
+        spawn_pos, spawn_rot = P.SPAWN_POS, P.SPAWN_ROT
+        robot_mark = P.ROBOT_PRIM_MARK
+        wheel_r, wheel_base = P.WHEEL_RADIUS, P.TRACK
+        scan_offset, cam_pos, cam_rot = P.SCAN_OFFSET, P.CAM_POS, P.CAM_ROT
+    else:
+        scene = InteractiveScene(NovaWarehouseSceneCfg(num_envs=1, env_spacing=0.0))
+        spawn_pos, spawn_rot = C.SPAWN_POS, C.SPAWN_ROT
+        robot_mark = ROBOT_PRIM_MARK
+        wheel_r, wheel_base = C.WHEEL_RADIUS, C.WHEEL_BASE
+        scan_offset, cam_pos, cam_rot = R.SCAN_OFFSET, C.CAM_POS, C.CAM_ROT
+    if ranger:
+        log(f"trunk colliders added: {P.add_trunk_colliders()}")
+    sim.reset()
+    log("sim reset done")
+
+    robot = scene["robot"]
+    camera = scene["camera"]
+
+    # ---- 实时流的跟车相机 ----
+    # 流编码的是应用窗口视口，默认相机不对着车；启用 livestream 时把视口切到 /World/StreamCam，
+    # 主循环里每帧把它放在车后上方看向车。
+    stream_cam = None
+    try:
+        import omni.kit.viewport.utility as vp_util
+        import omni.usd
+        from pxr import Gf, UsdGeom
+
+        if omni.kit.app.get_app().get_extension_manager().is_extension_enabled("omni.kit.livestream.app"):
+            stage = omni.usd.get_context().get_stage()
+            cam = UsdGeom.Camera.Define(stage, "/World/StreamCam")
+            cam.GetFocalLengthAttr().Set(14.0)
+            cam.GetClippingRangeAttr().Set(Gf.Vec2f(0.05, 500.0))
+            xf = UsdGeom.Xformable(cam.GetPrim())
+            xf.ClearXformOpOrder()
+            tr_op = xf.AddTranslateOp()
+            or_op = xf.AddOrientOp()
+            vp = vp_util.get_active_viewport()
+            if vp is not None:
+                vp.camera_path = "/World/StreamCam"
+                stream_cam = (tr_op, or_op)
+                log("stream follow camera -> /World/StreamCam")
+            else:
+                log("livestream 已启用但找不到活动视口，流里可能仍是默认相机")
+    except Exception as exc:
+        log(f"stream follow camera 不可用: {exc}")
+
+    joint_names = list(robot.joint_names)
+    lower = [n.lower() for n in joint_names]
+    if ranger:
+        # Ranger Mini：4WS，4 个转向关节走位置伺服，4 个轮子按逆解速度滚动
+        steer_ids = [i for i, n in enumerate(lower) if n in P.STEERING_JOINTS]
+        wheel_ids = {n: i for i, n in enumerate(lower) if n.endswith("_wheel")}
+        left_ids = [i for i, n in enumerate(lower) if n in P.LEFT_WHEELS]
+        right_ids = [i for i, n in enumerate(lower) if n in P.RIGHT_WHEELS]
+    else:
+        # 只驱动 joint_wheel_left/right；joint_caster_* 也是 "wheel+left/right"，但那是被动万向轮，
+        # 给它的 Z 轴转轴下发速度会让轮架乱转（曾导致转向发散/原地打转）
+        left_ids = [i for i, n in enumerate(lower) if n.endswith("wheel_left")]
+        right_ids = [i for i, n in enumerate(lower) if n.endswith("wheel_right")]
+    log(f"joints={joint_names}")
+    log(f"wheel ids left={left_ids} right={right_ids}")
+
+    num_joints = len(joint_names)
+    sim_dt = sim.get_physics_dt()
+    sim_step = 0
+
+    # ---- 4WS 逆解（Ranger Mini）----
+    # 每轮转角 alpha_i = atan2(w*x_i, v - w*y_i)，轮速 = (v - w*y_i, w*x_i)·(cos a, sin a) / r。
+    # 转向关节符号相对车身朝向取反（steer_sign=-1）。原地转所需 ±127° 超过转向限位 ±120°，
+    # 不可行时沿车身 x 平移 ICR（v' = w*d）取最近可行解 —— 用很小的前向漂移换取原地旋转。
+    WHEEL_XY = {"fr": (0.25, -0.19), "fl": (0.25, 0.19), "rl": (-0.25, 0.19), "rr": (-0.23, -0.206)}
+    STEER_SIGN = -1.0
+    ALPHA_MAX = 2.05
+    _cand = np.arange(-8.0, 8.0 + 1e-9, 0.02)
+    _wxy = np.array([WHEEL_XY[k] for k in ("fr", "fl", "rl", "rr")])
+
+    def project_twist(v, w):
+        # |w| 极小（<0.01 rad/s ≈0.6°/s）按直线处理；否则 d=v/w 会被放大到失控量级
+        if abs(w) < 1e-2:
+            return v
+
+        def max_ang(d):
+            return float(np.max(np.abs(np.arctan2(w * _wxy[:, 0], w * (d - _wxy[:, 1])))))
+
+        d_des = v / w
+        if max_ang(d_des) <= ALPHA_MAX:
+            return v
+        ang = np.arctan2(w * _wxy[:, 0][:, None], w * (_cand[None, :] - _wxy[:, 1][:, None]))
+        viol = np.max(np.abs(ang) - ALPHA_MAX, axis=0)
+        ok = viol <= 0.0
+        if ok.any():
+            c = _cand[ok]
+            return w * float(c[np.argmin(np.abs(c - d_des))])
+        return w * float(_cand[int(np.argmin(viol))])
+
+    def write_cmd_4ws(v, w):
+        v = project_twist(v, w)
+        st = torch.zeros(1, num_joints, device=sim.device)
+        wt = torch.zeros(1, num_joints, device=sim.device)
+        for sid in steer_ids:
+            key = lower[sid].split("_")[0]
+            x, y = WHEEL_XY[key]
+            vx, vy = v - w * y, w * x
+            a = max(-ALPHA_MAX, min(ALPHA_MAX, math.atan2(vy, vx)))
+            st[0, sid] = STEER_SIGN * a
+            wt[0, wheel_ids[key + "_wheel"]] = (vx * math.cos(a) + vy * math.sin(a)) / wheel_r
+        robot.set_joint_position_target_index(target=st)
+        robot.set_joint_velocity_target_index(target=wt)
+
+    # ---------------- ROS 2 初始化 ----------------
+    rclpy.init()
+    node = Node("isaac_nav_bridge")
+    qos_default = QoSProfile(depth=10, reliability=ReliabilityPolicy.RELIABLE, history=HistoryPolicy.KEEP_LAST)
+    qos_latched = QoSProfile(
+        depth=1,
+        reliability=ReliabilityPolicy.RELIABLE,
+        durability=DurabilityPolicy.TRANSIENT_LOCAL,
+        history=HistoryPolicy.KEEP_LAST,
+    )
+    pub_clock = node.create_publisher(Clock, R.TOPIC_CLOCK, qos_default)
+    pub_odom = node.create_publisher(Odometry, R.TOPIC_ODOM, qos_default)
+    pub_tf = node.create_publisher(TFMessage, R.TOPIC_TF, qos_default)
+    pub_tf_static = node.create_publisher(TFMessage, R.TOPIC_TF_STATIC, qos_latched)
+    pub_scan = node.create_publisher(LaserScan, R.TOPIC_SCAN, qos_profile_sensor_data)
+    pub_img = node.create_publisher(Image, R.TOPIC_IMG, qos_profile_sensor_data)
+    pub_depth = node.create_publisher(Image, R.TOPIC_DEPTH, qos_profile_sensor_data)
+    pub_cam_info = node.create_publisher(CameraInfo, R.TOPIC_CAM_INFO, qos_default)
+    pub_depth_info = node.create_publisher(CameraInfo, R.TOPIC_DEPTH_INFO, qos_default)
+
+    cmd = {"v": 0.0, "w": 0.0, "t": -1e9}
+
+    def on_cmd_vel(msg: Twist):
+        cmd["v"] = float(msg.linear.x)
+        cmd["w"] = float(msg.angular.z)
+        cmd["t"] = sim_step * sim_dt
+
+    node.create_subscription(Twist, R.TOPIC_CMD_VEL, on_cmd_vel, qos_profile_sensor_data)
+
+    reset_req = {"flag": False}
+
+    def on_reset(_req, resp):
+        reset_req["flag"] = True
+        resp.success = True
+        resp.message = f"reset to spawn {spawn_pos[:2]}"
+        return resp
+
+    node.create_service(Trigger, R.SRV_RESET, on_reset)
+
+    # 静态 TF：base_link -> laser / camera
+    def tf_msg(parent, child, pos, quat, t):
+        ts = TransformStamped()
+        ts.header.stamp = sim_time_msg(t)
+        ts.header.frame_id = parent
+        ts.child_frame_id = child
+        ts.transform.translation.x = float(pos[0])
+        ts.transform.translation.y = float(pos[1])
+        ts.transform.translation.z = float(pos[2])
+        ts.transform.rotation.x = float(quat[0])
+        ts.transform.rotation.y = float(quat[1])
+        ts.transform.rotation.z = float(quat[2])
+        ts.transform.rotation.w = float(quat[3])
+        return ts
+
+    tf_static = TFMessage()
+    tf_static.transforms = [
+        tf_msg(R.FRAME_BASE, R.FRAME_LASER, scan_offset, (0.0, 0.0, 0.0, 1.0), 0.0),
+        tf_msg(R.FRAME_BASE, R.FRAME_CAM, cam_pos, cam_rot, 0.0),
+    ]
+    pub_tf_static.publish(tf_static)
+
+    # 相机内参
+    fx = C.CAM_FOCAL / C.CAM_APERTURE * C.CAM_WIDTH
+    fy = fx
+    cx, cy = C.CAM_WIDTH / 2.0, C.CAM_HEIGHT / 2.0
+    K = [fx, 0.0, cx, 0.0, fy, cy, 0.0, 0.0, 1.0]
+
+    def cam_info(frame, t):
+        ci = CameraInfo()
+        ci.header = header(frame, t)
+        ci.width, ci.height = C.CAM_WIDTH, C.CAM_HEIGHT
+        ci.distortion_model = "plumb_bob"
+        ci.d = [0.0, 0.0, 0.0, 0.0, 0.0]
+        ci.k = K
+        ci.r = [1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0]
+        ci.p = [fx, 0.0, cx, 0.0, 0.0, fy, cy, 0.0, 0.0, 0.0, 1.0, 0.0]
+        return ci
+
+    # ---------------- 控制与数据 ----------------
+    def write_cmd_skid(v, w):
+        wl = (v - w * wheel_base * 0.5) / wheel_r
+        wr = (v + w * wheel_base * 0.5) / wheel_r
+        target = torch.zeros(1, num_joints, device=sim.device)
+        if left_ids:
+            target[0, left_ids] = wl
+        if right_ids:
+            target[0, right_ids] = wr
+        robot.set_joint_velocity_target_index(target=target)
+
+    write_cmd = write_cmd_4ws if ranger else write_cmd_skid
+
+    def autodrive_cmd(t):
+        if t < 6.0:
+            return 0.45, 0.0
+        if t < 8.0:
+            return 0.25, 0.7
+        if t < 10.0:
+            return 0.25, -0.7
+        return 0.0, 0.0
+
+    qi = omni.physx.get_physx_scene_query_interface()
+    beams = R.SCAN_BEAMS
+    angles = -math.pi + np.arange(beams) * (2.0 * math.pi / beams)
+
+    def cast_scan(pos, rot):
+        origin = pos + rot @ np.asarray(scan_offset)
+        ranges = np.full(beams, np.inf, dtype=np.float32)
+        for i, ang in enumerate(angles):
+            d = rot @ np.array([math.cos(ang), math.sin(ang), 0.0])
+            best = [R.SCAN_RANGE]
+
+            def report(h, best=best):
+                if robot_mark in h.collision:
+                    return True
+                best[0] = min(best[0], h.distance)
+                return True
+
+            qi.raycast_all(carb.Float3(*origin), carb.Float3(*d), R.SCAN_RANGE, report)
+            ranges[i] = best[0] if best[0] < R.SCAN_RANGE else np.inf
+        near = ranges < R.SCAN_MIN_RANGE
+        ranges[near] = R.SCAN_MIN_RANGE
+        return ranges
+
+    t0 = time.perf_counter()
+    last_report = 0.0
+    scan = None
+    counts = {"odom": 0, "scan": 0, "img": 0}
+
+    while simulation_app.is_running():
+        t_sim = sim_step * sim_dt
+
+        if reset_req["flag"]:
+            reset_req["flag"] = False
+            root_pose = torch.zeros(1, 7, device=sim.device)
+            root_pose[0, 0:3] = torch.tensor(spawn_pos, device=sim.device)
+            root_pose[0, 3:7] = torch.tensor(spawn_rot, device=sim.device)
+            robot.write_root_pose_to_sim(root_pose)
+            robot.write_root_velocity_to_sim(torch.zeros(1, 6, device=sim.device))
+            cmd["v"], cmd["w"], cmd["t"] = 0.0, 0.0, -1e9
+            log(f"reset -> spawn {spawn_pos[:2]}")
+
+        if args_cli.autodrive:
+            v, w = autodrive_cmd(t_sim)
+        elif t_sim - cmd["t"] < R.CMD_TIMEOUT:
+            v, w = cmd["v"], cmd["w"]
+        else:
+            v, w = 0.0, 0.0
+
+        write_cmd(v, w)
+        scene.write_data_to_sim()
+        sim.step(render=True)
+        scene.update(sim_dt)
+        sim_step += 1
+        t_sim = sim_step * sim_dt
+
+        rclpy.spin_once(node, timeout_sec=0.0)
+
+        pose = robot.data.root_pose_w.torch[0].cpu().numpy()
+        pos = pose[:3]
+        quat = (float(pose[3]), float(pose[4]), float(pose[5]), float(pose[6]))  # (x,y,z,w)
+        lv = robot.data.root_lin_vel_w.torch[0].cpu().numpy()
+        av = robot.data.root_ang_vel_w.torch[0].cpu().numpy()
+        rot = quat_to_mat(quat)
+
+        if stream_cam is not None:
+            x, y, z = float(pos[0]), float(pos[1]), float(pos[2])
+            yaw = math.atan2(float(rot[1, 0]), float(rot[0, 0]))
+            eye = (x - 3.0 * math.cos(yaw), y - 3.0 * math.sin(yaw), z + 1.4)
+            aim = (x + 2.0 * math.cos(yaw), y + 2.0 * math.sin(yaw), z + 0.3)
+            fwd = Gf.Vec3d(aim[0] - eye[0], aim[1] - eye[1], aim[2] - eye[2]).GetNormalized()
+            q = Gf.Rotation(Gf.Vec3d(0.0, 0.0, -1.0), fwd).GetQuat()
+            stream_cam[0].Set(Gf.Vec3f(eye[0], eye[1], eye[2]))
+            stream_cam[1].Set(Gf.Quatf(q))
+
+        # /clock 每个物理步
+        clk = Clock()
+        clk.clock = sim_time_msg(t_sim)
+        pub_clock.publish(clk)
+
+        if sim_step % R.ODOM_DIV == 0:
+            vb = rot.T @ lv
+            odom = Odometry()
+            odom.header = header(R.FRAME_ODOM, t_sim)
+            odom.child_frame_id = R.FRAME_BASE
+            odom.pose.pose.position.x = float(pos[0])
+            odom.pose.pose.position.y = float(pos[1])
+            odom.pose.pose.position.z = float(pos[2])
+            odom.pose.pose.orientation = Quaternion(x=quat[0], y=quat[1], z=quat[2], w=quat[3])
+            odom.twist.twist.linear = Vector3(x=float(vb[0]), y=float(vb[1]), z=0.0)
+            odom.twist.twist.angular = Vector3(x=0.0, y=0.0, z=float(av[2]))
+            pub_odom.publish(odom)
+            counts["odom"] += 1
+
+            tfm = TFMessage()
+            tfm.transforms = [tf_msg(R.FRAME_ODOM, R.FRAME_BASE, pos, tuple(quat), t_sim)]
+            pub_tf.publish(tfm)
+
+        if sim_step % R.SCAN_DIV == 0:
+            scan = cast_scan(pos, rot)
+
+        if scan is not None and sim_step % R.SCAN_DIV == 0:
+            ls = LaserScan()
+            ls.header = header(R.FRAME_LASER, t_sim)
+            ls.angle_min = -math.pi
+            ls.angle_max = -math.pi + (beams - 1) * (2.0 * math.pi / beams)
+            ls.angle_increment = 2.0 * math.pi / beams
+            ls.time_increment = 0.0
+            ls.scan_time = R.SCAN_DIV * sim_dt
+            ls.range_min = R.SCAN_MIN_RANGE
+            ls.range_max = R.SCAN_RANGE
+            ls.ranges = scan.tolist()
+            pub_scan.publish(ls)
+            counts["scan"] += 1
+
+        out = camera.data.output
+        if sim_step % R.CAM_DIV == 0 and out is not None and "rgb" in out:
+            t_now = sim_step * sim_dt
+            rgb = out["rgb"].torch[0, :, :, :3].cpu().numpy()
+            depth = out["distance_to_image_plane"].torch[0, :, :, 0].cpu().numpy()
+
+            im = Image()
+            im.header = header(R.FRAME_CAM, t_now)
+            im.height, im.width = C.CAM_HEIGHT, C.CAM_WIDTH
+            im.encoding = "rgb8"
+            im.is_bigendian = 0
+            im.step = C.CAM_WIDTH * 3
+            im.data = np.ascontiguousarray(rgb).tobytes()
+            pub_img.publish(im)
+
+            dm = Image()
+            dm.header = header(R.FRAME_CAM, t_now)
+            dm.height, dm.width = C.CAM_HEIGHT, C.CAM_WIDTH
+            dm.encoding = "32FC1"
+            dm.is_bigendian = 0
+            dm.step = C.CAM_WIDTH * 4
+            dm.data = depth.astype(np.float32).tobytes()
+            pub_depth.publish(dm)
+
+            pub_cam_info.publish(cam_info(R.FRAME_CAM, t_now))
+            pub_depth_info.publish(cam_info(R.FRAME_CAM, t_now))
+            counts["img"] += 1
+
+        if t_sim - last_report >= 1.0:
+            yaw = math.atan2(2 * (quat[3] * quat[2] + quat[0] * quat[1]),
+                             1 - 2 * (quat[1] ** 2 + quat[2] ** 2))
+            smin = float(np.min(scan)) if scan is not None else -1.0
+            jv = robot.data.joint_vel.torch[0].cpu().numpy()
+            jp = robot.data.joint_pos.torch[0].cpu().numpy()
+            wheel_txt = (
+                f" wvel=({jv[left_ids].mean():.2f},{jv[right_ids].mean():.2f})"
+                if left_ids and right_ids
+                else ""
+            )
+            steer_txt = f" steer={np.degrees(np.max(np.abs(jp[steer_ids]))):.0f}deg" if ranger else ""
+            print(
+                f"[{t_sim:6.2f}s] pos=({pos[0]:.2f},{pos[1]:.2f}) yaw={math.degrees(yaw):6.1f} "
+                f"cmd=({v:.2f},{w:.2f}) odom={counts['odom']} scan={counts['scan']} img={counts['img']} "
+                f"scan_min={smin:.2f}{wheel_txt}{steer_txt}",
+                flush=True,
+            )
+            last_report = t_sim
+
+        if args_cli.duration > 0 and t_sim >= args_cli.duration:
+            break
+        sleep = sim_dt - (time.perf_counter() - t0 - t_sim)
+        if sleep > 0:
+            time.sleep(sleep)
+
+    node.destroy_node()
+    rclpy.shutdown()
+    sim.stop()
+    simulation_app.close()
+    print(f"[bridge] done steps={sim_step}", flush=True)
+
+
+if __name__ == "__main__":
+    main()

@@ -1,0 +1,11 @@
+{
+  "spawn": [0.5, 0.5],
+  "timeout_sim": 120.0,
+  "tasks": [
+    {"name": "row_far",     "x": 10.5, "y": 0.5,  "yaw": 0.0},
+    {"name": "corner_back", "x": 10.5, "y": 4.5,  "yaw": 1.5708},
+    {"name": "back_mid",    "x": 5.5,  "y": 4.5,  "yaw": 3.1416},
+    {"name": "near_tree1",  "x": 2.0,  "y": 1.2,  "yaw": 0.7752},
+    {"name": "home",        "x": 0.5,  "y": 0.5,  "yaw": 0.0}
+  ]
+}

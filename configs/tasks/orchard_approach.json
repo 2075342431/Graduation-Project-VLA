@@ -1,0 +1,130 @@
+{
+  "scene": "orchard",
+  "spawn": [
+    0.5,
+    0.5
+  ],
+  "timeout_sim": 90.0,
+  "tasks": [
+    {
+      "name": "approach_tree1_front",
+      "x": 2.0,
+      "y": 1.2,
+      "yaw": 0.7752,
+      "target": "tree_1",
+      "task_type": "approach_tree",
+      "instruction": "Drive forward and stop beside the trunk of the first tree on the left.",
+      "instruction_zh": "向前行驶，停到左侧第一棵树的树干旁边。",
+      "instructions": [
+        "Drive forward and stop beside the trunk of the first tree on the left.",
+        "Approach the nearest apple tree and stop next to its trunk.",
+        "Go to the first tree in the row and stop beside the trunk."
+      ],
+      "instructions_zh": [
+        "向前行驶，停到左侧第一棵树的树干旁边。",
+        "靠近最近的苹果树，停在树干旁边。",
+        "开到树行第一棵树旁边，停在树干旁。"
+      ]
+    },
+    {
+      "name": "approach_tree2_middle",
+      "x": 4.5,
+      "y": 1.2,
+      "yaw": 0.7752,
+      "target": "tree_2",
+      "task_type": "approach_tree",
+      "instruction": "Drive down the row and stop beside the second tree.",
+      "instruction_zh": "沿树行向前，停到第二棵树旁边。",
+      "instructions": [
+        "Drive down the row and stop beside the second tree.",
+        "Go to the middle apple tree and stop next to the trunk.",
+        "Continue along the row and park beside the second trunk."
+      ],
+      "instructions_zh": [
+        "沿树行向前，停到第二棵树旁边。",
+        "开到中间那棵苹果树，停在树干旁边。",
+        "沿树行继续走，停到第二棵树的树干旁。"
+      ]
+    },
+    {
+      "name": "approach_tree3_far",
+      "x": 7.0,
+      "y": 1.2,
+      "yaw": 0.7752,
+      "target": "tree_3",
+      "task_type": "approach_tree",
+      "instruction": "Continue to the third tree in the row and stop beside its trunk.",
+      "instruction_zh": "继续开到树行第三棵树，停在树干旁边。",
+      "instructions": [
+        "Continue to the third tree in the row and stop beside its trunk.",
+        "Drive to the last tree on the left and stop next to it.",
+        "Go to the third apple tree and park beside the trunk."
+      ],
+      "instructions_zh": [
+        "继续开到树行第三棵树，停在树干旁边。",
+        "开到左边最后一棵树，停在它旁边。",
+        "开到第三棵苹果树，停在树干边。"
+      ]
+    },
+    {
+      "name": "approach_tree1_near",
+      "x": 2.0,
+      "y": 1.2,
+      "yaw": 0.7752,
+      "target": "tree_1",
+      "task_type": "approach_tree",
+      "instruction": "Approach the nearest apple tree and stop next to its trunk.",
+      "instruction_zh": "靠近最近的苹果树，停在树干旁边。",
+      "instructions": [
+        "Approach the nearest apple tree and stop next to its trunk.",
+        "Stop next to the trunk of the closest tree.",
+        "Move to the tree right in front and park beside its trunk."
+      ],
+      "instructions_zh": [
+        "靠近最近的苹果树，停在树干旁边。",
+        "停到最近那棵树的树干旁边。",
+        "开到正前方的树旁，在树干边停车。"
+      ]
+    },
+    {
+      "name": "approach_tree2_trunk",
+      "x": 4.5,
+      "y": 1.2,
+      "yaw": 0.7752,
+      "target": "tree_2",
+      "task_type": "approach_tree",
+      "instruction": "Go to the middle apple tree and stop next to the trunk.",
+      "instruction_zh": "开到中间那棵苹果树，停在树干旁边。",
+      "instructions": [
+        "Go to the middle apple tree and stop next to the trunk.",
+        "Approach the second tree from the left and stop beside it.",
+        "Stop by the trunk of the tree in the middle of the row."
+      ],
+      "instructions_zh": [
+        "开到中间那棵苹果树，停在树干旁边。",
+        "靠近左边第二棵树，停在它旁边。",
+        "停到树行中间那棵树的树干边。"
+      ]
+    },
+    {
+      "name": "approach_tree3_last",
+      "x": 7.0,
+      "y": 1.2,
+      "yaw": 0.7752,
+      "target": "tree_3",
+      "task_type": "approach_tree",
+      "instruction": "Drive to the last tree on the left and stop next to it.",
+      "instruction_zh": "开到左边最后一棵树，停在它旁边。",
+      "instructions": [
+        "Drive to the last tree on the left and stop next to it.",
+        "Approach the far tree at the end of the row and stop by the trunk.",
+        "Stop beside the trunk of the tree at the far end."
+      ],
+      "instructions_zh": [
+        "开到左边最后一棵树，停在它旁边。",
+        "靠近树行尽头那棵树，停在树干旁。",
+        "停到最远处那棵树的树干旁边。"
+      ]
+    }
+  ]
+}
