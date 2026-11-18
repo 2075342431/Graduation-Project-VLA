@@ -4,8 +4,8 @@ For each task: /reset -> publish instruction + goal -> wait until the policy
 stops near the goal or times out. Records final error and the closest lidar
 return seen during the run.
 
-The policy node (scripts/vla_policy.sh) must already be running, and Nav2 must
-not be publishing /cmd_vel.
+The policy node (scripts/vla_policy_qwen.sh) must already be running, and Nav2
+must not be publishing /cmd_vel.
 """
 
 from __future__ import annotations

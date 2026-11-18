@@ -1,0 +1,9 @@
+{
+  "model": "/workspace/coworld_assets/hf/Qwen3-VL-2B-Instruct",
+  "revision": null,
+  "max_edge": 448,
+  "pooling": "last_token",
+  "dtype": "bfloat16",
+  "attn": "sdpa",
+  "feature_dim": 2048
+}

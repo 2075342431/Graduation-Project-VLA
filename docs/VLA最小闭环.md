@@ -1,5 +1,10 @@
 # VLA 最小闭环：果园单相机、Nav2 专家、树干旁停车
 
+> **2026-11-18 更新**：本文描述的是已退役的 ResNet18 + MiniLM 版本；`vla/model.py`、`vla/text.py`、
+> `scripts/train_vla.py`、`scripts/vla_policy.py` 已删除。当前主方法（冻结 Qwen3-VL-2B + 轻量动作头）
+> 见 [`Qwen3-VL-2B基线接入方案.md`](Qwen3-VL-2B基线接入方案.md) 与
+> [`架构与泛化路线图.md`](架构与泛化路线图.md)。本文保留的是仍然适用的采集协议、动作表示与评测口径。
+
 目标：在现有 Isaac 果园（3 棵树）里，用 Nav2 当专家采集示范，训练一个**单前视相机 + 语言指令 + 目标点 → 局部路点**的小型 VLA，并让它替代 Nav2 直接输出 `/cmd_vel` 完成闭环导航。先跑通“采集 → 训练 → 仿真部署 → 评测”，再逐步换 AutoVLA、加多场景与语言泛化。
 
 这不是完整复现 3B 自动驾驶 VLA。第一版刻意做小：数据效率高、训练分钟级、闭环容易调，适合作为论文里逐层递进的实验底座。模型接口（RGB、指令、目标、未来局部轨迹）与 AutoVLA 的输入输出语义一致，后续可替换主干/动作头。
@@ -38,10 +43,10 @@
 | `configs/tasks/orchard_approach.json` | 6 条“到树干旁停车”任务 + 中英文指令 |
 | `scripts/collect_episodes.py` / `.sh` | Nav2 专家采集，写 HDF5 |
 | `vla/data/episode_dataset.py` | HDF5 → (RGB, 指令, 目标, 速度, 未来路点) |
-| `vla/model.py` | ResNet18 + MiniLM + MLP 的路点策略 |
-| `vla/text.py` | 冻结 MiniLM 指令嵌入（带缓存） |
-| `scripts/train_vla.py` / `.sh` | 行为克隆训练，按 episode 划分 train/val |
-| `scripts/vla_policy.py` / `.sh` | 闭环推理节点 |
+| `vla/model.py` | **已删除**：旧 ResNet18 + MiniLM + MLP 路点策略 |
+| `vla/text.py` | **已删除**：旧 MiniLM 指令嵌入 |
+| `scripts/train_vla.py` / `.sh` | **已删除**：旧行为克隆训练，现用 `train_vla_qwen.py` / `.sh` |
+| `scripts/vla_policy.py` / `.sh` | **已删除**：旧闭环推理节点，现用 `vla_policy_qwen.py` / `.sh` |
 | `scripts/eval_vla.py` / `.sh` | 逐任务闭环评测 |
 
 采集前确认三件事：

@@ -1,0 +1,168 @@
+"""Extract frozen Qwen3-VL features for every recorded episode.
+
+    scripts/extract_vlm_features.sh --data data/episodes --out data/vlm_features/qwen3vl2b
+
+Each output mirrors the input path and stores `feat [T,2048] float16`, `t` and
+`frame_idx`, plus the model/instruction metadata needed to invalidate the cache.
+Existing files are skipped unless `--overwrite` is given.
+"""
+
+from __future__ import annotations
+
+import argparse
+import importlib.metadata
+import io
+import json
+import sys
+import time
+from datetime import datetime
+from pathlib import Path
+
+import h5py
+import numpy as np
+from PIL import Image
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT))
+
+from vla.backbones.qwen3vl import DEFAULT_MODEL, Qwen3VLBackbone  # noqa: E402
+from vla.data.episode_dataset import list_episodes  # noqa: E402
+
+
+def parse_args():
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--data", default="data/episodes")
+    ap.add_argument("--out", default="data/vlm_features/qwen3vl2b")
+    ap.add_argument("--model", default=DEFAULT_MODEL)
+    ap.add_argument("--revision", default=None)
+    ap.add_argument("--max-edge", type=int, default=448)
+    ap.add_argument("--pooling", default="last_token")
+    ap.add_argument("--device", default="cuda:0")
+    ap.add_argument("--overwrite", action="store_true")
+    ap.add_argument("--limit", type=int, default=0, help="只处理前 N 条 episode，便于冒烟")
+    ap.add_argument("--match", default="", help="只处理路径包含该子串的 episode")
+    return ap.parse_args()
+
+
+def output_path(out_root, data_root, episode_path):
+    rel = Path(episode_path).resolve().relative_to(Path(data_root).resolve())
+    return out_root / rel
+
+
+def decode_jpeg(buf):
+    return Image.open(io.BytesIO(bytes(buf))).convert("RGB")
+
+
+def write_manifest(out_root, entry):
+    path = out_root / "manifest.json"
+    data = {"files": {}}
+    if path.exists():
+        data = json.loads(path.read_text())
+        data.setdefault("files", {})
+    data["files"][entry["file"]] = entry
+    data["updated_at"] = datetime.now().isoformat(timespec="seconds")
+    path.write_text(json.dumps(data, ensure_ascii=False, indent=2))
+
+
+def main():
+    args = parse_args()
+    data_root = Path(args.data)
+    out_root = Path(args.out)
+    out_root.mkdir(parents=True, exist_ok=True)
+    episodes = list_episodes(data_root)
+    if args.match:
+        episodes = [p for p in episodes if args.match in str(p)]
+    if args.limit:
+        episodes = episodes[:args.limit]
+    if not episodes:
+        raise SystemExit(f"no .h5 episodes under {data_root}")
+
+    print(f"loading {args.model} (max_edge={args.max_edge}, pooling={args.pooling})",
+          flush=True)
+    backbone = Qwen3VLBackbone(
+        model_path=args.model, max_edge=args.max_edge, pooling=args.pooling,
+        device=args.device, revision=args.revision,
+    )
+    print(f"feature_dim={backbone.feature_dim}", flush=True)
+    transformers_version = importlib.metadata.version("transformers")
+
+    done = skipped = frames_done = 0
+    t_start = time.time()
+    for ep_i, ep_path in enumerate(episodes, 1):
+        ep_path = Path(ep_path)
+        dst = output_path(out_root, data_root, ep_path)
+        if dst.exists() and not args.overwrite:
+            skipped += 1
+            continue
+        with h5py.File(ep_path, "r") as src:
+            if "rgb_jpeg" not in src or "t" not in src:
+                print(f"skip {ep_path}: missing rgb_jpeg/t", flush=True)
+                skipped += 1
+                continue
+            total = len(src["rgb_jpeg"])
+            if total == 0:
+                skipped += 1
+                continue
+            times = np.asarray(src["t"], dtype=np.float64)
+            instruction = str(src.attrs.get("instruction", ""))
+            instruction_zh = str(src.attrs.get("instruction_zh", ""))
+            attrs = {k: src.attrs.get(k) for k in (
+                "layout_id", "layout_json", "layout_seed", "split", "trajectory_id",
+                "lighting_id", "scene", "task_name", "task_type", "target",
+            )}
+            feats = np.empty((total, backbone.feature_dim), dtype=np.float16)
+
+            dst.parent.mkdir(parents=True, exist_ok=True)
+            tmp = dst.with_suffix(".tmp")
+            tmp.unlink(missing_ok=True)
+            t_ep = time.time()
+            for i in range(total):
+                feats[i] = backbone.encode(decode_jpeg(src["rgb_jpeg"][i]), instruction)
+                frames_done += 1
+                if (i + 1) % 50 == 0 or i + 1 == total:
+                    elapsed = time.time() - t_ep
+                    fps = (i + 1) / max(elapsed, 1e-6)
+                    eta = (total - i - 1) / max(fps, 1e-6)
+                    print(f"[{ep_i}/{len(episodes)}] {ep_path.name} "
+                          f"{i + 1}/{total} frames {fps:.1f} fps eta {eta:.0f}s",
+                          flush=True)
+
+        with h5py.File(tmp, "w") as f:
+            f.create_dataset("feat", data=feats)
+            f.create_dataset("t", data=times[:total])
+            f.create_dataset("frame_idx", data=np.arange(total, dtype=np.int32))
+            f.attrs["instruction"] = instruction
+            f.attrs["instruction_zh"] = instruction_zh
+            f.attrs["model"] = str(args.model)
+            f.attrs["revision"] = str(args.revision or "")
+            f.attrs["max_edge"] = int(args.max_edge)
+            f.attrs["pooling"] = args.pooling
+            f.attrs["feature_dim"] = int(backbone.feature_dim)
+            f.attrs["dtype"] = "float16"
+            f.attrs["transformers"] = transformers_version
+            f.attrs["num_frames"] = int(total)
+            for key, value in attrs.items():
+                if value is not None:
+                    f.attrs[key] = value
+        tmp.replace(dst)
+        done += 1
+        write_manifest(out_root, {
+            "file": str(dst.relative_to(out_root)),
+            "source": str(ep_path),
+            "frames": int(total),
+            "instruction": instruction,
+            "model": str(args.model),
+            "revision": str(args.revision or ""),
+            "max_edge": int(args.max_edge),
+            "pooling": args.pooling,
+            "feature_dim": int(backbone.feature_dim),
+            "transformers": transformers_version,
+        })
+
+    elapsed = time.time() - t_start
+    print(f"done: {done} extracted, {skipped} skipped, {frames_done} frames, "
+          f"{elapsed:.0f}s -> {out_root}", flush=True)
+
+
+if __name__ == "__main__":
+    main()

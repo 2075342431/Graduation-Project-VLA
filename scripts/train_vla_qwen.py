@@ -1,4 +1,4 @@
-"""Train the first VLA-lite policy: RGB + instruction + goal -> local waypoints."""
+"""Train the Qwen3-VL feature -> lightweight waypoint head policy."""
 
 from __future__ import annotations
 
@@ -16,12 +16,9 @@ from torch.utils.tensorboard import SummaryWriter
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 
-from vla.data.episode_dataset import (  # noqa: E402
-    HORIZON, EpisodeDataset, episode_instructions, filter_success, list_episodes,
-    split_paths,
-)
-from vla.model import VLAWaypointNet  # noqa: E402
-from vla.text import build_text_table  # noqa: E402
+from vla.data.episode_dataset import HORIZON, filter_success, list_episodes, split_paths  # noqa: E402
+from vla.data.feature_dataset import FeatureEpisodeDataset  # noqa: E402
+from vla.model_qwen import QwenVLAHead  # noqa: E402
 
 WP_SCALE = torch.tensor([5.0, 2.0])
 CMD_SCALE = torch.tensor([0.6, 0.8])
@@ -33,45 +30,48 @@ def make_loader(ds, batch_size, shuffle, workers):
                       persistent_workers=workers > 0)
 
 
-def evaluate(model, loader, device, horizon):
+def evaluate(model, loader, device):
     model.eval()
     ade_sum = fde_sum = stop_ok = n = 0
     with torch.no_grad():
         for b in loader:
-            image = b["image"].to(device, non_blocking=True)
+            feature = b["feature"].to(device, non_blocking=True)
             goal = b["goal"].to(device)
-            wp, stop_logit, _ = model(
-                image, b["text_idx"].to(device), goal, b["speed"].to(device))
+            wp, stop_logit, _ = model(feature, goal, b["speed"].to(device))
             wp_gt = b["waypoints"].to(device)
             err = torch.norm(wp - wp_gt, dim=-1)
             ade_sum += err.mean(dim=1).sum().item()
             fde_sum += err[:, -1].sum().item()
             stop_ok += ((stop_logit > 0) == (b["stop"].to(device) > 0.5)).sum().item()
-            n += image.shape[0]
+            n += feature.shape[0]
     return ade_sum / n, fde_sum / n, stop_ok / n
 
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("--data", default="data/episodes/orchard")
-    ap.add_argument("--out", default="runs/vla_bc")
+    ap.add_argument("--data", default="data/episodes")
+    ap.add_argument("--episodes-root", default="", help="特征路径映射根，默认同 --data")
+    ap.add_argument("--features", default="data/vlm_features/qwen3vl2b")
+    ap.add_argument("--backbone-config", default="configs/vlm_qwen3vl_2b.json")
+    ap.add_argument("--out", default="runs/vla_qwen")
     ap.add_argument("--epochs", type=int, default=30)
-    ap.add_argument("--batch", type=int, default=32)
-    ap.add_argument("--lr", type=float, default=1e-4)
+    ap.add_argument("--batch", type=int, default=64)
+    ap.add_argument("--lr", type=float, default=3e-4)
     ap.add_argument("--weight-decay", type=float, default=1e-4)
     ap.add_argument("--val-frac", type=float, default=0.2)
-    ap.add_argument("--workers", type=int, default=2)
+    ap.add_argument("--workers", type=int, default=0)
     ap.add_argument("--max-frames", type=int, default=0)
-    ap.add_argument("--include-failed", action="store_true",
-                    help="默认只用 success=1 的 episode")
+    ap.add_argument("--limit", type=int, default=0, help="只用前 N 条 episode，便于冒烟")
+    ap.add_argument("--include-failed", action="store_true")
     ap.add_argument("--use-goal", action="store_true",
-                    help="oracle 上界消融：把目标坐标也作为输入（默认只用图像+语言）")
+                    help="oracle 上界消融：把目标坐标也作为输入")
     ap.add_argument("--seed", type=int, default=0)
     args = ap.parse_args()
 
     torch.manual_seed(args.seed)
     out = Path(args.out)
     out.mkdir(parents=True, exist_ok=True)
+    backbone = json.loads(Path(args.backbone_config).read_text())
 
     paths = list_episodes(args.data)
     if not args.include_failed:
@@ -80,25 +80,30 @@ def main():
         paths = good
     if not paths:
         raise SystemExit(f"no episodes under {args.data}")
+    if args.limit:
+        paths = paths[:args.limit]
     train_paths, val_paths = split_paths(paths, args.val_frac, args.seed)
     if not val_paths:
         val_paths = train_paths
-    instructions = episode_instructions(paths)
-    instructions, embeds = build_text_table(instructions, out / "text_embeds.pt")
-    text_idx = {s: i for i, s in enumerate(instructions)}
-    print(f"data: {len(paths)} episodes ({len(train_paths)} train / {len(val_paths)} val), "
-          f"{len(instructions)} instructions", flush=True)
+    episodes_root = args.episodes_root or args.data
+    print(f"data: {len(paths)} episodes ({len(train_paths)} train / {len(val_paths)} val)",
+          flush=True)
 
-    train_ds = EpisodeDataset(train_paths, text_idx, train=True, max_frames=args.max_frames)
-    val_ds = EpisodeDataset(val_paths, text_idx, train=False, max_frames=args.max_frames)
-    print(f"frames: {len(train_ds)} train / {len(val_ds)} val", flush=True)
+    train_ds = FeatureEpisodeDataset(train_paths, args.features,
+                                     episodes_root=episodes_root,
+                                     train=True, max_frames=args.max_frames)
+    val_ds = FeatureEpisodeDataset(val_paths, args.features,
+                                   episodes_root=episodes_root,
+                                   train=False, max_frames=args.max_frames)
+    print(f"frames: {len(train_ds)} train / {len(val_ds)} val, "
+          f"feature_dim={train_ds.feature_dim}", flush=True)
 
     train_loader = make_loader(train_ds, args.batch, True, args.workers)
     val_loader = make_loader(val_ds, args.batch, False, args.workers)
 
     device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
-    model = VLAWaypointNet(embeds, num_waypoints=HORIZON,
-                           use_goal=args.use_goal).to(device)
+    model = QwenVLAHead(feature_dim=train_ds.feature_dim, num_waypoints=HORIZON,
+                        use_goal=args.use_goal).to(device)
     opt = torch.optim.AdamW(model.parameters(), lr=args.lr, weight_decay=args.weight_decay)
     sched = torch.optim.lr_scheduler.CosineAnnealingLR(opt, T_max=args.epochs)
     writer = SummaryWriter(out / "tb")
@@ -109,11 +114,17 @@ def main():
     best_ade = float("inf")
     config = {
         "num_waypoints": HORIZON,
-        "img_h": 128, "img_w": 224,
-        "goal_scale": 5.0,
-        "text_model": "sentence-transformers/all-MiniLM-L6-v2",
-        "instructions": instructions,
         "use_goal": bool(args.use_goal),
+        "features_dir": args.features,
+        "episodes_root": episodes_root,
+        "backbone": {
+            "model": backbone["model"],
+            "revision": backbone.get("revision"),
+            "max_edge": int(backbone.get("max_edge", 448)),
+            "pooling": backbone.get("pooling", "last_token"),
+            "attn": backbone.get("attn", "sdpa"),
+            "feature_dim": int(train_ds.feature_dim),
+        },
     }
 
     for epoch in range(1, args.epochs + 1):
@@ -121,10 +132,9 @@ def main():
         t0 = time.time()
         run_loss = run_wp = run_stop = run_cmd = 0.0
         for step, b in enumerate(train_loader, 1):
-            image = b["image"].to(device, non_blocking=True)
+            feature = b["feature"].to(device, non_blocking=True)
             goal = b["goal"].to(device)
-            wp, stop_logit, cmd = model(
-                image, b["text_idx"].to(device), goal, b["speed"].to(device))
+            wp, stop_logit, cmd = model(feature, goal, b["speed"].to(device))
             wp_gt = b["waypoints"].to(device)
             loss_wp = F.smooth_l1_loss(wp / wp_scale, wp_gt / wp_scale,
                                        beta=0.05, reduction="none")
@@ -151,8 +161,8 @@ def main():
                       f"stop {run_stop / step:.4f} cmd {run_cmd / step:.4f}", flush=True)
 
         sched.step()
-        ade, fde, stop_acc = evaluate(model, val_loader, device, HORIZON)
-        n = len(train_loader)
+        ade, fde, stop_acc = evaluate(model, val_loader, device)
+        n = max(len(train_loader), 1)
         writer.add_scalar("train/loss", run_loss / n, epoch)
         writer.add_scalar("train/wp", run_wp / n, epoch)
         writer.add_scalar("train/stop", run_stop / n, epoch)
@@ -166,7 +176,6 @@ def main():
         ckpt = {
             "state_dict": model.state_dict(),
             "config": config,
-            "text_embeds": embeds,
             "val": {"ade": ade, "fde": fde, "stop_acc": stop_acc},
             "epoch": epoch,
         }
@@ -179,7 +188,7 @@ def main():
     writer.close()
     (out / "summary.json").write_text(json.dumps({
         "episodes": paths, "train": train_paths, "val": val_paths,
-        "best_ade": best_ade,
+        "best_ade": best_ade, "config": config,
     }, indent=2))
     print(f"done -> {out}", flush=True)
 

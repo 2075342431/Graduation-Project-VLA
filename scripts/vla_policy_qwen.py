@@ -1,37 +1,38 @@
-"""Run the trained VLA-lite policy in closed loop inside Isaac Sim.
+"""Closed-loop VLA policy using frozen Qwen3-VL features + a small action head.
 
 Subscribes: /camera/color/image_raw, /odom, /scan, /task/instruction, /vla/goal
 Publishes:  /cmd_vel  (stop Nav2 or remap it before using this node)
 
-The model predicts 10 local waypoints at 0.5 s spacing. A pure-pursuit target
-is selected on that polyline, converted to (v, w), low-pass filtered, and sent
-to the bridge. A front-sector lidar check stops the robot before contact.
+The VLM runs at the control rate (default 10 Hz), not at camera rate. Image
+callbacks only keep the latest frame. A pure-pursuit controller turns the
+predicted 10 local waypoints into (v, w); the front lidar sector is a hard stop.
 """
 
 from __future__ import annotations
 
 import argparse
 import math
+import statistics
 import sys
 import time
 from pathlib import Path
 
-import cv2
 import numpy as np
 import rclpy
 import torch
 from geometry_msgs.msg import PoseStamped, Twist
 from nav_msgs.msg import Odometry
+from PIL import Image
 from rclpy.node import Node
 from rclpy.qos import DurabilityPolicy, QoSProfile, ReliabilityPolicy, qos_profile_sensor_data
-from sensor_msgs.msg import Image, LaserScan
+from sensor_msgs.msg import Image as RosImage, LaserScan
 from std_msgs.msg import String
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 
-from vla.data.episode_dataset import IMAGENET_MEAN, IMAGENET_STD, IMG_H, IMG_W  # noqa: E402
-from vla.model import VLAWaypointNet  # noqa: E402
+from vla.backbones.qwen3vl import Qwen3VLBackbone  # noqa: E402
+from vla.model_qwen import QwenVLAHead  # noqa: E402
 
 GOAL_SCALE = 5.0
 
@@ -40,55 +41,60 @@ def yaw_from_quat(q):
     return math.atan2(2 * (q.w * q.z + q.x * q.y), 1 - 2 * (q.y * q.y + q.z * q.z))
 
 
-def image_to_rgb(msg):
+def image_to_pil(msg):
     arr = np.frombuffer(msg.data, dtype=np.uint8).reshape(msg.height, msg.width, -1)
     if msg.encoding.lower() in ("rgb8", "rgba8"):
-        return arr[..., :3].copy()
-    return arr[..., :3][..., ::-1].copy()
+        rgb = arr[..., :3]
+    else:
+        rgb = arr[..., :3][..., ::-1]
+    return Image.fromarray(np.ascontiguousarray(rgb))
 
 
-def preprocess(msg):
-    rgb = image_to_rgb(msg)
-    rgb = cv2.resize(rgb, (IMG_W, IMG_H), interpolation=cv2.INTER_AREA)
-    x = rgb.astype(np.float32) / 255.0
-    x = (x - IMAGENET_MEAN) / IMAGENET_STD
-    return torch.from_numpy(np.ascontiguousarray(x.transpose(2, 0, 1)))
-
-
-class VLAPolicy(Node):
+class QwenPolicy(Node):
     def __init__(self, args):
-        super().__init__("vla_policy")
+        super().__init__("vla_policy_qwen")
         self.args = args
         self.device = torch.device(args.device if torch.cuda.is_available() else "cpu")
 
         ckpt = torch.load(args.ckpt, map_location="cpu", weights_only=True)
         self.config = ckpt["config"]
-        # 旧 checkpoint 没有 use_goal 字段，按 oracle-goal 版处理；新数据默认 False。
-        self.use_goal = bool(self.config.get("use_goal", True))
-        self.instructions = list(self.config["instructions"])
-        embeds = ckpt["text_embeds"].float()
-        self.model = VLAWaypointNet(embeds, num_waypoints=self.config["num_waypoints"],
-                                    pretrained=False, use_goal=self.use_goal)
+        bb = self.config["backbone"]
+        self.use_goal = bool(self.config.get("use_goal", False))
+        self.backbone = Qwen3VLBackbone(
+            model_path=bb["model"], max_edge=bb.get("max_edge", 448),
+            pooling=bb.get("pooling", "last_token"), device=self.device,
+            revision=bb.get("revision"), attn=bb.get("attn", "sdpa"),
+        )
+        self.model = QwenVLAHead(
+            feature_dim=int(bb["feature_dim"]),
+            num_waypoints=int(self.config["num_waypoints"]),
+            use_goal=self.use_goal,
+        )
         self.model.load_state_dict(ckpt["state_dict"])
         self.model.to(self.device).eval()
-        print(f"policy: loaded {args.ckpt} ({len(self.instructions)} instructions, "
-              f"use_goal={self.use_goal})", flush=True)
+        print(f"policy: loaded {args.ckpt} (VLM max_edge={bb.get('max_edge')}, "
+              f"feature_dim={bb['feature_dim']}, use_goal={self.use_goal})", flush=True)
 
-        self.text_idx = None
+        self.instruction = None
         self.latest_odom = None
         self.latest_scan = None
+        self.latest_image = None
+        self.latest_image_stamp = None
+        self.latest_image_wall = None
+        self.last_image_stamp = None
         self.goal = None
         self.prev_odom = None
         self.wps = None
         self.stop_prob = 0.0
         self.last_infer_wall = 0.0
-        self.last_infer_sim = 0.0
-        self.last_pub = (0.0, 0.0)
         self.reached = False
         self.stop_ticks = 0
         self.instruction_sim = None
+        self.last_pub = (0.0, 0.0)
+        self.infer_ms = []
+        self.tick_count = 0
 
-        self.create_subscription(Image, "/camera/color/image_raw",
+        self.create_subscription(RosImage, "/camera/color/image_raw",
                                  self.on_image, qos_profile_sensor_data)
         self.create_subscription(Odometry, "/odom", self.on_odom, 50)
         self.create_subscription(LaserScan, "/scan", self.on_scan, qos_profile_sensor_data)
@@ -97,50 +103,30 @@ class VLAPolicy(Node):
             QoSProfile(depth=1, durability=DurabilityPolicy.TRANSIENT_LOCAL,
                        reliability=ReliabilityPolicy.RELIABLE))
         self.create_subscription(PoseStamped, "/vla/goal", self.on_goal, 10)
-
         self.cmd_pub = self.create_publisher(Twist, args.topic, 10)
         self.create_timer(1.0 / args.rate, self.control_tick)
+        # 仿真 RTF 可低至 0.25，桥接 0.5s 仿真时间无指令即停车；VLM 推理会阻塞
+        # 控制循环 100–150ms，必须用独立高频定时器重复最近指令喂看门狗。
+        self.create_timer(1.0 / args.cmd_rate, self.feed_watchdog)
 
         if args.instruction:
             self.set_instruction(args.instruction)
         if args.goal:
             if not self.use_goal:
-                print("policy: --goal 被忽略（checkpoint 是 goal-free 主方法）；"
-                      "需要上界消融请用 --use-goal 训练", flush=True)
+                print("policy: --goal 被忽略（checkpoint 是 goal-free 主方法）", flush=True)
             else:
                 self.goal = (float(args.goal[0]), float(args.goal[1]))
 
-    # ---------- inputs ----------
     def set_instruction(self, text):
         text = (text or "").strip()
+        self.instruction = text or None
         self.reached = False
         self.stop_ticks = 0
         self.wps = None
         self.last_pub = (0.0, 0.0)
+        self.last_image_stamp = None
         self.instruction_sim = None if self.latest_odom is None else self.latest_odom[0]
-        if not text:
-            self.text_idx = None
-            print("policy: idle (empty instruction)", flush=True)
-            return
-        if not self.instructions:
-            print("policy: checkpoint has no instructions", flush=True)
-            return
-        if text in self.instructions:
-            self.text_idx = self.instructions.index(text)
-            print(f"policy: instruction -> #{self.text_idx} {text!r}", flush=True)
-            return
-        try:
-            from vla.text import embed_instructions
-            emb = embed_instructions([text])
-            sims = torch.nn.functional.cosine_similarity(
-                emb, torch.as_tensor(self.model.text_embeds.cpu()))
-            best = int(torch.argmax(sims))
-            print(f"policy: WARNING instruction not in training table, using "
-                  f"#{best} {self.instructions[best]!r} (cos {sims[best]:.3f})", flush=True)
-            self.text_idx = best
-        except Exception as e:
-            print(f"policy: instruction lookup failed ({e}); using #0", flush=True)
-            self.text_idx = 0
+        print(f"policy: instruction -> {text!r}" if text else "policy: idle", flush=True)
 
     def on_instruction(self, msg):
         self.set_instruction(msg.data)
@@ -152,7 +138,6 @@ class VLAPolicy(Node):
             return
         self.goal = (msg.pose.position.x, msg.pose.position.y)
         self.reached = False
-        print(f"policy: goal -> {self.goal}", flush=True)
 
     def on_odom(self, m):
         p, q = m.pose.pose.position, m.pose.pose.orientation
@@ -166,8 +151,8 @@ class VLAPolicy(Node):
                 self.reached = False
                 self.stop_ticks = 0
                 self.last_pub = (0.0, 0.0)
-                self.last_infer_wall = 0.0
                 self.wps = None
+                self.last_image_stamp = None
         self.prev_odom = cur
         self.latest_odom = cur
 
@@ -175,36 +160,48 @@ class VLAPolicy(Node):
         self.latest_scan = m
 
     def on_image(self, msg):
-        if self.text_idx is None or self.latest_odom is None:
-            return
-        if self.use_goal and self.goal is None:
-            return
-        t = msg.header.stamp.sec + msg.header.stamp.nanosec * 1e-9
-        _, x, y, yaw, v, _ = self.latest_odom
-        goal = torch.zeros(3, dtype=torch.float32)
-        if self.use_goal:
-            dx, dy = self.goal[0] - x, self.goal[1] - y
-            c, s = math.cos(yaw), math.sin(yaw)
-            goal = torch.tensor([(c * dx + s * dy) / GOAL_SCALE,
-                                 (-s * dx + c * dy) / GOAL_SCALE,
-                                 math.hypot(dx, dy) / GOAL_SCALE],
-                                dtype=torch.float32)
+        self.latest_image = msg
+        self.latest_image_stamp = (msg.header.stamp.sec, msg.header.stamp.nanosec)
+        self.latest_image_wall = time.time()
 
-        image = preprocess(msg)[None].to(self.device)
-        goal = goal[None].to(self.device)
-        speed = torch.tensor([[v]], dtype=torch.float32, device=self.device)
-        idx = torch.tensor([self.text_idx], dtype=torch.long, device=self.device)
+    def _goal_tensor(self, x, y, yaw):
+        if not self.use_goal or self.goal is None:
+            return torch.zeros(3, dtype=torch.float32)
+        dx, dy = self.goal[0] - x, self.goal[1] - y
+        c, s = math.cos(yaw), math.sin(yaw)
+        return torch.tensor([(c * dx + s * dy) / GOAL_SCALE,
+                             (-s * dx + c * dy) / GOAL_SCALE,
+                             math.hypot(dx, dy) / GOAL_SCALE], dtype=torch.float32)
+
+    def _infer(self):
+        if self.latest_image is None or self.instruction is None or self.latest_odom is None:
+            return False
+        stamp = self.latest_image_stamp
+        if stamp is not None and stamp == self.last_image_stamp:
+            return False
+        _, x, y, yaw, v, _ = self.latest_odom
+        t0 = time.time()
+        feature = self.backbone.encode(image_to_pil(self.latest_image), self.instruction)
+        goal = self._goal_tensor(x, y, yaw)
         with torch.inference_mode():
-            wp, stop_logit, _ = self.model(image, idx, goal, speed)
+            wp, stop_logit, _ = self.model(
+                feature[None].to(self.device), goal[None].to(self.device),
+                torch.tensor([[v]], dtype=torch.float32, device=self.device))
         self.wps = wp[0].float().cpu().numpy()
         self.stop_prob = float(torch.sigmoid(stop_logit[0]).item())
         self.last_infer_wall = time.time()
-        self.last_infer_sim = t
+        self.last_image_stamp = stamp
+        self.infer_ms.append(1000.0 * (time.time() - t0))
+        if len(self.infer_ms) >= 20:
+            ms = self.infer_ms[-50:]
+            print(f"policy: infer n={len(self.infer_ms)} median={statistics.median(ms):.1f}ms "
+                  f"p95={sorted(ms)[int(0.95 * (len(ms) - 1))]:.1f}ms "
+                  f"tokens={self.backbone.last_tokens} stop={self.stop_prob:.2f}", flush=True)
         if self.args.verbose:
-            print(f"policy: infer t={t:.2f} stop={self.stop_prob:.2f} "
-                  f"wp0={self.wps[0].round(2)}", flush=True)
+            print(f"policy: infer stop={self.stop_prob:.2f} wp0={self.wps[0].round(2)}",
+                  flush=True)
+        return True
 
-    # ---------- control ----------
     def _goal_dist(self):
         if self.goal is None or self.latest_odom is None:
             return None
@@ -247,11 +244,8 @@ class VLAPolicy(Node):
         if self.use_goal and dist is not None and dist < 1.2:
             v = min(v, max(0.06, 0.45 * dist))
         elif not self.use_goal and self.stop_prob > 0.2:
-            # 没有目标坐标时，用 stop 头提前减速，避免冲过停靠点
             v = min(v, max(0.0, 0.5 * (1.0 - self.stop_prob)))
         if v < 0.05:
-            # Predicted path is nearly stationary: rotate toward the lookahead
-            # point, otherwise creep forward instead of freezing far away.
             if abs(alpha) > 0.4:
                 return 0.0, max(-0.6, min(0.6, 0.8 * alpha))
             if dist is None or dist > 1.0:
@@ -262,17 +256,16 @@ class VLAPolicy(Node):
 
     def control_tick(self):
         if self.args.dry_run:
+            if self.instruction is not None and self.latest_image is not None:
+                self._infer()
             return
         now = time.time()
-        stale = now - self.last_infer_wall > self.args.stale_s
-        dist = self._goal_dist()
         front = self._front_min_range()
         sim_now = None if self.latest_odom is None else self.latest_odom[0]
         if self.instruction_sim is None and sim_now is not None:
             self.instruction_sim = sim_now
 
-        # 主方法用 stop 头停车；oracle-goal 旧 checkpoint 才用目标距离停车。
-        if not self.use_goal and self.text_idx is not None:
+        if self.instruction is not None:
             warm = (sim_now is not None and self.instruction_sim is not None
                     and sim_now - self.instruction_sim >= 0.5)
             if warm and self.stop_prob >= self.args.stop_prob:
@@ -281,20 +274,24 @@ class VLAPolicy(Node):
                 self.stop_ticks = 0
             if self.stop_ticks >= self.args.stop_hold:
                 self.reached = True
-                print(f"policy: stopped by stop head (p={self.stop_prob:.2f}, "
-                      f"sim={sim_now:.1f})", flush=True)
+                print(f"policy: stopped by stop head (p={self.stop_prob:.2f})", flush=True)
 
-        v = w = 0.0
-        idle = self.text_idx is None
+        idle = self.instruction is None
+        # 推理先于 stale 判断：否则任何一次 >1s 的暂停都会把 stale 永久锁死，
+        # 之后再也不会尝试推理。stale 只用于抑制输出，不阻塞恢复。
+        if not (idle or self.reached or front < self.args.min_range):
+            self._infer()
+        stale = self.last_infer_wall > 0 and now - self.last_infer_wall > self.args.stale_s
         hard_stop = idle or stale or self.reached or front < self.args.min_range
+        v = w = 0.0
         if not hard_stop:
             v, w = self._waypoint_cmd()
+            dist = self._goal_dist()
             if (self.use_goal and dist is not None
                     and dist < self.args.stop_dist):
                 v = w = 0.0
                 self.reached = True
-                print(f"policy: reached goal (dist {dist:.2f}, "
-                      f"stop_prob {self.stop_prob:.2f})", flush=True)
+                print(f"policy: reached goal (dist {dist:.2f})", flush=True)
 
         if idle or self.reached or stale or front < self.args.min_range:
             self.last_pub = (0.0, 0.0)
@@ -310,11 +307,34 @@ class VLAPolicy(Node):
         msg.linear.x = float(v)
         msg.angular.z = float(w)
         self.cmd_pub.publish(msg)
+        self.tick_count += 1
+        if self.args.verbose and self.tick_count % 10 == 0:
+            age = (None if self.latest_image_wall is None
+                   else round(now - self.latest_image_wall, 2))
+            print(f"policy: cmd v={v:.2f} w={w:.2f} front={front:.2f} img_age={age} "
+                  f"stop={self.stop_prob:.2f} wp0={None if self.wps is None else self.wps[0].round(2)}",
+                  flush=True)
+
+    def feed_watchdog(self):
+        if self.args.dry_run:
+            return
+        now = time.time()
+        stale = self.last_infer_wall > 0 and now - self.last_infer_wall > self.args.stale_s
+        front = self._front_min_range()
+        if (self.instruction is None or self.reached or stale
+                or front < self.args.min_range):
+            v = w = 0.0
+        else:
+            v, w = self.last_pub
+        msg = Twist()
+        msg.linear.x = float(v)
+        msg.angular.z = float(w)
+        self.cmd_pub.publish(msg)
 
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("--ckpt", default="runs/vla_bc/best.pt")
+    ap.add_argument("--ckpt", default="runs/vla_qwen/best.pt")
     ap.add_argument("--instruction", default="")
     ap.add_argument("--goal", type=float, nargs=2, default=None)
     ap.add_argument("--topic", default="/cmd_vel")
@@ -322,13 +342,11 @@ def main():
     ap.add_argument("--max-v", type=float, default=0.45)
     ap.add_argument("--max-w", type=float, default=0.8)
     ap.add_argument("--rate", type=float, default=10.0)
+    ap.add_argument("--cmd-rate", type=float, default=30.0)
     ap.add_argument("--lookahead", type=float, default=0.7)
-    ap.add_argument("--stop-dist", type=float, default=0.5,
-                    help="oracle-goal checkpoint 的到点停车距离")
-    ap.add_argument("--stop-prob", type=float, default=0.5,
-                    help="goal-free 主方法：stop 头概率阈值")
-    ap.add_argument("--stop-hold", type=int, default=3,
-                    help="stop 头连续超过阈值的控制周期数")
+    ap.add_argument("--stop-dist", type=float, default=0.5)
+    ap.add_argument("--stop-prob", type=float, default=0.5)
+    ap.add_argument("--stop-hold", type=int, default=3)
     ap.add_argument("--min-range", type=float, default=0.35)
     ap.add_argument("--stale-s", type=float, default=1.0)
     ap.add_argument("--smooth", type=float, default=0.6)
@@ -337,7 +355,7 @@ def main():
     args = ap.parse_args()
 
     rclpy.init()
-    node = VLAPolicy(args)
+    node = QwenPolicy(args)
     try:
         rclpy.spin(node)
     except KeyboardInterrupt:
