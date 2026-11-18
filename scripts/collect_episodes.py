@@ -407,12 +407,24 @@ class Collector(Node):
         expert (the Nav2 baseline remains the reference in the host container).
         """
         goal = (float(task["goal"][0]), float(task["goal"][1]))
+        task_type = task.get("task_type", "")
+        is_stop = "stop" in task_type
+        is_follow = task_type.startswith("follow")
+        zone_r = float(task.get("stop_zone", {}).get("radius", 0.7))
+        arrive_r = 0.36 if is_stop else 0.60
         pts = task.get("centerline") or [task["spawn"][:2], task["goal"][:2]]
         pts = [(float(x), float(y)) for x, y in pts]
         if len(pts) < 2:
             return False, "empty_centerline"
         if math.hypot(pts[-1][0] - goal[0], pts[-1][1] - goal[1]) > 0.25:
             pts.append(goal)
+        # 停靠任务：从起点直接斜穿到目标点，用长距离浅角度代替终点 90° 急转；
+        # 4WS 底盘在低速大舵角下会侧滑/回弹，急转极易把车甩进垄沟
+        if is_stop:
+            gx, gy = goal
+            x0, y0 = pts[0]
+            if abs(gy - y0) > 0.15 and math.hypot(gx - x0, gy - y0) > 1.0:
+                pts = [(x0, y0), goal]
         seg = []
         cum = [0.0]
         for (x0, y0), (x1, y1) in zip(pts[:-1], pts[1:]):
@@ -420,11 +432,14 @@ class Collector(Node):
             seg.append((x0, y0, x1, y1, max(d, 1e-6)))
             cum.append(cum[-1] + d)
         total = cum[-1]
-        lookahead = 0.7
         t0 = self.sim_now()
         w0 = time.time()
         stopped_at = None
         stop_samples = []
+        self._cmd_v = 0.0
+        self._cmd_w = 0.0
+        alpha_f = 0.0
+        wz_f = 0.0
 
         def target_at(s):
             s = max(0.0, min(total, s))
@@ -452,9 +467,14 @@ class Collector(Node):
             now = self.sim_now()
             _, x, y, yaw, v, _ = self.latest_odom
             dist_goal = math.hypot(goal[0] - x, goal[1] - y)
+            s = nearest_s(x, y)
             front = self._front_min()
 
-            if dist_goal < 0.35:
+            if is_stop and x > goal[0] + 0.70:
+                self.cmd_pub.publish(Twist())
+                return False, "overshoot"
+            # follow 任务按路径进度停车，避免终点附近为对准目标点而转向
+            if dist_goal < arrive_r or (is_follow and total - s < 0.50):
                 if stopped_at is None:
                     stopped_at = now
                     stop_samples = []
@@ -468,7 +488,7 @@ class Collector(Node):
                         (ta, xa, ya), (tb, xb, yb) = recent[0], recent[-1]
                         if tb > ta:
                             drift = math.hypot(xb - xa, yb - ya) / (tb - ta)
-                    ok = drift < 0.08 and dist_goal < 0.60
+                    ok = drift < 0.15 and dist_goal < (zone_r + 0.05)
                     return ok, ("succeeded" if ok else
                                 f"goal_not_stopped_d{drift:.2f}_e{dist_goal:.2f}")
                 continue
@@ -484,34 +504,38 @@ class Collector(Node):
                 self.cmd_pub.publish(Twist())
                 return False, "wall_timeout"
 
-            s = nearest_s(x, y)
-            far = total - s
-            # 末段直接朝目标点收敛，避免纯跟踪在终点附近绕圈
-            if dist_goal < 1.0 or far < 1.0:
-                ang = math.atan2(goal[1] - y, goal[0] - x) - yaw
-                while ang > math.pi:
-                    ang -= 2 * math.pi
-                while ang < -math.pi:
-                    ang += 2 * math.pi
-                speed = 0.12 * max(0.15, math.cos(ang))
-                if dist_goal < 0.55:
-                    speed = 0.06
-                w = 1.0 * ang - 0.20 * self.latest_odom[5]
-                vcmd = speed if abs(ang) < 1.2 else 0.04
-            else:
-                tx, ty = target_at(s + 1.0)
-                alpha = math.atan2(ty - y, tx - x) - yaw
-                while alpha > math.pi:
-                    alpha -= 2 * math.pi
-                while alpha < -math.pi:
-                    alpha += 2 * math.pi
-                ld = max(math.hypot(tx - x, ty - y), 1e-3)
-                speed = 0.30 * max(0.20, 1.0 - abs(alpha) / 1.1)
-                w = 1.8 * speed * math.sin(alpha) / ld - 0.15 * self.latest_odom[5]
-                vcmd = speed if abs(alpha) < 1.2 else 0.04
+            # 沿（已平滑的）中心线纯跟踪；停靠任务在终点 1.2 m 内直接对准目标
+            tx, ty = target_at(s + 0.9)
+            if is_stop and dist_goal < 1.2:
+                tx, ty = goal
+            alpha = math.atan2(ty - y, tx - x) - yaw
+            while alpha > math.pi:
+                alpha -= 2 * math.pi
+            while alpha < -math.pi:
+                alpha += 2 * math.pi
+            ld = max(math.hypot(tx - x, ty - y), 0.30)
+            speed = 0.28 * max(0.60, 1.0 - abs(alpha) / 1.0)
+            vcmd = float(max(0.20, min(0.32, speed)))
+            # 4WS 在舵角快速正反切换时会侧滑甚至回弹：航向误差和角速度都先低通，
+            # 并把角速度阻尼作用在滤波值上，避免把底盘速度噪声灌回舵角指令
+            alpha_f += 0.35 * (alpha - alpha_f)
+            wz_f += 0.20 * (self.latest_odom[5] - wz_f)
+            w = 2.0 * vcmd * math.sin(alpha_f) / ld - 0.50 * wz_f
+            # 底盘在 v≈0.3 时约 +0.045 rad/s 的左偏，直行时做前馈补偿
+            w -= 0.10 * vcmd
+            if abs(w) < 0.025:
+                w = 0.0
+            w = float(max(-0.28, min(0.28, w)))
+            # 限制转向角与指令变化率，避免 4WS 舵角在大幅正反切换时激起车体抖动
+            max_w = max(0.08, vcmd / 1.1)
+            w = float(max(-max_w, min(max_w, w)))
+            prev_v, prev_w = self._cmd_v, self._cmd_w
+            vcmd = prev_v + max(-0.02, min(0.02, vcmd - prev_v))
+            w = prev_w + max(-0.02, min(0.02, w - prev_w))
+            self._cmd_v, self._cmd_w = vcmd, w
             tw = Twist()
-            tw.linear.x = float(max(0.0, min(0.4, vcmd)))
-            tw.angular.z = float(max(-0.6, min(0.6, w)))
+            tw.linear.x = float(vcmd)
+            tw.angular.z = float(w)
             self.cmd_pub.publish(tw)
 
         return False, "shutdown"

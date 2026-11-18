@@ -1,6 +1,6 @@
 image: /workspace/nav-platform/maps/generated/field_s061.pgm
 resolution: 0.05
-origin: [-2.0, -1.9144, 0.0]
+origin: [-2.0, -3.2121, 0.0]
 negate: 0
 occupied_thresh: 0.65
 free_thresh: 0.25

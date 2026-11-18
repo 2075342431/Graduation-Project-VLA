@@ -6,21 +6,21 @@
   "lighting_id": "overcast",
   "spawn": [
     1.0,
-    3.2631,
+    3.7065,
     0.0
   ],
   "spawn_z": 0.31,
   "bounds": {
     "xmin": -2.0,
     "xmax": 19.5258,
-    "ymin": -1.7893,
-    "ymax": 23.4728
+    "ymin": -3.1196,
+    "ymax": 31.011
   },
   "params": {
     "ridges": 8,
     "ridge_width": 0.5656,
-    "furrow_width": 1.9606,
-    "row_spacing": 2.5262,
+    "furrow_width": 2.8474,
+    "row_spacing": 3.4131,
     "ridge_length": 14.5258,
     "ridge_x0": 2.0,
     "ridge_x1": 16.5258,
@@ -42,7 +42,7 @@
       "index": 1,
       "x0": 2.0,
       "x1": 16.5258,
-      "y": 4.5262,
+      "y": 5.4131,
       "width": 0.5656,
       "height": 0.5713
     },
@@ -51,7 +51,7 @@
       "index": 2,
       "x0": 2.0,
       "x1": 16.5258,
-      "y": 7.0524,
+      "y": 8.8261,
       "width": 0.5656,
       "height": 0.6305
     },
@@ -60,7 +60,7 @@
       "index": 3,
       "x0": 2.0,
       "x1": 16.5258,
-      "y": 9.5786,
+      "y": 12.2392,
       "width": 0.5656,
       "height": 0.569
     },
@@ -69,7 +69,7 @@
       "index": 4,
       "x0": 2.0,
       "x1": 16.5258,
-      "y": 12.1048,
+      "y": 15.6523,
       "width": 0.5656,
       "height": 0.6339
     },
@@ -78,7 +78,7 @@
       "index": 5,
       "x0": 2.0,
       "x1": 16.5258,
-      "y": 14.631,
+      "y": 19.0653,
       "width": 0.5656,
       "height": 0.6996
     },
@@ -87,7 +87,7 @@
       "index": 6,
       "x0": 2.0,
       "x1": 16.5258,
-      "y": 17.1572,
+      "y": 22.4784,
       "width": 0.5656,
       "height": 0.602
     },
@@ -96,7 +96,7 @@
       "index": 7,
       "x0": 2.0,
       "x1": 16.5258,
-      "y": 19.6835,
+      "y": 25.8914,
       "width": 0.5656,
       "height": 0.6468
     }
@@ -107,8 +107,8 @@
       "index": 0,
       "x0": 1.0,
       "x1": 16.5258,
-      "y": 3.2631,
-      "width": 1.9606,
+      "y": 3.7065,
+      "width": 2.8474,
       "ridge_left": 1,
       "ridge_right": 0
     },
@@ -117,8 +117,8 @@
       "index": 1,
       "x0": 1.0,
       "x1": 16.5258,
-      "y": 5.7893,
-      "width": 1.9606,
+      "y": 7.1196,
+      "width": 2.8474,
       "ridge_left": 2,
       "ridge_right": 1
     },
@@ -127,8 +127,8 @@
       "index": 2,
       "x0": 1.0,
       "x1": 16.5258,
-      "y": 8.3155,
-      "width": 1.9606,
+      "y": 10.5327,
+      "width": 2.8474,
       "ridge_left": 3,
       "ridge_right": 2
     },
@@ -137,8 +137,8 @@
       "index": 3,
       "x0": 1.0,
       "x1": 16.5258,
-      "y": 10.8417,
-      "width": 1.9606,
+      "y": 13.9457,
+      "width": 2.8474,
       "ridge_left": 4,
       "ridge_right": 3
     },
@@ -147,8 +147,8 @@
       "index": 4,
       "x0": 1.0,
       "x1": 16.5258,
-      "y": 13.3679,
-      "width": 1.9606,
+      "y": 17.3588,
+      "width": 2.8474,
       "ridge_left": 5,
       "ridge_right": 4
     },
@@ -157,8 +157,8 @@
       "index": 5,
       "x0": 1.0,
       "x1": 16.5258,
-      "y": 15.8941,
-      "width": 1.9606,
+      "y": 20.7718,
+      "width": 2.8474,
       "ridge_left": 6,
       "ridge_right": 5
     },
@@ -167,8 +167,8 @@
       "index": 6,
       "x0": 1.0,
       "x1": 16.5258,
-      "y": 18.4204,
-      "width": 1.9606,
+      "y": 24.1849,
+      "width": 2.8474,
       "ridge_left": 7,
       "ridge_right": 6
     }
@@ -181,9 +181,9 @@
       "furrow": 0,
       "center": [
         3.0,
-        2.8631
+        2.9828
       ],
-      "radius": 0.7
+      "radius": 0.35
     },
     {
       "id": "zone_ridge_1_left",
@@ -192,9 +192,9 @@
       "furrow": 0,
       "center": [
         3.0,
-        3.6631
+        4.4302
       ],
-      "radius": 0.7
+      "radius": 0.35
     },
     {
       "id": "zone_ridge_1_right",
@@ -203,9 +203,9 @@
       "furrow": 1,
       "center": [
         3.0,
-        5.3893
+        6.3959
       ],
-      "radius": 0.7
+      "radius": 0.35
     },
     {
       "id": "zone_ridge_2_left",
@@ -214,9 +214,9 @@
       "furrow": 1,
       "center": [
         3.0,
-        6.1893
+        7.8433
       ],
-      "radius": 0.7
+      "radius": 0.35
     },
     {
       "id": "zone_ridge_2_right",
@@ -225,9 +225,9 @@
       "furrow": 2,
       "center": [
         3.0,
-        7.9155
+        9.8089
       ],
-      "radius": 0.7
+      "radius": 0.35
     },
     {
       "id": "zone_ridge_3_left",
@@ -236,9 +236,9 @@
       "furrow": 2,
       "center": [
         3.0,
-        8.7155
+        11.2564
       ],
-      "radius": 0.7
+      "radius": 0.35
     },
     {
       "id": "zone_ridge_3_right",
@@ -247,9 +247,9 @@
       "furrow": 3,
       "center": [
         3.0,
-        10.4417
+        13.222
       ],
-      "radius": 0.7
+      "radius": 0.35
     },
     {
       "id": "zone_ridge_4_left",
@@ -258,9 +258,9 @@
       "furrow": 3,
       "center": [
         3.0,
-        11.2417
+        14.6694
       ],
-      "radius": 0.7
+      "radius": 0.35
     },
     {
       "id": "zone_ridge_4_right",
@@ -269,9 +269,9 @@
       "furrow": 4,
       "center": [
         3.0,
-        12.9679
+        16.6351
       ],
-      "radius": 0.7
+      "radius": 0.35
     },
     {
       "id": "zone_ridge_5_left",
@@ -280,9 +280,9 @@
       "furrow": 4,
       "center": [
         3.0,
-        13.7679
+        18.0825
       ],
-      "radius": 0.7
+      "radius": 0.35
     },
     {
       "id": "zone_ridge_5_right",
@@ -291,9 +291,9 @@
       "furrow": 5,
       "center": [
         3.0,
-        15.4941
+        20.0481
       ],
-      "radius": 0.7
+      "radius": 0.35
     },
     {
       "id": "zone_ridge_6_left",
@@ -302,9 +302,9 @@
       "furrow": 5,
       "center": [
         3.0,
-        16.2941
+        21.4956
       ],
-      "radius": 0.7
+      "radius": 0.35
     },
     {
       "id": "zone_ridge_6_right",
@@ -313,9 +313,9 @@
       "furrow": 6,
       "center": [
         3.0,
-        18.0204
+        23.4612
       ],
-      "radius": 0.7
+      "radius": 0.35
     },
     {
       "id": "zone_ridge_7_left",
@@ -324,9 +324,9 @@
       "furrow": 6,
       "center": [
         3.0,
-        18.8204
+        24.9086
       ],
-      "radius": 0.7
+      "radius": 0.35
     }
   ],
   "usd": "assets/generated/field_s001.usda",

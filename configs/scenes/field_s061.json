@@ -6,21 +6,21 @@
   "lighting_id": "noon",
   "spawn": [
     1.0,
-    3.3048,
+    3.7374,
     0.0
   ],
   "spawn_z": 0.31,
   "bounds": {
     "xmin": -2.0,
     "xmax": 22.0799,
-    "ymin": -1.9144,
-    "ymax": 26.791
+    "ymin": -3.2121,
+    "ymax": 35.0102
   },
   "params": {
     "ridges": 9,
     "ridge_width": 0.714,
-    "furrow_width": 1.8955,
-    "row_spacing": 2.6096,
+    "furrow_width": 2.7607,
+    "row_spacing": 3.4748,
     "ridge_length": 17.0799,
     "ridge_x0": 2.0,
     "ridge_x1": 19.0799,
@@ -42,7 +42,7 @@
       "index": 1,
       "x0": 2.0,
       "x1": 19.0799,
-      "y": 4.6096,
+      "y": 5.4748,
       "width": 0.714,
       "height": 0.7043
     },
@@ -51,7 +51,7 @@
       "index": 2,
       "x0": 2.0,
       "x1": 19.0799,
-      "y": 7.2192,
+      "y": 8.9495,
       "width": 0.714,
       "height": 0.7184
     },
@@ -60,7 +60,7 @@
       "index": 3,
       "x0": 2.0,
       "x1": 19.0799,
-      "y": 9.8287,
+      "y": 12.4243,
       "width": 0.714,
       "height": 0.6798
     },
@@ -69,7 +69,7 @@
       "index": 4,
       "x0": 2.0,
       "x1": 19.0799,
-      "y": 12.4383,
+      "y": 15.899,
       "width": 0.714,
       "height": 0.6363
     },
@@ -78,7 +78,7 @@
       "index": 5,
       "x0": 2.0,
       "x1": 19.0799,
-      "y": 15.0479,
+      "y": 19.3738,
       "width": 0.714,
       "height": 0.7465
     },
@@ -87,7 +87,7 @@
       "index": 6,
       "x0": 2.0,
       "x1": 19.0799,
-      "y": 17.6575,
+      "y": 22.8485,
       "width": 0.714,
       "height": 0.8364
     },
@@ -96,7 +96,7 @@
       "index": 7,
       "x0": 2.0,
       "x1": 19.0799,
-      "y": 20.267,
+      "y": 26.3233,
       "width": 0.714,
       "height": 0.8064
     },
@@ -105,7 +105,7 @@
       "index": 8,
       "x0": 2.0,
       "x1": 19.0799,
-      "y": 22.8766,
+      "y": 29.798,
       "width": 0.714,
       "height": 0.848
     }
@@ -116,8 +116,8 @@
       "index": 0,
       "x0": 1.0,
       "x1": 19.0799,
-      "y": 3.3048,
-      "width": 1.8955,
+      "y": 3.7374,
+      "width": 2.7607,
       "ridge_left": 1,
       "ridge_right": 0
     },
@@ -126,8 +126,8 @@
       "index": 1,
       "x0": 1.0,
       "x1": 19.0799,
-      "y": 5.9144,
-      "width": 1.8955,
+      "y": 7.2121,
+      "width": 2.7607,
       "ridge_left": 2,
       "ridge_right": 1
     },
@@ -136,8 +136,8 @@
       "index": 2,
       "x0": 1.0,
       "x1": 19.0799,
-      "y": 8.5239,
-      "width": 1.8955,
+      "y": 10.6869,
+      "width": 2.7607,
       "ridge_left": 3,
       "ridge_right": 2
     },
@@ -146,8 +146,8 @@
       "index": 3,
       "x0": 1.0,
       "x1": 19.0799,
-      "y": 11.1335,
-      "width": 1.8955,
+      "y": 14.1616,
+      "width": 2.7607,
       "ridge_left": 4,
       "ridge_right": 3
     },
@@ -156,8 +156,8 @@
       "index": 4,
       "x0": 1.0,
       "x1": 19.0799,
-      "y": 13.7431,
-      "width": 1.8955,
+      "y": 17.6364,
+      "width": 2.7607,
       "ridge_left": 5,
       "ridge_right": 4
     },
@@ -166,8 +166,8 @@
       "index": 5,
       "x0": 1.0,
       "x1": 19.0799,
-      "y": 16.3527,
-      "width": 1.8955,
+      "y": 21.1111,
+      "width": 2.7607,
       "ridge_left": 6,
       "ridge_right": 5
     },
@@ -176,8 +176,8 @@
       "index": 6,
       "x0": 1.0,
       "x1": 19.0799,
-      "y": 18.9623,
-      "width": 1.8955,
+      "y": 24.5859,
+      "width": 2.7607,
       "ridge_left": 7,
       "ridge_right": 6
     },
@@ -186,8 +186,8 @@
       "index": 7,
       "x0": 1.0,
       "x1": 19.0799,
-      "y": 21.5718,
-      "width": 1.8955,
+      "y": 28.0607,
+      "width": 2.7607,
       "ridge_left": 8,
       "ridge_right": 7
     }
@@ -200,9 +200,9 @@
       "furrow": 0,
       "center": [
         3.0,
-        2.9048
+        3.057
       ],
-      "radius": 0.7
+      "radius": 0.35
     },
     {
       "id": "zone_ridge_1_left",
@@ -211,9 +211,9 @@
       "furrow": 0,
       "center": [
         3.0,
-        3.7048
+        4.4177
       ],
-      "radius": 0.7
+      "radius": 0.35
     },
     {
       "id": "zone_ridge_1_right",
@@ -222,9 +222,9 @@
       "furrow": 1,
       "center": [
         3.0,
-        5.5144
+        6.5318
       ],
-      "radius": 0.7
+      "radius": 0.35
     },
     {
       "id": "zone_ridge_2_left",
@@ -233,9 +233,9 @@
       "furrow": 1,
       "center": [
         3.0,
-        6.3144
+        7.8925
       ],
-      "radius": 0.7
+      "radius": 0.35
     },
     {
       "id": "zone_ridge_2_right",
@@ -244,9 +244,9 @@
       "furrow": 2,
       "center": [
         3.0,
-        8.1239
+        10.0065
       ],
-      "radius": 0.7
+      "radius": 0.35
     },
     {
       "id": "zone_ridge_3_left",
@@ -255,9 +255,9 @@
       "furrow": 2,
       "center": [
         3.0,
-        8.9239
+        11.3672
       ],
-      "radius": 0.7
+      "radius": 0.35
     },
     {
       "id": "zone_ridge_3_right",
@@ -266,9 +266,9 @@
       "furrow": 3,
       "center": [
         3.0,
-        10.7335
+        13.4813
       ],
-      "radius": 0.7
+      "radius": 0.35
     },
     {
       "id": "zone_ridge_4_left",
@@ -277,9 +277,9 @@
       "furrow": 3,
       "center": [
         3.0,
-        11.5335
+        14.842
       ],
-      "radius": 0.7
+      "radius": 0.35
     },
     {
       "id": "zone_ridge_4_right",
@@ -288,9 +288,9 @@
       "furrow": 4,
       "center": [
         3.0,
-        13.3431
+        16.956
       ],
-      "radius": 0.7
+      "radius": 0.35
     },
     {
       "id": "zone_ridge_5_left",
@@ -299,9 +299,9 @@
       "furrow": 4,
       "center": [
         3.0,
-        14.1431
+        18.3167
       ],
-      "radius": 0.7
+      "radius": 0.35
     },
     {
       "id": "zone_ridge_5_right",
@@ -310,9 +310,9 @@
       "furrow": 5,
       "center": [
         3.0,
-        15.9527
+        20.4308
       ],
-      "radius": 0.7
+      "radius": 0.35
     },
     {
       "id": "zone_ridge_6_left",
@@ -321,9 +321,9 @@
       "furrow": 5,
       "center": [
         3.0,
-        16.7527
+        21.7915
       ],
-      "radius": 0.7
+      "radius": 0.35
     },
     {
       "id": "zone_ridge_6_right",
@@ -332,9 +332,9 @@
       "furrow": 6,
       "center": [
         3.0,
-        18.5623
+        23.9055
       ],
-      "radius": 0.7
+      "radius": 0.35
     },
     {
       "id": "zone_ridge_7_left",
@@ -343,9 +343,9 @@
       "furrow": 6,
       "center": [
         3.0,
-        19.3623
+        25.2663
       ],
-      "radius": 0.7
+      "radius": 0.35
     },
     {
       "id": "zone_ridge_7_right",
@@ -354,9 +354,9 @@
       "furrow": 7,
       "center": [
         3.0,
-        21.1718
+        27.3803
       ],
-      "radius": 0.7
+      "radius": 0.35
     },
     {
       "id": "zone_ridge_8_left",
@@ -365,9 +365,9 @@
       "furrow": 7,
       "center": [
         3.0,
-        21.9718
+        28.741
       ],
-      "radius": 0.7
+      "radius": 0.35
     }
   ],
   "usd": "assets/generated/field_s061.usda",

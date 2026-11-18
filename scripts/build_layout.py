@@ -184,7 +184,7 @@ def make_orchard(seed: int, split: str, lighting: str) -> dict:
                 "side": side,
                 "aisle": aisle_idx,
                 "center": [round(tree["trunk_x"], 4),
-                           round(tree["trunk_y"] + sign * 1.1, 4)],
+                           round(tree["trunk_y"] + sign * 0.9, 4)],
                 "radius": 0.7,
             })
     bounds = {
@@ -207,7 +207,7 @@ def make_orchard(seed: int, split: str, lighting: str) -> dict:
             "tree_spacing": round(tree_spacing, 4),
             "first_tree_x": first_tree_x,
             "first_row_y": first_row_y,
-            "stop_offset": 1.1,
+            "stop_offset": 0.9,
         },
         "trees": trees,
         "aisles": aisles,
@@ -219,7 +219,9 @@ def make_field(seed: int, split: str, lighting: str) -> dict:
     rng = random.Random(seed + 10000)
     n_ridges = rng.randint(6, 9)
     ridge_width = rng.uniform(0.55, 0.80)
-    furrow_width = rng.uniform(1.70, 2.00)
+    # 2.5–2.9 m 通行宽度：Ranger Mini（约 0.9 m 宽）居中时两侧各留 ~0.8 m，
+    # 1.9 m 垄沟会让 4WS 底盘擦到垄体后被弹飞
+    furrow_width = rng.uniform(2.50, 2.90)
     row_spacing = ridge_width + furrow_width
     ridge_length = rng.uniform(12.0, 18.0)
     x_start = 1.0
@@ -257,6 +259,9 @@ def make_field(seed: int, split: str, lighting: str) -> dict:
             "ridge_right": i,
         })
 
+    # 停靠点贴近垄体而不是垄沟中线：中线距垄边 furrow_width/2，车半宽 0.45，
+    # 留 0.25 m 余量；左/右停靠点相距约 2×(半宽-0.70)，语言指令才有明确区分度
+    zone_offset = furrow_width / 2.0 - 0.70
     zones = []
     for ridge in ridges:
         i = ridge["index"]
@@ -267,8 +272,8 @@ def make_field(seed: int, split: str, lighting: str) -> dict:
                 "side": "left",
                 "furrow": i - 1,
                 "center": [round(ridge_x0 + 1.0, 4),
-                           round(furrow_centers[i - 1] + 0.40, 4)],
-                "radius": 0.7,
+                           round(furrow_centers[i - 1] + zone_offset, 4)],
+                "radius": 0.35,
             })
         if i < n_ridges - 1:
             zones.append({
@@ -277,8 +282,8 @@ def make_field(seed: int, split: str, lighting: str) -> dict:
                 "side": "right",
                 "furrow": i,
                 "center": [round(ridge_x0 + 1.0, 4),
-                           round(furrow_centers[i] - 0.40, 4)],
-                "radius": 0.7,
+                           round(furrow_centers[i] - zone_offset, 4)],
+                "radius": 0.35,
             })
     y_min = ridge_ys[0] - row_spacing * 1.5
     y_max = ridge_ys[-1] + row_spacing * 1.5
@@ -369,15 +374,30 @@ def write_field_usd(layout: dict, out_path: Path) -> None:
         "            }",
         "        }",
         "    }",
-        '    def Cube "Ground" (',
-        '        prepend apiSchemas = ["PhysicsCollisionAPI"]',
-        "    )",
+        # 地面只用视觉立方体，碰撞交给下面的三角面片：Cube 直接当碰撞体（大尺度非均匀
+        # 缩放）时 PhysX 接触不稳定，Ranger 静止时也会下沉弹跳、轮速尖峰并逐渐漂移
+        '    def Cube "Ground"',
         "    {",
         "        double size = 1",
         f"        double3 xformOp:translate = {vec3((cx, cy, -0.05))}",
         f"        double3 xformOp:scale = {vec3((width, length, 0.1))}",
         '        uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:scale"]',
         "        rel material:binding = </World/Materials/Soil>",
+        "    }",
+        '    def Mesh "GroundCollider" (',
+        '        prepend apiSchemas = ["PhysicsCollisionAPI", "PhysicsMeshCollisionAPI"]',
+        "    )",
+        "    {",
+        "        int[] faceVertexCounts = [3, 3]",
+        "        int[] faceVertexIndices = [0, 1, 2, 0, 2, 3]",
+        f"        point3f[] points = ["
+        f"{vec3((cx - width / 2.0, cy - length / 2.0, 0.0))}, "
+        f"{vec3((cx + width / 2.0, cy - length / 2.0, 0.0))}, "
+        f"{vec3((cx + width / 2.0, cy + length / 2.0, 0.0))}, "
+        f"{vec3((cx - width / 2.0, cy + length / 2.0, 0.0))}]",
+        '        uniform token physics:approximation = "none"',
+        "        uniform bool doubleSided = 1",
+        '        token visibility = "invisible"',
         "    }",
         '    def Xform "Ridges"',
         "    {",

@@ -7,6 +7,7 @@
 **面向论文的 VLA 导航系统架构见 [`docs/架构规划_VLA导航.md`](docs/架构规划_VLA导航.md)**（场景/数据/模型/安全/评测设计与里程碑）。
 **论文算法（VLA/VLN）迁移方法见 [`docs/论文算法移植指南.md`](docs/论文算法移植指南.md)**（可移植性、外部数据、适配层、移植顺序）。
 **单相机 VLA 最小闭环（Nav2 专家 → 训练 → 替代 Nav2）见 [`docs/VLA最小闭环.md`](docs/VLA最小闭环.md)**（采集、数据格式、训练、闭环评测）。
+**模块职责、训练/推理现状与跨场景泛化实验矩阵见 [`docs/架构与泛化路线图.md`](docs/架构与泛化路线图.md)**（规划文档，先验证现有功能再扩展）。
 
 ## 阶段
 
@@ -17,7 +18,7 @@
 | 3 | 任务重置与批量评估 | 固定任务集可重复运行，输出逐任务结果 | ✅ 5/5 |
 | 4 | 保存数据 | 图像、动作、时间戳、机器人状态对齐 | 规划完成（见架构文档） |
 | 5 | 换农业场景 | 作物行、障碍物、碰撞与传感器正常 | ✅ Nav2 5/5 |
-| 6 | 接论文算法或训练流程 | 同一任务集比较基线与改进 | 最小闭环代码就绪，待采数据（见 VLA最小闭环.md） |
+| 6 | 接论文算法或训练流程 | 同一任务集比较基线与改进 | 最小闭环已跑通：果园 16 + 田间 21 条布局轨迹；待多布局/Nav2 基线（见 架构与泛化路线图.md） |
 
 ## 版本（已固定）
 
@@ -143,7 +144,7 @@ scripts/step2_run.sh --robot ranger --livestream 2
 - **已知限制**：4WS 倒车弧线与原地旋转受转向限位约束，桥接会投影到最近的可行指令（有损，倒车半径
   小时会被压成近似原地转）；树冠没有碰撞体（树枝胶囊从冠底 0.87 m 起，车顶 ~0.63 m 可从冠下通过）。
 
-## 阶段 6：VLA 最小闭环（单相机 / 3 棵树）
+## 阶段 6：VLA 最小闭环（单相机 / 果园与田间）
 
 先不追 3B 自动驾驶 VLA，用 Nav2 当专家采示范，训练一个小型“RGB + 语言 + 目标 → 10 个局部路点”策略，替代 Nav2 直接发 `/cmd_vel`。完整说明见 [`docs/VLA最小闭环.md`](docs/VLA最小闭环.md)。
 
@@ -214,7 +215,7 @@ LD_PRELOAD=$PWD/libnvidia_gpu_filter.so ./nvenc_probe  # -> 0 SUCCESS
 configs/      场景与车辆参数（step1_config.py、step2_config.py、scene.py）；configs/nav2/ 为 Nav2 与 SLAM 参数
 scripts/      fetch_assets.py、step1_teleop.py、step2_ros2_bridge.py + step2_run.sh、ros2_probe.py + probe_ros2.sh、map_drive.py + map_drive.sh、save_map.py + save_map.sh、eval_nav2.py + eval_nav2.sh、nav2_goal.py + nav2_goal.sh、amcl_reinit.py + amcl_reinit.sh
 tools/        nvenc_fix/（NVENC 多卡容器 bug 的 LD_PRELOAD 垫片与验证探针）
-docs/         baseline_guide.md（完整基线指南）、操作指令手册.md（命令速查与详细教程）、nav2_container.md（Nav2 容器安装、建图、发目标点）、架构规划_VLA导航.md（系统架构与里程碑）、论文算法移植指南.md（VLA/VLN 迁移方法）、VLA最小闭环.md（单相机 VLA 采集/训练/闭环评测）
+docs/         baseline_guide.md（完整基线指南）、操作指令手册.md（命令速查与详细教程）、nav2_container.md（Nav2 容器安装、建图、发目标点）、架构规划_VLA导航.md（系统架构与里程碑）、论文算法移植指南.md（VLA/VLN 迁移方法）、VLA最小闭环.md（单相机 VLA 采集/训练/闭环评测）、架构与泛化路线图.md（模块职责、训练/推理现状、跨场景泛化与扩展优先级）
 maps/         SLAM 地图输出（warehouse.yaml/pgm）
 assets/mirror/  本地镜像的 Isaac 资产
 data/         运行输出（图像、深度、meta）

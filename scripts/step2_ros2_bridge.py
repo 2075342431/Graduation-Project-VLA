@@ -318,6 +318,7 @@ def main():
 
     def write_cmd_4ws(v, w):
         v = project_twist(v, w)
+        jp = robot.data.joint_pos[0].detach().cpu().numpy()
         st = torch.zeros(1, num_joints, device=sim.device)
         wt = torch.zeros(1, num_joints, device=sim.device)
         for sid in steer_ids:
@@ -326,7 +327,15 @@ def main():
             vx, vy = v - w * y, w * x
             a = max(-ALPHA_MAX, min(ALPHA_MAX, math.atan2(vy, vx)))
             st[0, sid] = STEER_SIGN * a
-            wt[0, wheel_ids[key + "_wheel"]] = (vx * math.cos(a) + vy * math.sin(a)) / wheel_r
+            # 轮速按“实际”舵角投影：舵机有滞后，正反切换的过渡期若按目标角算轮速，
+            # 车轮会斜向拖地，PhysX 会给出 ±20 rad/s 的尖峰并把整台车弹飞。
+            # 舵角未对齐时先停转，让位置伺服把轮子摆到位再滚动。
+            a_now = STEER_SIGN * float(jp[sid])
+            if abs(a_now - a) > 0.25:
+                spd = 0.0
+            else:
+                spd = (vx * math.cos(a_now) + vy * math.sin(a_now)) / wheel_r
+            wt[0, wheel_ids[key + "_wheel"]] = max(-8.0, min(8.0, spd))
         robot.set_joint_position_target_index(target=st)
         robot.set_joint_velocity_target_index(target=wt)
 
@@ -467,6 +476,7 @@ def main():
     last_report = 0.0
     scan = None
     counts = {"odom": 0, "scan": 0, "img": 0}
+    v_app, w_app = 0.0, 0.0
 
     while simulation_app.is_running():
         t_sim = sim_step * sim_dt
@@ -488,6 +498,7 @@ def main():
             robot.write_root_pose_to_sim(root_pose)
             robot.write_root_velocity_to_sim(torch.zeros(1, 6, device=sim.device))
             cmd["v"], cmd["w"], cmd["t"] = 0.0, 0.0, -1e9
+            v_app, w_app = 0.0, 0.0
             log(f"reset -> pose ({px:.2f},{py:.2f})")
 
         if args_cli.autodrive:
@@ -497,7 +508,14 @@ def main():
         else:
             v, w = 0.0, 0.0
 
-        write_cmd(v, w)
+        # 车速/舵角指令在桥内再做一次斜坡限制：外部直接发 0（停车、超时）时
+        # 若瞬时锁死车轮和舵机，4WS 底盘会被求解器弹飞
+        v_app += max(-0.015, min(0.015, v - v_app))
+        w_app += max(-0.04, min(0.04, w - w_app))
+        if abs(v) < 1e-4 and abs(v_app) < 4e-3:
+            v_app = 0.0
+
+        write_cmd(v_app, w_app)
         scene.write_data_to_sim()
         sim.step(render=True)
         scene.update(sim_dt)

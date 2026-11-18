@@ -131,7 +131,7 @@ def orchard_tasks(layout):
                 zh, en = variant(table, ordinal, tree["col"] + idx)
                 zone = {
                     "center": [round(tree["trunk_x"], 4), round(goal_y, 4)],
-                    "radius": 0.7,
+                    "radius": 0.40,
                     "side": side,
                     "target": tree["id"],
                     "target_index": ordinal,
@@ -150,7 +150,9 @@ def orchard_tasks(layout):
 
 def field_tasks(layout):
     tasks = []
-    stop_x_offset = layout["params"]["stop_offset_x"]
+    # 停靠点以 layout 里的 stop_zones 为准：任务目标与渲染场景共用同一真值，
+    # 避免两处偏移量各自维护（垄沟加宽后曾出现目标停在垄沟中线的情况）
+    zones = {(z["target"], z["side"]): z for z in layout.get("stop_zones", [])}
     for furrow in layout["furrows"]:
         idx = furrow["index"]
         x0, x1, y = furrow["x0"], furrow["x1"], furrow["y"]
@@ -162,18 +164,17 @@ def field_tasks(layout):
             {"radius": 0.7, "side": "center", "target": None, "target_index": None},
             None, "follow_furrow", variants=FOLLOW_FURROW))
 
-        for side, ridge_key, sign in (("left", "ridge_left", +0.40),
-                                      ("right", "ridge_right", -0.40)):
+        for side, ridge_key in (("left", "ridge_left"), ("right", "ridge_right")):
             ridge_idx = furrow[ridge_key]
             ridge = layout["ridges"][ridge_idx]
             ordinal = ridge_idx + 1
-            goal_x = ridge["x0"] + stop_x_offset
-            goal_y = y + sign
+            zone_src = zones[(ridge["id"], side)]
+            goal_x, goal_y = zone_src["center"]
             table = STOP_RIDGE_LEFT if side == "left" else STOP_RIDGE_RIGHT
             zh, en = variant(table, ordinal, ridge_idx + idx)
             zone = {
                 "center": [round(goal_x, 4), round(goal_y, 4)],
-                "radius": 0.7,
+                "radius": zone_src["radius"],
                 "side": side,
                 "target": ridge["id"],
                 "target_index": ordinal,
