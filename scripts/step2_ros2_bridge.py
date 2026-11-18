@@ -25,10 +25,12 @@
 """
 
 import argparse
+import json
 import math
 import os
 import sys
 import time
+from pathlib import Path
 
 from isaaclab.app import AppLauncher
 
@@ -42,7 +44,9 @@ parser = argparse.ArgumentParser(description="Stage2/5 ROS2 bridge")
 parser.add_argument("--duration", type=float, default=0.0, help="仿真运行秒数，0 表示一直跑")
 parser.add_argument("--autodrive", action="store_true", help="不依赖 ROS 指令，脚本化行驶（冒烟测试）")
 parser.add_argument("--robot", choices=["nova_carter", "ranger"], default="nova_carter",
-                    help="nova_carter: 仓库 + Nova Carter；ranger: 果园 + Ranger Mini")
+                    help="nova_carter: 仓库 + Nova Carter；ranger: 果园/田间 + Ranger Mini")
+parser.add_argument("--layout", default="", help="configs/scenes/*.json（果园/田间参数化场景）")
+parser.add_argument("--lighting", default="", help="光照预设，覆盖 layout.lighting_id")
 AppLauncher.add_app_launcher_args(parser)
 args_cli = parser.parse_args()
 args_cli.enable_cameras = True
@@ -77,7 +81,7 @@ from rclpy.node import Node
 from rclpy.qos import DurabilityPolicy, HistoryPolicy, QoSProfile, ReliabilityPolicy, qos_profile_sensor_data
 from rosgraph_msgs.msg import Clock
 from sensor_msgs.msg import CameraInfo, Image, LaserScan
-from std_msgs.msg import Header
+from std_msgs.msg import Float64MultiArray, Header
 from std_srvs.srv import Trigger
 from tf2_msgs.msg import TFMessage
 
@@ -108,9 +112,87 @@ def header(frame, t):
     return h
 
 
+def add_layout_colliders(layout, env_ns="/World/envs/env_0"):
+    """Add invisible trunk cylinders for generated orchard layouts."""
+    if layout.get("family") != "orchard":
+        return 0
+    import omni.usd
+    from pxr import Gf, UsdGeom, UsdPhysics
+
+    stage = omni.usd.get_context().get_stage()
+    parent = stage.DefinePrim(f"{env_ns}/Orchard/LayoutTrunkColliders", "Scope")
+    for tree in layout["trees"]:
+        prim = stage.DefinePrim(f"{parent.GetPath()}/{tree['id']}", "Cylinder")
+        cyl = UsdGeom.Cylinder(prim)
+        cyl.CreateRadiusAttr(float(tree.get("radius", 0.10)))
+        cyl.CreateHeightAttr(2.0)
+        cyl.CreateAxisAttr(UsdGeom.Tokens.z)
+        UsdGeom.Xformable(prim).AddTranslateOp().Set(
+            Gf.Vec3d(tree["trunk_x"], tree["trunk_y"], 0.95))
+        UsdGeom.Imageable(prim).CreateVisibilityAttr().Set(UsdGeom.Tokens.invisible)
+        UsdPhysics.CollisionAPI.Apply(prim)
+    return len(layout["trees"])
+
+
+def apply_lighting(preset_name, layout):
+    """Apply a lighting preset to all dome/sun lights in the composed stage."""
+    if not preset_name:
+        return
+    presets_path = Path(PROJECT_ROOT) / "configs" / "lighting_presets.json"
+    presets = json.loads(presets_path.read_text())
+    if preset_name not in presets:
+        print(f"[bridge] unknown lighting preset {preset_name!r}, keep scene lights", flush=True)
+        return
+    p = presets[preset_name]
+    import omni.usd
+    from pxr import Gf, UsdGeom, UsdLux
+
+    stage = omni.usd.get_context().get_stage()
+    n_dome = n_sun = 0
+    for prim in stage.Traverse():
+        if prim.IsA(UsdLux.DomeLight):
+            UsdLux.DomeLight(prim).GetIntensityAttr().Set(float(p["dome_intensity"]))
+            UsdLux.DomeLight(prim).GetColorAttr().Set(Gf.Vec3f(*p["dome_color"]))
+            n_dome += 1
+        elif prim.IsA(UsdLux.DistantLight):
+            light = UsdLux.DistantLight(prim)
+            light.GetIntensityAttr().Set(float(p["sun_intensity"]))
+            light.GetColorAttr().Set(Gf.Vec3f(*p["sun_color"]))
+            light.GetAngleAttr().Set(float(p["sun_angle_deg"]))
+            rot = Gf.Vec3f(90.0 - float(p["sun_elevation_deg"]), 0.0,
+                           float(p["sun_azimuth_deg"]))
+            attr = prim.GetAttribute("xformOp:rotateXYZ")
+            if attr:
+                attr.Set(rot)
+            else:
+                UsdGeom.Xformable(prim).AddRotateXYZOp().Set(rot)
+            n_sun += 1
+    if n_sun == 0:
+        light = UsdLux.DistantLight.Define(stage, "/World/Lights/PresetSun")
+        light.GetIntensityAttr().Set(float(p["sun_intensity"]))
+        light.GetColorAttr().Set(Gf.Vec3f(*p["sun_color"]))
+        light.GetAngleAttr().Set(float(p["sun_angle_deg"]))
+        UsdGeom.Xformable(light.GetPrim()).AddRotateXYZOp().Set(
+            Gf.Vec3f(90.0 - float(p["sun_elevation_deg"]), 0.0,
+                     float(p["sun_azimuth_deg"])))
+        n_sun = 1
+    print(f"[bridge] lighting {preset_name}: dome={n_dome} sun={n_sun}", flush=True)
+
+
 def main():
     log = lambda m: print(f"[bridge] {m}", flush=True)  # noqa: E731
     ranger = args_cli.robot == "ranger"
+
+    layout = None
+    if args_cli.layout:
+        if not ranger:
+            raise SystemExit("--layout 只支持 --robot ranger（果园/田间场景）")
+        layout_path = Path(args_cli.layout)
+        if not layout_path.is_absolute():
+            layout_path = Path(PROJECT_ROOT) / layout_path
+        layout = json.loads(layout_path.read_text())
+        log(f"layout {layout['layout_id']} family={layout['family']} "
+            f"split={layout.get('split', '')} seed={layout.get('seed', '')}")
 
     log("creating SimulationContext")
     sim = SimulationContext(
@@ -118,21 +200,41 @@ def main():
     )
     log(f"creating scene robot={args_cli.robot}")
     if ranger:
-        scene = InteractiveScene(scene_orchard.OrchardRangerSceneCfg(num_envs=1, env_spacing=0.0))
+        scene_cfg = scene_orchard.OrchardRangerSceneCfg(num_envs=1, env_spacing=0.0)
         spawn_pos, spawn_rot = P.SPAWN_POS, P.SPAWN_ROT
+        spawn_yaw = 0.0
+        if layout is not None:
+            usd_path = Path(PROJECT_ROOT) / layout["usd"]
+            scene_cfg.orchard.spawn.usd_path = str(usd_path)
+            sx, sy, syaw = layout["spawn"][:3]
+            spawn_pos = (float(sx), float(sy), float(layout.get("spawn_z", P.SPAWN_POS[2])))
+            spawn_yaw = float(syaw)
+            spawn_rot = (0.0, 0.0, math.sin(spawn_yaw / 2), math.cos(spawn_yaw / 2))
+            scene_cfg.robot.init_state.pos = spawn_pos
+            scene_cfg.robot.init_state.rot = spawn_rot
+            log(f"layout spawn {spawn_pos} yaw={math.degrees(spawn_yaw):.1f} "
+                f"usd={usd_path}")
+        scene = InteractiveScene(scene_cfg)
         robot_mark = P.ROBOT_PRIM_MARK
         wheel_r, wheel_base = P.WHEEL_RADIUS, P.TRACK
         scan_offset, cam_pos, cam_rot = P.SCAN_OFFSET, P.CAM_POS, P.CAM_ROT
     else:
         scene = InteractiveScene(NovaWarehouseSceneCfg(num_envs=1, env_spacing=0.0))
         spawn_pos, spawn_rot = C.SPAWN_POS, C.SPAWN_ROT
+        spawn_yaw = 0.0
         robot_mark = ROBOT_PRIM_MARK
         wheel_r, wheel_base = C.WHEEL_RADIUS, C.WHEEL_BASE
         scan_offset, cam_pos, cam_rot = R.SCAN_OFFSET, C.CAM_POS, C.CAM_ROT
     if ranger:
-        log(f"trunk colliders added: {P.add_trunk_colliders()}")
+        if layout is not None:
+            log(f"layout colliders added: {add_layout_colliders(layout)}")
+        else:
+            log(f"trunk colliders added: {P.add_trunk_colliders()}")
     sim.reset()
     log("sim reset done")
+
+    lighting = args_cli.lighting or (layout.get("lighting_id") if layout else "")
+    apply_lighting(lighting, layout)
 
     robot = scene["robot"]
     camera = scene["camera"]
@@ -257,15 +359,25 @@ def main():
 
     node.create_subscription(Twist, R.TOPIC_CMD_VEL, on_cmd_vel, qos_profile_sensor_data)
 
-    reset_req = {"flag": False}
+    reset_req = {"flag": False, "pose": None}
 
     def on_reset(_req, resp):
         reset_req["flag"] = True
+        reset_req["pose"] = None
         resp.success = True
         resp.message = f"reset to spawn {spawn_pos[:2]}"
         return resp
 
+    def on_reset_pose(msg: Float64MultiArray):
+        vals = list(msg.data)
+        if len(vals) < 2:
+            return
+        yaw = float(vals[2]) if len(vals) >= 3 else 0.0
+        reset_req["pose"] = (float(vals[0]), float(vals[1]), yaw)
+        reset_req["flag"] = True
+
     node.create_service(Trigger, R.SRV_RESET, on_reset)
+    node.create_subscription(Float64MultiArray, "/reset_pose", on_reset_pose, 10)
 
     # 静态 TF：base_link -> laser / camera
     def tf_msg(parent, child, pos, quat, t):
@@ -361,13 +473,22 @@ def main():
 
         if reset_req["flag"]:
             reset_req["flag"] = False
+            target_pose = reset_req["pose"]
+            if target_pose is None:
+                px, py, pz = float(spawn_pos[0]), float(spawn_pos[1]), float(spawn_pos[2])
+                quat_xyzw = tuple(float(v) for v in spawn_rot)
+            else:
+                px, py, yaw = target_pose
+                pz = float(spawn_pos[2])
+                quat_xyzw = (0.0, 0.0, math.sin(yaw / 2.0), math.cos(yaw / 2.0))
+            reset_req["pose"] = None
             root_pose = torch.zeros(1, 7, device=sim.device)
-            root_pose[0, 0:3] = torch.tensor(spawn_pos, device=sim.device)
-            root_pose[0, 3:7] = torch.tensor(spawn_rot, device=sim.device)
+            root_pose[0, 0:3] = torch.tensor((px, py, pz), device=sim.device)
+            root_pose[0, 3:7] = torch.tensor(quat_xyzw, device=sim.device)
             robot.write_root_pose_to_sim(root_pose)
             robot.write_root_velocity_to_sim(torch.zeros(1, 6, device=sim.device))
             cmd["v"], cmd["w"], cmd["t"] = 0.0, 0.0, -1e9
-            log(f"reset -> spawn {spawn_pos[:2]}")
+            log(f"reset -> pose ({px:.2f},{py:.2f})")
 
         if args_cli.autodrive:
             v, w = autodrive_cmd(t_sim)

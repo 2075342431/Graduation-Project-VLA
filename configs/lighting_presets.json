@@ -1,0 +1,68 @@
+{
+  "noon": {
+    "dome_intensity": 250.0,
+    "dome_color": [1.0, 1.0, 1.0],
+    "sun_intensity": 3200.0,
+    "sun_color": [1.0, 0.98, 0.92],
+    "sun_elevation_deg": 65.0,
+    "sun_azimuth_deg": 35.0,
+    "sun_angle_deg": 0.6,
+    "exposure": 0.0,
+    "description": "晴天正午，强直射光"
+  },
+  "overcast": {
+    "dome_intensity": 650.0,
+    "dome_color": [0.90, 0.93, 0.97],
+    "sun_intensity": 700.0,
+    "sun_color": [0.92, 0.95, 1.0],
+    "sun_elevation_deg": 55.0,
+    "sun_azimuth_deg": 120.0,
+    "sun_angle_deg": 20.0,
+    "exposure": 0.0,
+    "description": "阴天，柔和漫射光"
+  },
+  "low_sun": {
+    "dome_intensity": 180.0,
+    "dome_color": [1.0, 0.86, 0.72],
+    "sun_intensity": 2600.0,
+    "sun_color": [1.0, 0.80, 0.62],
+    "sun_elevation_deg": 12.0,
+    "sun_azimuth_deg": 90.0,
+    "sun_angle_deg": 0.8,
+    "exposure": 0.5,
+    "description": "低角度暖光，长阴影"
+  },
+  "backlight": {
+    "dome_intensity": 300.0,
+    "dome_color": [1.0, 0.95, 0.90],
+    "sun_intensity": 3000.0,
+    "sun_color": [1.0, 0.88, 0.75],
+    "sun_elevation_deg": 20.0,
+    "sun_azimuth_deg": 180.0,
+    "sun_angle_deg": 0.5,
+    "exposure": 0.3,
+    "description": "逆光，作物轮廓强"
+  },
+  "dusk": {
+    "dome_intensity": 80.0,
+    "dome_color": [0.60, 0.65, 0.80],
+    "sun_intensity": 350.0,
+    "sun_color": [0.85, 0.65, 0.55],
+    "sun_elevation_deg": 5.0,
+    "sun_azimuth_deg": 250.0,
+    "sun_angle_deg": 1.0,
+    "exposure": 1.0,
+    "description": "黄昏，低照度"
+  },
+  "foggy": {
+    "dome_intensity": 500.0,
+    "dome_color": [0.80, 0.85, 0.90],
+    "sun_intensity": 1000.0,
+    "sun_color": [0.90, 0.92, 0.95],
+    "sun_elevation_deg": 40.0,
+    "sun_azimuth_deg": 60.0,
+    "sun_angle_deg": 12.0,
+    "exposure": 0.2,
+    "description": "雾天，低对比度"
+  }
+}

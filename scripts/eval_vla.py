@@ -24,7 +24,7 @@ from nav_msgs.msg import Odometry
 from rclpy.node import Node
 from rclpy.qos import DurabilityPolicy, QoSProfile, ReliabilityPolicy, qos_profile_sensor_data
 from sensor_msgs.msg import LaserScan
-from std_msgs.msg import String
+from std_msgs.msg import Float64MultiArray, String
 from std_srvs.srv import Trigger
 
 
@@ -60,10 +60,12 @@ class EvalVLA(Node):
         self.args = args
         self.odom = None
         self.min_scan = float("inf")
+        self.traj = []
 
         self.create_subscription(Odometry, "/odom", self.on_odom, 50)
         self.create_subscription(LaserScan, "/scan", self.on_scan, qos_profile_sensor_data)
         self.reset_cli = self.create_client(Trigger, "/reset")
+        self.reset_pose_pub = self.create_publisher(Float64MultiArray, "/reset_pose", 10)
         self.pose_pub = self.create_publisher(PoseWithCovarianceStamped, "/initialpose", 10)
         self.instruction_pub = self.create_publisher(
             String, "/task/instruction",
@@ -75,6 +77,7 @@ class EvalVLA(Node):
         p, q = m.pose.pose.position, m.pose.pose.orientation
         self.odom = (stamp_s(m), p.x, p.y, yaw_from_quat(q),
                      m.twist.twist.linear.x, m.twist.twist.angular.z)
+        self.traj.append(self.odom)
 
     def on_scan(self, m):
         vals = np.asarray(m.ranges, dtype=np.float32)
@@ -113,13 +116,26 @@ class EvalVLA(Node):
             self.pose_pub.publish(m)
             self.spin_until(lambda: False, 0.2, wall_guard=8.0)
 
+    def clear_instruction(self):
+        self.instruction_pub.publish(String())
+
     def reset_and_seed(self, spawn):
-        if not self.reset_cli.wait_for_service(timeout_sec=5.0):
-            print("eval: /reset 不可用（桥接在跑吗？）", flush=True)
-            return False
-        fut = self.reset_cli.call_async(Trigger.Request())
-        if not self.spin_until(lambda: fut.done(), 5.0, wall_guard=15.0):
-            return False
+        # 先让策略 idle，避免 reset 后旧指令继续驱动
+        self.clear_instruction()
+        spawn = list(spawn) + [0.0] * (3 - len(spawn))
+        if self.reset_pose_pub.get_subscription_count() > 0:
+            msg = Float64MultiArray()
+            msg.data = [float(spawn[0]), float(spawn[1]), float(spawn[2])]
+            for _ in range(3):
+                self.reset_pose_pub.publish(msg)
+                self.spin_until(lambda: False, 0.1, wall_guard=3.0)
+        else:
+            if not self.reset_cli.wait_for_service(timeout_sec=5.0):
+                print("eval: /reset 不可用（桥接在跑吗？）", flush=True)
+                return False
+            fut = self.reset_cli.call_async(Trigger.Request())
+            if not self.spin_until(lambda: fut.done(), 5.0, wall_guard=15.0):
+                return False
         self.spin_until(
             lambda: self.odom is not None and
             math.hypot(self.odom[1] - spawn[0], self.odom[2] - spawn[1]) < 0.6,
@@ -132,8 +148,13 @@ class EvalVLA(Node):
     def publish_task(self, task):
         s = String()
         s.data = task["instruction"]
-        self.instruction_pub.publish(s)
+        for _ in range(3):
+            self.instruction_pub.publish(s)
+            self.spin_until(lambda: False, 0.1, wall_guard=3.0)
 
+        # 主实验不发布目标坐标；只有 --oracle-goal 的上界消融才发。
+        if not self.args.oracle_goal:
+            return
         g = PoseStamped()
         g.header.frame_id = "map"
         g.pose.position.x = float(task["goal"][0])
@@ -146,6 +167,9 @@ class EvalVLA(Node):
             self.spin_until(lambda: False, 0.2, wall_guard=5.0)
 
     def stop_by_goal_here(self):
+        if not self.args.oracle_goal:
+            self.clear_instruction()
+            return
         g = PoseStamped()
         g.header.frame_id = "map"
         g.pose.position.x = float(self.odom[1])
@@ -164,9 +188,25 @@ def main():
     ap.add_argument("--timeout", type=float, default=0.0, help="0=用任务文件")
     ap.add_argument("--success-dist", type=float, default=0.5)
     ap.add_argument("--collision-dist", type=float, default=0.30)
+    ap.add_argument("--stop-speed", type=float, default=0.05,
+                    help="判定停稳的最大线速度 m/s")
+    ap.add_argument("--oracle-goal", action="store_true",
+                    help="上界消融：向策略发布 /vla/goal（主实验默认关闭）")
+    ap.add_argument("--split", default="", help="只评测指定 split")
+    ap.add_argument("--layout", default="", help="只评测指定 layout_id")
+    ap.add_argument("--lighting", default="", help="覆盖记录用 lighting_id")
     args = ap.parse_args()
 
     tasks = load_tasks(args.tasks)
+    if args.split:
+        tasks = [t for t in tasks if t.get("split", "") == args.split]
+    if args.layout:
+        tasks = [t for t in tasks if t.get("layout_id", "") == args.layout]
+    if args.lighting:
+        for t in tasks:
+            t["lighting_id"] = args.lighting
+    if not tasks:
+        raise SystemExit("no tasks after filtering")
     out = Path(args.out)
     out.mkdir(parents=True, exist_ok=True)
 
@@ -185,34 +225,55 @@ def main():
             results.append({"task": task["name"], "success": False, "error": "reset_failed"})
             continue
         node.min_scan = float("inf")
+        node.traj = []
         node.publish_task(task)
 
         t0 = node.sim_now()
         w0 = time.time()
         final_dist = None
+        final_speed = None
         while rclpy.ok():
             rclpy.spin_once(node, timeout_sec=0.1)
             final_dist = math.hypot(node.odom[1] - task["goal"][0],
                                     node.odom[2] - task["goal"][1])
-            if final_dist < args.success_dist:
+            final_speed = abs(node.odom[4])
+            # 停稳才算成功：到点但高速冲过不算
+            if final_dist < args.success_dist and final_speed < args.stop_speed:
                 break
             if node.sim_now() is not None and t0 is not None and node.sim_now() - t0 > timeout:
                 break
             if time.time() - w0 > timeout * 5.0 + 60.0:
                 break
         dur = (node.sim_now() or 0.0) - (t0 or 0.0)
-        success = final_dist is not None and final_dist < args.success_dist
+        stopped = final_speed is not None and final_speed < args.stop_speed
+        success = (final_dist is not None and final_dist < args.success_dist
+                   and stopped)
         collided = node.min_scan < args.collision_dist
-        print(f"eval: final dist {final_dist:.2f} m, sim {dur:.1f}s, "
-              f"min_scan {node.min_scan:.2f} m, success={success}", flush=True)
+        print(f"eval: final dist {final_dist:.2f} m, speed {final_speed:.2f} m/s, "
+              f"sim {dur:.1f}s, min_scan {node.min_scan:.2f} m, success={success}",
+              flush=True)
         results.append({
             "task": task["name"], "instruction": task["instruction"],
             "goal": task["goal"], "success": bool(success),
-            "final_dist": float(final_dist), "duration_sim": float(dur),
+            "final_dist": float(final_dist), "final_speed": float(final_speed),
+            "stopped": bool(stopped), "duration_sim": float(dur),
             "min_scan": float(node.min_scan), "collided": bool(collided),
+            "scene": task.get("scene", ""),
+            "layout_id": task.get("layout_id", ""),
+            "layout_seed": task.get("layout_seed", -1),
+            "lighting_id": task.get("lighting_id", ""),
+            "split": task.get("split", ""),
+            "trajectory_id": task.get("trajectory_id", task["name"]),
+            "instruction_template_id": task.get("instruction_template_id", ""),
+            "target": task.get("target", ""),
+            "spawn": task.get("spawn", []),
+            "centerline": task.get("centerline", []),
+            "stop_zone": task.get("stop_zone", {}),
+            "traj": [[round(float(v), 4) for v in row] for row in node.traj],
         })
         if not success:
             node.stop_by_goal_here()
+        node.clear_instruction()
         node.spin_until(lambda: False, 1.0, wall_guard=10.0)
 
     stamp = dt.datetime.now().strftime("%Y%m%d_%H%M%S")

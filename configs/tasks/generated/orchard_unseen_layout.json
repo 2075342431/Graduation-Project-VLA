@@ -1,0 +1,1867 @@
+{
+  "family": "orchard",
+  "split": "unseen_layout",
+  "layouts": [
+    "orchard_s075",
+    "orchard_s076"
+  ],
+  "timeout_sim": 120.0,
+  "tasks": [
+    {
+      "name": "a0_follow",
+      "task_type": "follow_aisle",
+      "instruction": "Follow the current orchard alley straight ahead and stop at the headland.",
+      "instruction_zh": "沿当前果树行间的通道一直向前，到地头停下。",
+      "instruction_template_id": "follow_aisle",
+      "instruction_variants_zh": [
+        "沿当前果树行间的通道一直向前，到地头停下。",
+        "保持在这条行间通道里向前行驶，到地头停住。",
+        "顺着两排果树之间的通道直行，走到地头就停。"
+      ],
+      "instruction_variants_en": [
+        "Follow the current orchard alley straight ahead and stop at the headland.",
+        "Keep driving down this orchard alley and come to a stop at the end of the row.",
+        "Go straight along the alley between the tree rows and stop when you reach the headland."
+      ],
+      "spawn": [
+        1.0,
+        0.469,
+        0.0
+      ],
+      "goal": [
+        17.1665,
+        0.469,
+        0.0
+      ],
+      "centerline": [
+        [
+          1.0,
+          0.469
+        ],
+        [
+          17.1665,
+          0.469
+        ]
+      ],
+      "stop_zone": {
+        "radius": 0.7,
+        "side": "center",
+        "target": null,
+        "target_index": null
+      },
+      "target": null,
+      "scene": "orchard",
+      "layout_id": "orchard_s075",
+      "layout_seed": 75,
+      "layout_json": "configs/scenes/orchard_s075.json",
+      "lighting_id": "noon",
+      "split": "unseen_layout",
+      "trajectory_id": "orchard_s075_a0_follow",
+      "timeout_sim": 120.0
+    },
+    {
+      "name": "a0_stop_left_t4",
+      "task_type": "stop_tree_left",
+      "instruction": "Drive along the alley and stop on the left side of tree 4.",
+      "instruction_zh": "沿通道向前，停在第4棵树的左侧。",
+      "instruction_template_id": "stop_tree_left",
+      "instruction_variants_zh": [
+        "沿通道向前，停在第4棵树的左侧。",
+        "向前开到第4棵树旁边，在树的左边停下。",
+        "在通道里前进，到第4棵树时靠左侧停车。"
+      ],
+      "instruction_variants_en": [
+        "Drive along the alley and stop on the left side of tree 4.",
+        "Go forward to tree 4 and stop beside it on its left side.",
+        "Move down the alley and pull up on the left of tree 4."
+      ],
+      "spawn": [
+        1.0,
+        0.469,
+        0.0
+      ],
+      "goal": [
+        10.8816,
+        0.8584,
+        0.0
+      ],
+      "centerline": [
+        [
+          1.0,
+          0.469
+        ],
+        [
+          10.8816,
+          0.469
+        ],
+        [
+          10.8816,
+          0.8584
+        ]
+      ],
+      "stop_zone": {
+        "center": [
+          10.8816,
+          0.8584
+        ],
+        "radius": 0.7,
+        "side": "left",
+        "target": "tree_r0_c3",
+        "target_index": 4
+      },
+      "target": "tree_r0_c3",
+      "scene": "orchard",
+      "layout_id": "orchard_s075",
+      "layout_seed": 75,
+      "layout_json": "configs/scenes/orchard_s075.json",
+      "lighting_id": "noon",
+      "split": "unseen_layout",
+      "trajectory_id": "orchard_s075_a0_stop_left_t4",
+      "timeout_sim": 120.0
+    },
+    {
+      "name": "a0_stop_left_t6",
+      "task_type": "stop_tree_left",
+      "instruction": "Move down the alley and pull up on the left of tree 6.",
+      "instruction_zh": "在通道里前进，到第6棵树时靠左侧停车。",
+      "instruction_template_id": "stop_tree_left",
+      "instruction_variants_zh": [
+        "沿通道向前，停在第6棵树的左侧。",
+        "向前开到第6棵树旁边，在树的左边停下。",
+        "在通道里前进，到第6棵树时靠左侧停车。"
+      ],
+      "instruction_variants_en": [
+        "Drive along the alley and stop on the left side of tree 6.",
+        "Go forward to tree 6 and stop beside it on its left side.",
+        "Move down the alley and pull up on the left of tree 6."
+      ],
+      "spawn": [
+        1.0,
+        0.469,
+        0.0
+      ],
+      "goal": [
+        16.1827,
+        0.8768,
+        0.0
+      ],
+      "centerline": [
+        [
+          1.0,
+          0.469
+        ],
+        [
+          16.1827,
+          0.469
+        ],
+        [
+          16.1827,
+          0.8768
+        ]
+      ],
+      "stop_zone": {
+        "center": [
+          16.1827,
+          0.8768
+        ],
+        "radius": 0.7,
+        "side": "left",
+        "target": "tree_r0_c5",
+        "target_index": 6
+      },
+      "target": "tree_r0_c5",
+      "scene": "orchard",
+      "layout_id": "orchard_s075",
+      "layout_seed": 75,
+      "layout_json": "configs/scenes/orchard_s075.json",
+      "lighting_id": "noon",
+      "split": "unseen_layout",
+      "trajectory_id": "orchard_s075_a0_stop_left_t6",
+      "timeout_sim": 120.0
+    },
+    {
+      "name": "a1_follow",
+      "task_type": "follow_aisle",
+      "instruction": "Keep driving down this orchard alley and come to a stop at the end of the row.",
+      "instruction_zh": "保持在这条行间通道里向前行驶，到地头停住。",
+      "instruction_template_id": "follow_aisle",
+      "instruction_variants_zh": [
+        "沿当前果树行间的通道一直向前，到地头停下。",
+        "保持在这条行间通道里向前行驶，到地头停住。",
+        "顺着两排果树之间的通道直行，走到地头就停。"
+      ],
+      "instruction_variants_en": [
+        "Follow the current orchard alley straight ahead and stop at the headland.",
+        "Keep driving down this orchard alley and come to a stop at the end of the row.",
+        "Go straight along the alley between the tree rows and stop when you reach the headland."
+      ],
+      "spawn": [
+        1.0,
+        3.531,
+        0.0
+      ],
+      "goal": [
+        17.1665,
+        3.531,
+        0.0
+      ],
+      "centerline": [
+        [
+          1.0,
+          3.531
+        ],
+        [
+          17.1665,
+          3.531
+        ]
+      ],
+      "stop_zone": {
+        "radius": 0.7,
+        "side": "center",
+        "target": null,
+        "target_index": null
+      },
+      "target": null,
+      "scene": "orchard",
+      "layout_id": "orchard_s075",
+      "layout_seed": 75,
+      "layout_json": "configs/scenes/orchard_s075.json",
+      "lighting_id": "noon",
+      "split": "unseen_layout",
+      "trajectory_id": "orchard_s075_a1_follow",
+      "timeout_sim": 120.0
+    },
+    {
+      "name": "a1_stop_left_t4",
+      "task_type": "stop_tree_left",
+      "instruction": "Go forward to tree 4 and stop beside it on its left side.",
+      "instruction_zh": "向前开到第4棵树旁边，在树的左边停下。",
+      "instruction_template_id": "stop_tree_left",
+      "instruction_variants_zh": [
+        "沿通道向前，停在第4棵树的左侧。",
+        "向前开到第4棵树旁边，在树的左边停下。",
+        "在通道里前进，到第4棵树时靠左侧停车。"
+      ],
+      "instruction_variants_en": [
+        "Drive along the alley and stop on the left side of tree 4.",
+        "Go forward to tree 4 and stop beside it on its left side.",
+        "Move down the alley and pull up on the left of tree 4."
+      ],
+      "spawn": [
+        1.0,
+        3.531,
+        0.0
+      ],
+      "goal": [
+        10.8962,
+        3.9427,
+        0.0
+      ],
+      "centerline": [
+        [
+          1.0,
+          3.531
+        ],
+        [
+          10.8962,
+          3.531
+        ],
+        [
+          10.8962,
+          3.9427
+        ]
+      ],
+      "stop_zone": {
+        "center": [
+          10.8962,
+          3.9427
+        ],
+        "radius": 0.7,
+        "side": "left",
+        "target": "tree_r1_c3",
+        "target_index": 4
+      },
+      "target": "tree_r1_c3",
+      "scene": "orchard",
+      "layout_id": "orchard_s075",
+      "layout_seed": 75,
+      "layout_json": "configs/scenes/orchard_s075.json",
+      "lighting_id": "noon",
+      "split": "unseen_layout",
+      "trajectory_id": "orchard_s075_a1_stop_left_t4",
+      "timeout_sim": 120.0
+    },
+    {
+      "name": "a1_stop_left_t6",
+      "task_type": "stop_tree_left",
+      "instruction": "Drive along the alley and stop on the left side of tree 6.",
+      "instruction_zh": "沿通道向前，停在第6棵树的左侧。",
+      "instruction_template_id": "stop_tree_left",
+      "instruction_variants_zh": [
+        "沿通道向前，停在第6棵树的左侧。",
+        "向前开到第6棵树旁边，在树的左边停下。",
+        "在通道里前进，到第6棵树时靠左侧停车。"
+      ],
+      "instruction_variants_en": [
+        "Drive along the alley and stop on the left side of tree 6.",
+        "Go forward to tree 6 and stop beside it on its left side.",
+        "Move down the alley and pull up on the left of tree 6."
+      ],
+      "spawn": [
+        1.0,
+        3.531,
+        0.0
+      ],
+      "goal": [
+        16.1223,
+        3.9933,
+        0.0
+      ],
+      "centerline": [
+        [
+          1.0,
+          3.531
+        ],
+        [
+          16.1223,
+          3.531
+        ],
+        [
+          16.1223,
+          3.9933
+        ]
+      ],
+      "stop_zone": {
+        "center": [
+          16.1223,
+          3.9933
+        ],
+        "radius": 0.7,
+        "side": "left",
+        "target": "tree_r1_c5",
+        "target_index": 6
+      },
+      "target": "tree_r1_c5",
+      "scene": "orchard",
+      "layout_id": "orchard_s075",
+      "layout_seed": 75,
+      "layout_json": "configs/scenes/orchard_s075.json",
+      "lighting_id": "noon",
+      "split": "unseen_layout",
+      "trajectory_id": "orchard_s075_a1_stop_left_t6",
+      "timeout_sim": 120.0
+    },
+    {
+      "name": "a1_stop_right_t4",
+      "task_type": "stop_tree_right",
+      "instruction": "Go forward to tree 4 and stop beside it on its right side.",
+      "instruction_zh": "向前开到第4棵树旁边，在树的右边停下。",
+      "instruction_template_id": "stop_tree_right",
+      "instruction_variants_zh": [
+        "沿通道向前，停在第4棵树的右侧。",
+        "向前开到第4棵树旁边，在树的右边停下。",
+        "在通道里前进，到第4棵树时靠右侧停车。"
+      ],
+      "instruction_variants_en": [
+        "Drive along the alley and stop on the right side of tree 4.",
+        "Go forward to tree 4 and stop beside it on its right side.",
+        "Move down the alley and pull up on the right of tree 4."
+      ],
+      "spawn": [
+        1.0,
+        3.531,
+        0.0
+      ],
+      "goal": [
+        10.8816,
+        3.0584,
+        0.0
+      ],
+      "centerline": [
+        [
+          1.0,
+          3.531
+        ],
+        [
+          10.8816,
+          3.531
+        ],
+        [
+          10.8816,
+          3.0584
+        ]
+      ],
+      "stop_zone": {
+        "center": [
+          10.8816,
+          3.0584
+        ],
+        "radius": 0.7,
+        "side": "right",
+        "target": "tree_r0_c3",
+        "target_index": 4
+      },
+      "target": "tree_r0_c3",
+      "scene": "orchard",
+      "layout_id": "orchard_s075",
+      "layout_seed": 75,
+      "layout_json": "configs/scenes/orchard_s075.json",
+      "lighting_id": "noon",
+      "split": "unseen_layout",
+      "trajectory_id": "orchard_s075_a1_stop_right_t4",
+      "timeout_sim": 120.0
+    },
+    {
+      "name": "a1_stop_right_t6",
+      "task_type": "stop_tree_right",
+      "instruction": "Drive along the alley and stop on the right side of tree 6.",
+      "instruction_zh": "沿通道向前，停在第6棵树的右侧。",
+      "instruction_template_id": "stop_tree_right",
+      "instruction_variants_zh": [
+        "沿通道向前，停在第6棵树的右侧。",
+        "向前开到第6棵树旁边，在树的右边停下。",
+        "在通道里前进，到第6棵树时靠右侧停车。"
+      ],
+      "instruction_variants_en": [
+        "Drive along the alley and stop on the right side of tree 6.",
+        "Go forward to tree 6 and stop beside it on its right side.",
+        "Move down the alley and pull up on the right of tree 6."
+      ],
+      "spawn": [
+        1.0,
+        3.531,
+        0.0
+      ],
+      "goal": [
+        16.1827,
+        3.0768,
+        0.0
+      ],
+      "centerline": [
+        [
+          1.0,
+          3.531
+        ],
+        [
+          16.1827,
+          3.531
+        ],
+        [
+          16.1827,
+          3.0768
+        ]
+      ],
+      "stop_zone": {
+        "center": [
+          16.1827,
+          3.0768
+        ],
+        "radius": 0.7,
+        "side": "right",
+        "target": "tree_r0_c5",
+        "target_index": 6
+      },
+      "target": "tree_r0_c5",
+      "scene": "orchard",
+      "layout_id": "orchard_s075",
+      "layout_seed": 75,
+      "layout_json": "configs/scenes/orchard_s075.json",
+      "lighting_id": "noon",
+      "split": "unseen_layout",
+      "trajectory_id": "orchard_s075_a1_stop_right_t6",
+      "timeout_sim": 120.0
+    },
+    {
+      "name": "a2_follow",
+      "task_type": "follow_aisle",
+      "instruction": "Go straight along the alley between the tree rows and stop when you reach the headland.",
+      "instruction_zh": "顺着两排果树之间的通道直行，走到地头就停。",
+      "instruction_template_id": "follow_aisle",
+      "instruction_variants_zh": [
+        "沿当前果树行间的通道一直向前，到地头停下。",
+        "保持在这条行间通道里向前行驶，到地头停住。",
+        "顺着两排果树之间的通道直行，走到地头就停。"
+      ],
+      "instruction_variants_en": [
+        "Follow the current orchard alley straight ahead and stop at the headland.",
+        "Keep driving down this orchard alley and come to a stop at the end of the row.",
+        "Go straight along the alley between the tree rows and stop when you reach the headland."
+      ],
+      "spawn": [
+        1.0,
+        6.593,
+        0.0
+      ],
+      "goal": [
+        17.1665,
+        6.593,
+        0.0
+      ],
+      "centerline": [
+        [
+          1.0,
+          6.593
+        ],
+        [
+          17.1665,
+          6.593
+        ]
+      ],
+      "stop_zone": {
+        "radius": 0.7,
+        "side": "center",
+        "target": null,
+        "target_index": null
+      },
+      "target": null,
+      "scene": "orchard",
+      "layout_id": "orchard_s075",
+      "layout_seed": 75,
+      "layout_json": "configs/scenes/orchard_s075.json",
+      "lighting_id": "noon",
+      "split": "unseen_layout",
+      "trajectory_id": "orchard_s075_a2_follow",
+      "timeout_sim": 120.0
+    },
+    {
+      "name": "a2_stop_left_t4",
+      "task_type": "stop_tree_left",
+      "instruction": "Move down the alley and pull up on the left of tree 4.",
+      "instruction_zh": "在通道里前进，到第4棵树时靠左侧停车。",
+      "instruction_template_id": "stop_tree_left",
+      "instruction_variants_zh": [
+        "沿通道向前，停在第4棵树的左侧。",
+        "向前开到第4棵树旁边，在树的左边停下。",
+        "在通道里前进，到第4棵树时靠左侧停车。"
+      ],
+      "instruction_variants_en": [
+        "Drive along the alley and stop on the left side of tree 4.",
+        "Go forward to tree 4 and stop beside it on its left side.",
+        "Move down the alley and pull up on the left of tree 4."
+      ],
+      "spawn": [
+        1.0,
+        6.593,
+        0.0
+      ],
+      "goal": [
+        10.9206,
+        7.0534,
+        0.0
+      ],
+      "centerline": [
+        [
+          1.0,
+          6.593
+        ],
+        [
+          10.9206,
+          6.593
+        ],
+        [
+          10.9206,
+          7.0534
+        ]
+      ],
+      "stop_zone": {
+        "center": [
+          10.9206,
+          7.0534
+        ],
+        "radius": 0.7,
+        "side": "left",
+        "target": "tree_r2_c3",
+        "target_index": 4
+      },
+      "target": "tree_r2_c3",
+      "scene": "orchard",
+      "layout_id": "orchard_s075",
+      "layout_seed": 75,
+      "layout_json": "configs/scenes/orchard_s075.json",
+      "lighting_id": "noon",
+      "split": "unseen_layout",
+      "trajectory_id": "orchard_s075_a2_stop_left_t4",
+      "timeout_sim": 120.0
+    },
+    {
+      "name": "a2_stop_left_t6",
+      "task_type": "stop_tree_left",
+      "instruction": "Go forward to tree 6 and stop beside it on its left side.",
+      "instruction_zh": "向前开到第6棵树旁边，在树的左边停下。",
+      "instruction_template_id": "stop_tree_left",
+      "instruction_variants_zh": [
+        "沿通道向前，停在第6棵树的左侧。",
+        "向前开到第6棵树旁边，在树的左边停下。",
+        "在通道里前进，到第6棵树时靠左侧停车。"
+      ],
+      "instruction_variants_en": [
+        "Drive along the alley and stop on the left side of tree 6.",
+        "Go forward to tree 6 and stop beside it on its left side.",
+        "Move down the alley and pull up on the left of tree 6."
+      ],
+      "spawn": [
+        1.0,
+        6.593,
+        0.0
+      ],
+      "goal": [
+        16.1322,
+        7.0619,
+        0.0
+      ],
+      "centerline": [
+        [
+          1.0,
+          6.593
+        ],
+        [
+          16.1322,
+          6.593
+        ],
+        [
+          16.1322,
+          7.0619
+        ]
+      ],
+      "stop_zone": {
+        "center": [
+          16.1322,
+          7.0619
+        ],
+        "radius": 0.7,
+        "side": "left",
+        "target": "tree_r2_c5",
+        "target_index": 6
+      },
+      "target": "tree_r2_c5",
+      "scene": "orchard",
+      "layout_id": "orchard_s075",
+      "layout_seed": 75,
+      "layout_json": "configs/scenes/orchard_s075.json",
+      "lighting_id": "noon",
+      "split": "unseen_layout",
+      "trajectory_id": "orchard_s075_a2_stop_left_t6",
+      "timeout_sim": 120.0
+    },
+    {
+      "name": "a2_stop_right_t4",
+      "task_type": "stop_tree_right",
+      "instruction": "Move down the alley and pull up on the right of tree 4.",
+      "instruction_zh": "在通道里前进，到第4棵树时靠右侧停车。",
+      "instruction_template_id": "stop_tree_right",
+      "instruction_variants_zh": [
+        "沿通道向前，停在第4棵树的右侧。",
+        "向前开到第4棵树旁边，在树的右边停下。",
+        "在通道里前进，到第4棵树时靠右侧停车。"
+      ],
+      "instruction_variants_en": [
+        "Drive along the alley and stop on the right side of tree 4.",
+        "Go forward to tree 4 and stop beside it on its right side.",
+        "Move down the alley and pull up on the right of tree 4."
+      ],
+      "spawn": [
+        1.0,
+        6.593,
+        0.0
+      ],
+      "goal": [
+        10.8962,
+        6.1427,
+        0.0
+      ],
+      "centerline": [
+        [
+          1.0,
+          6.593
+        ],
+        [
+          10.8962,
+          6.593
+        ],
+        [
+          10.8962,
+          6.1427
+        ]
+      ],
+      "stop_zone": {
+        "center": [
+          10.8962,
+          6.1427
+        ],
+        "radius": 0.7,
+        "side": "right",
+        "target": "tree_r1_c3",
+        "target_index": 4
+      },
+      "target": "tree_r1_c3",
+      "scene": "orchard",
+      "layout_id": "orchard_s075",
+      "layout_seed": 75,
+      "layout_json": "configs/scenes/orchard_s075.json",
+      "lighting_id": "noon",
+      "split": "unseen_layout",
+      "trajectory_id": "orchard_s075_a2_stop_right_t4",
+      "timeout_sim": 120.0
+    },
+    {
+      "name": "a2_stop_right_t6",
+      "task_type": "stop_tree_right",
+      "instruction": "Go forward to tree 6 and stop beside it on its right side.",
+      "instruction_zh": "向前开到第6棵树旁边，在树的右边停下。",
+      "instruction_template_id": "stop_tree_right",
+      "instruction_variants_zh": [
+        "沿通道向前，停在第6棵树的右侧。",
+        "向前开到第6棵树旁边，在树的右边停下。",
+        "在通道里前进，到第6棵树时靠右侧停车。"
+      ],
+      "instruction_variants_en": [
+        "Drive along the alley and stop on the right side of tree 6.",
+        "Go forward to tree 6 and stop beside it on its right side.",
+        "Move down the alley and pull up on the right of tree 6."
+      ],
+      "spawn": [
+        1.0,
+        6.593,
+        0.0
+      ],
+      "goal": [
+        16.1223,
+        6.1933,
+        0.0
+      ],
+      "centerline": [
+        [
+          1.0,
+          6.593
+        ],
+        [
+          16.1223,
+          6.593
+        ],
+        [
+          16.1223,
+          6.1933
+        ]
+      ],
+      "stop_zone": {
+        "center": [
+          16.1223,
+          6.1933
+        ],
+        "radius": 0.7,
+        "side": "right",
+        "target": "tree_r1_c5",
+        "target_index": 6
+      },
+      "target": "tree_r1_c5",
+      "scene": "orchard",
+      "layout_id": "orchard_s075",
+      "layout_seed": 75,
+      "layout_json": "configs/scenes/orchard_s075.json",
+      "lighting_id": "noon",
+      "split": "unseen_layout",
+      "trajectory_id": "orchard_s075_a2_stop_right_t6",
+      "timeout_sim": 120.0
+    },
+    {
+      "name": "a3_follow",
+      "task_type": "follow_aisle",
+      "instruction": "Follow the current orchard alley straight ahead and stop at the headland.",
+      "instruction_zh": "沿当前果树行间的通道一直向前，到地头停下。",
+      "instruction_template_id": "follow_aisle",
+      "instruction_variants_zh": [
+        "沿当前果树行间的通道一直向前，到地头停下。",
+        "保持在这条行间通道里向前行驶，到地头停住。",
+        "顺着两排果树之间的通道直行，走到地头就停。"
+      ],
+      "instruction_variants_en": [
+        "Follow the current orchard alley straight ahead and stop at the headland.",
+        "Keep driving down this orchard alley and come to a stop at the end of the row.",
+        "Go straight along the alley between the tree rows and stop when you reach the headland."
+      ],
+      "spawn": [
+        1.0,
+        9.6549,
+        0.0
+      ],
+      "goal": [
+        17.1665,
+        9.6549,
+        0.0
+      ],
+      "centerline": [
+        [
+          1.0,
+          9.6549
+        ],
+        [
+          17.1665,
+          9.6549
+        ]
+      ],
+      "stop_zone": {
+        "radius": 0.7,
+        "side": "center",
+        "target": null,
+        "target_index": null
+      },
+      "target": null,
+      "scene": "orchard",
+      "layout_id": "orchard_s075",
+      "layout_seed": 75,
+      "layout_json": "configs/scenes/orchard_s075.json",
+      "lighting_id": "noon",
+      "split": "unseen_layout",
+      "trajectory_id": "orchard_s075_a3_follow",
+      "timeout_sim": 120.0
+    },
+    {
+      "name": "a3_stop_right_t4",
+      "task_type": "stop_tree_right",
+      "instruction": "Drive along the alley and stop on the right side of tree 4.",
+      "instruction_zh": "沿通道向前，停在第4棵树的右侧。",
+      "instruction_template_id": "stop_tree_right",
+      "instruction_variants_zh": [
+        "沿通道向前，停在第4棵树的右侧。",
+        "向前开到第4棵树旁边，在树的右边停下。",
+        "在通道里前进，到第4棵树时靠右侧停车。"
+      ],
+      "instruction_variants_en": [
+        "Drive along the alley and stop on the right side of tree 4.",
+        "Go forward to tree 4 and stop beside it on its right side.",
+        "Move down the alley and pull up on the right of tree 4."
+      ],
+      "spawn": [
+        1.0,
+        9.6549,
+        0.0
+      ],
+      "goal": [
+        10.9206,
+        9.2534,
+        0.0
+      ],
+      "centerline": [
+        [
+          1.0,
+          9.6549
+        ],
+        [
+          10.9206,
+          9.6549
+        ],
+        [
+          10.9206,
+          9.2534
+        ]
+      ],
+      "stop_zone": {
+        "center": [
+          10.9206,
+          9.2534
+        ],
+        "radius": 0.7,
+        "side": "right",
+        "target": "tree_r2_c3",
+        "target_index": 4
+      },
+      "target": "tree_r2_c3",
+      "scene": "orchard",
+      "layout_id": "orchard_s075",
+      "layout_seed": 75,
+      "layout_json": "configs/scenes/orchard_s075.json",
+      "lighting_id": "noon",
+      "split": "unseen_layout",
+      "trajectory_id": "orchard_s075_a3_stop_right_t4",
+      "timeout_sim": 120.0
+    },
+    {
+      "name": "a3_stop_right_t6",
+      "task_type": "stop_tree_right",
+      "instruction": "Move down the alley and pull up on the right of tree 6.",
+      "instruction_zh": "在通道里前进，到第6棵树时靠右侧停车。",
+      "instruction_template_id": "stop_tree_right",
+      "instruction_variants_zh": [
+        "沿通道向前，停在第6棵树的右侧。",
+        "向前开到第6棵树旁边，在树的右边停下。",
+        "在通道里前进，到第6棵树时靠右侧停车。"
+      ],
+      "instruction_variants_en": [
+        "Drive along the alley and stop on the right side of tree 6.",
+        "Go forward to tree 6 and stop beside it on its right side.",
+        "Move down the alley and pull up on the right of tree 6."
+      ],
+      "spawn": [
+        1.0,
+        9.6549,
+        0.0
+      ],
+      "goal": [
+        16.1322,
+        9.2619,
+        0.0
+      ],
+      "centerline": [
+        [
+          1.0,
+          9.6549
+        ],
+        [
+          16.1322,
+          9.6549
+        ],
+        [
+          16.1322,
+          9.2619
+        ]
+      ],
+      "stop_zone": {
+        "center": [
+          16.1322,
+          9.2619
+        ],
+        "radius": 0.7,
+        "side": "right",
+        "target": "tree_r2_c5",
+        "target_index": 6
+      },
+      "target": "tree_r2_c5",
+      "scene": "orchard",
+      "layout_id": "orchard_s075",
+      "layout_seed": 75,
+      "layout_json": "configs/scenes/orchard_s075.json",
+      "lighting_id": "noon",
+      "split": "unseen_layout",
+      "trajectory_id": "orchard_s075_a3_stop_right_t6",
+      "timeout_sim": 120.0
+    },
+    {
+      "name": "a0_follow",
+      "task_type": "follow_aisle",
+      "instruction": "Follow the current orchard alley straight ahead and stop at the headland.",
+      "instruction_zh": "沿当前果树行间的通道一直向前，到地头停下。",
+      "instruction_template_id": "follow_aisle",
+      "instruction_variants_zh": [
+        "沿当前果树行间的通道一直向前，到地头停下。",
+        "保持在这条行间通道里向前行驶，到地头停住。",
+        "顺着两排果树之间的通道直行，走到地头就停。"
+      ],
+      "instruction_variants_en": [
+        "Follow the current orchard alley straight ahead and stop at the headland.",
+        "Keep driving down this orchard alley and come to a stop at the end of the row.",
+        "Go straight along the alley between the tree rows and stop when you reach the headland."
+      ],
+      "spawn": [
+        1.0,
+        0.3149,
+        0.0
+      ],
+      "goal": [
+        15.0401,
+        0.3149,
+        0.0
+      ],
+      "centerline": [
+        [
+          1.0,
+          0.3149
+        ],
+        [
+          15.0401,
+          0.3149
+        ]
+      ],
+      "stop_zone": {
+        "radius": 0.7,
+        "side": "center",
+        "target": null,
+        "target_index": null
+      },
+      "target": null,
+      "scene": "orchard",
+      "layout_id": "orchard_s076",
+      "layout_seed": 76,
+      "layout_json": "configs/scenes/orchard_s076.json",
+      "lighting_id": "noon",
+      "split": "unseen_layout",
+      "trajectory_id": "orchard_s076_a0_follow",
+      "timeout_sim": 120.0
+    },
+    {
+      "name": "a0_stop_left_t3",
+      "task_type": "stop_tree_left",
+      "instruction": "Move down the alley and pull up on the left of tree 3.",
+      "instruction_zh": "在通道里前进，到第3棵树时靠左侧停车。",
+      "instruction_template_id": "stop_tree_left",
+      "instruction_variants_zh": [
+        "沿通道向前，停在第3棵树的左侧。",
+        "向前开到第3棵树旁边，在树的左边停下。",
+        "在通道里前进，到第3棵树时靠左侧停车。"
+      ],
+      "instruction_variants_en": [
+        "Drive along the alley and stop on the left side of tree 3.",
+        "Go forward to tree 3 and stop beside it on its left side.",
+        "Move down the alley and pull up on the left of tree 3."
+      ],
+      "spawn": [
+        1.0,
+        0.3149,
+        0.0
+      ],
+      "goal": [
+        8.4784,
+        0.9347,
+        0.0
+      ],
+      "centerline": [
+        [
+          1.0,
+          0.3149
+        ],
+        [
+          8.4784,
+          0.3149
+        ],
+        [
+          8.4784,
+          0.9347
+        ]
+      ],
+      "stop_zone": {
+        "center": [
+          8.4784,
+          0.9347
+        ],
+        "radius": 0.7,
+        "side": "left",
+        "target": "tree_r0_c2",
+        "target_index": 3
+      },
+      "target": "tree_r0_c2",
+      "scene": "orchard",
+      "layout_id": "orchard_s076",
+      "layout_seed": 76,
+      "layout_json": "configs/scenes/orchard_s076.json",
+      "lighting_id": "noon",
+      "split": "unseen_layout",
+      "trajectory_id": "orchard_s076_a0_stop_left_t3",
+      "timeout_sim": 120.0
+    },
+    {
+      "name": "a0_stop_left_t5",
+      "task_type": "stop_tree_left",
+      "instruction": "Go forward to tree 5 and stop beside it on its left side.",
+      "instruction_zh": "向前开到第5棵树旁边，在树的左边停下。",
+      "instruction_template_id": "stop_tree_left",
+      "instruction_variants_zh": [
+        "沿通道向前，停在第5棵树的左侧。",
+        "向前开到第5棵树旁边，在树的左边停下。",
+        "在通道里前进，到第5棵树时靠左侧停车。"
+      ],
+      "instruction_variants_en": [
+        "Drive along the alley and stop on the left side of tree 5.",
+        "Go forward to tree 5 and stop beside it on its left side.",
+        "Move down the alley and pull up on the left of tree 5."
+      ],
+      "spawn": [
+        1.0,
+        0.3149,
+        0.0
+      ],
+      "goal": [
+        14.0492,
+        0.9107,
+        0.0
+      ],
+      "centerline": [
+        [
+          1.0,
+          0.3149
+        ],
+        [
+          14.0492,
+          0.3149
+        ],
+        [
+          14.0492,
+          0.9107
+        ]
+      ],
+      "stop_zone": {
+        "center": [
+          14.0492,
+          0.9107
+        ],
+        "radius": 0.7,
+        "side": "left",
+        "target": "tree_r0_c4",
+        "target_index": 5
+      },
+      "target": "tree_r0_c4",
+      "scene": "orchard",
+      "layout_id": "orchard_s076",
+      "layout_seed": 76,
+      "layout_json": "configs/scenes/orchard_s076.json",
+      "lighting_id": "noon",
+      "split": "unseen_layout",
+      "trajectory_id": "orchard_s076_a0_stop_left_t5",
+      "timeout_sim": 120.0
+    },
+    {
+      "name": "a1_follow",
+      "task_type": "follow_aisle",
+      "instruction": "Keep driving down this orchard alley and come to a stop at the end of the row.",
+      "instruction_zh": "保持在这条行间通道里向前行驶，到地头停住。",
+      "instruction_template_id": "follow_aisle",
+      "instruction_variants_zh": [
+        "沿当前果树行间的通道一直向前，到地头停下。",
+        "保持在这条行间通道里向前行驶，到地头停住。",
+        "顺着两排果树之间的通道直行，走到地头就停。"
+      ],
+      "instruction_variants_en": [
+        "Follow the current orchard alley straight ahead and stop at the headland.",
+        "Keep driving down this orchard alley and come to a stop at the end of the row.",
+        "Go straight along the alley between the tree rows and stop when you reach the headland."
+      ],
+      "spawn": [
+        1.0,
+        3.6851,
+        0.0
+      ],
+      "goal": [
+        15.0401,
+        3.6851,
+        0.0
+      ],
+      "centerline": [
+        [
+          1.0,
+          3.6851
+        ],
+        [
+          15.0401,
+          3.6851
+        ]
+      ],
+      "stop_zone": {
+        "radius": 0.7,
+        "side": "center",
+        "target": null,
+        "target_index": null
+      },
+      "target": null,
+      "scene": "orchard",
+      "layout_id": "orchard_s076",
+      "layout_seed": 76,
+      "layout_json": "configs/scenes/orchard_s076.json",
+      "lighting_id": "noon",
+      "split": "unseen_layout",
+      "trajectory_id": "orchard_s076_a1_follow",
+      "timeout_sim": 120.0
+    },
+    {
+      "name": "a1_stop_left_t3",
+      "task_type": "stop_tree_left",
+      "instruction": "Drive along the alley and stop on the left side of tree 3.",
+      "instruction_zh": "沿通道向前，停在第3棵树的左侧。",
+      "instruction_template_id": "stop_tree_left",
+      "instruction_variants_zh": [
+        "沿通道向前，停在第3棵树的左侧。",
+        "向前开到第3棵树旁边，在树的左边停下。",
+        "在通道里前进，到第3棵树时靠左侧停车。"
+      ],
+      "instruction_variants_en": [
+        "Drive along the alley and stop on the left side of tree 3.",
+        "Go forward to tree 3 and stop beside it on its left side.",
+        "Move down the alley and pull up on the left of tree 3."
+      ],
+      "spawn": [
+        1.0,
+        3.6851,
+        0.0
+      ],
+      "goal": [
+        8.4801,
+        4.2836,
+        0.0
+      ],
+      "centerline": [
+        [
+          1.0,
+          3.6851
+        ],
+        [
+          8.4801,
+          3.6851
+        ],
+        [
+          8.4801,
+          4.2836
+        ]
+      ],
+      "stop_zone": {
+        "center": [
+          8.4801,
+          4.2836
+        ],
+        "radius": 0.7,
+        "side": "left",
+        "target": "tree_r1_c2",
+        "target_index": 3
+      },
+      "target": "tree_r1_c2",
+      "scene": "orchard",
+      "layout_id": "orchard_s076",
+      "layout_seed": 76,
+      "layout_json": "configs/scenes/orchard_s076.json",
+      "lighting_id": "noon",
+      "split": "unseen_layout",
+      "trajectory_id": "orchard_s076_a1_stop_left_t3",
+      "timeout_sim": 120.0
+    },
+    {
+      "name": "a1_stop_left_t5",
+      "task_type": "stop_tree_left",
+      "instruction": "Move down the alley and pull up on the left of tree 5.",
+      "instruction_zh": "在通道里前进，到第5棵树时靠左侧停车。",
+      "instruction_template_id": "stop_tree_left",
+      "instruction_variants_zh": [
+        "沿通道向前，停在第5棵树的左侧。",
+        "向前开到第5棵树旁边，在树的左边停下。",
+        "在通道里前进，到第5棵树时靠左侧停车。"
+      ],
+      "instruction_variants_en": [
+        "Drive along the alley and stop on the left side of tree 5.",
+        "Go forward to tree 5 and stop beside it on its left side.",
+        "Move down the alley and pull up on the left of tree 5."
+      ],
+      "spawn": [
+        1.0,
+        3.6851,
+        0.0
+      ],
+      "goal": [
+        14.0007,
+        4.2931,
+        0.0
+      ],
+      "centerline": [
+        [
+          1.0,
+          3.6851
+        ],
+        [
+          14.0007,
+          3.6851
+        ],
+        [
+          14.0007,
+          4.2931
+        ]
+      ],
+      "stop_zone": {
+        "center": [
+          14.0007,
+          4.2931
+        ],
+        "radius": 0.7,
+        "side": "left",
+        "target": "tree_r1_c4",
+        "target_index": 5
+      },
+      "target": "tree_r1_c4",
+      "scene": "orchard",
+      "layout_id": "orchard_s076",
+      "layout_seed": 76,
+      "layout_json": "configs/scenes/orchard_s076.json",
+      "lighting_id": "noon",
+      "split": "unseen_layout",
+      "trajectory_id": "orchard_s076_a1_stop_left_t5",
+      "timeout_sim": 120.0
+    },
+    {
+      "name": "a1_stop_right_t3",
+      "task_type": "stop_tree_right",
+      "instruction": "Drive along the alley and stop on the right side of tree 3.",
+      "instruction_zh": "沿通道向前，停在第3棵树的右侧。",
+      "instruction_template_id": "stop_tree_right",
+      "instruction_variants_zh": [
+        "沿通道向前，停在第3棵树的右侧。",
+        "向前开到第3棵树旁边，在树的右边停下。",
+        "在通道里前进，到第3棵树时靠右侧停车。"
+      ],
+      "instruction_variants_en": [
+        "Drive along the alley and stop on the right side of tree 3.",
+        "Go forward to tree 3 and stop beside it on its right side.",
+        "Move down the alley and pull up on the right of tree 3."
+      ],
+      "spawn": [
+        1.0,
+        3.6851,
+        0.0
+      ],
+      "goal": [
+        8.4784,
+        3.1347,
+        0.0
+      ],
+      "centerline": [
+        [
+          1.0,
+          3.6851
+        ],
+        [
+          8.4784,
+          3.6851
+        ],
+        [
+          8.4784,
+          3.1347
+        ]
+      ],
+      "stop_zone": {
+        "center": [
+          8.4784,
+          3.1347
+        ],
+        "radius": 0.7,
+        "side": "right",
+        "target": "tree_r0_c2",
+        "target_index": 3
+      },
+      "target": "tree_r0_c2",
+      "scene": "orchard",
+      "layout_id": "orchard_s076",
+      "layout_seed": 76,
+      "layout_json": "configs/scenes/orchard_s076.json",
+      "lighting_id": "noon",
+      "split": "unseen_layout",
+      "trajectory_id": "orchard_s076_a1_stop_right_t3",
+      "timeout_sim": 120.0
+    },
+    {
+      "name": "a1_stop_right_t5",
+      "task_type": "stop_tree_right",
+      "instruction": "Move down the alley and pull up on the right of tree 5.",
+      "instruction_zh": "在通道里前进，到第5棵树时靠右侧停车。",
+      "instruction_template_id": "stop_tree_right",
+      "instruction_variants_zh": [
+        "沿通道向前，停在第5棵树的右侧。",
+        "向前开到第5棵树旁边，在树的右边停下。",
+        "在通道里前进，到第5棵树时靠右侧停车。"
+      ],
+      "instruction_variants_en": [
+        "Drive along the alley and stop on the right side of tree 5.",
+        "Go forward to tree 5 and stop beside it on its right side.",
+        "Move down the alley and pull up on the right of tree 5."
+      ],
+      "spawn": [
+        1.0,
+        3.6851,
+        0.0
+      ],
+      "goal": [
+        14.0492,
+        3.1107,
+        0.0
+      ],
+      "centerline": [
+        [
+          1.0,
+          3.6851
+        ],
+        [
+          14.0492,
+          3.6851
+        ],
+        [
+          14.0492,
+          3.1107
+        ]
+      ],
+      "stop_zone": {
+        "center": [
+          14.0492,
+          3.1107
+        ],
+        "radius": 0.7,
+        "side": "right",
+        "target": "tree_r0_c4",
+        "target_index": 5
+      },
+      "target": "tree_r0_c4",
+      "scene": "orchard",
+      "layout_id": "orchard_s076",
+      "layout_seed": 76,
+      "layout_json": "configs/scenes/orchard_s076.json",
+      "lighting_id": "noon",
+      "split": "unseen_layout",
+      "trajectory_id": "orchard_s076_a1_stop_right_t5",
+      "timeout_sim": 120.0
+    },
+    {
+      "name": "a2_follow",
+      "task_type": "follow_aisle",
+      "instruction": "Go straight along the alley between the tree rows and stop when you reach the headland.",
+      "instruction_zh": "顺着两排果树之间的通道直行，走到地头就停。",
+      "instruction_template_id": "follow_aisle",
+      "instruction_variants_zh": [
+        "沿当前果树行间的通道一直向前，到地头停下。",
+        "保持在这条行间通道里向前行驶，到地头停住。",
+        "顺着两排果树之间的通道直行，走到地头就停。"
+      ],
+      "instruction_variants_en": [
+        "Follow the current orchard alley straight ahead and stop at the headland.",
+        "Keep driving down this orchard alley and come to a stop at the end of the row.",
+        "Go straight along the alley between the tree rows and stop when you reach the headland."
+      ],
+      "spawn": [
+        1.0,
+        7.0552,
+        0.0
+      ],
+      "goal": [
+        15.0401,
+        7.0552,
+        0.0
+      ],
+      "centerline": [
+        [
+          1.0,
+          7.0552
+        ],
+        [
+          15.0401,
+          7.0552
+        ]
+      ],
+      "stop_zone": {
+        "radius": 0.7,
+        "side": "center",
+        "target": null,
+        "target_index": null
+      },
+      "target": null,
+      "scene": "orchard",
+      "layout_id": "orchard_s076",
+      "layout_seed": 76,
+      "layout_json": "configs/scenes/orchard_s076.json",
+      "lighting_id": "noon",
+      "split": "unseen_layout",
+      "trajectory_id": "orchard_s076_a2_follow",
+      "timeout_sim": 120.0
+    },
+    {
+      "name": "a2_stop_left_t3",
+      "task_type": "stop_tree_left",
+      "instruction": "Go forward to tree 3 and stop beside it on its left side.",
+      "instruction_zh": "向前开到第3棵树旁边，在树的左边停下。",
+      "instruction_template_id": "stop_tree_left",
+      "instruction_variants_zh": [
+        "沿通道向前，停在第3棵树的左侧。",
+        "向前开到第3棵树旁边，在树的左边停下。",
+        "在通道里前进，到第3棵树时靠左侧停车。"
+      ],
+      "instruction_variants_en": [
+        "Drive along the alley and stop on the left side of tree 3.",
+        "Go forward to tree 3 and stop beside it on its left side.",
+        "Move down the alley and pull up on the left of tree 3."
+      ],
+      "spawn": [
+        1.0,
+        7.0552,
+        0.0
+      ],
+      "goal": [
+        8.5583,
+        7.6347,
+        0.0
+      ],
+      "centerline": [
+        [
+          1.0,
+          7.0552
+        ],
+        [
+          8.5583,
+          7.0552
+        ],
+        [
+          8.5583,
+          7.6347
+        ]
+      ],
+      "stop_zone": {
+        "center": [
+          8.5583,
+          7.6347
+        ],
+        "radius": 0.7,
+        "side": "left",
+        "target": "tree_r2_c2",
+        "target_index": 3
+      },
+      "target": "tree_r2_c2",
+      "scene": "orchard",
+      "layout_id": "orchard_s076",
+      "layout_seed": 76,
+      "layout_json": "configs/scenes/orchard_s076.json",
+      "lighting_id": "noon",
+      "split": "unseen_layout",
+      "trajectory_id": "orchard_s076_a2_stop_left_t3",
+      "timeout_sim": 120.0
+    },
+    {
+      "name": "a2_stop_left_t5",
+      "task_type": "stop_tree_left",
+      "instruction": "Drive along the alley and stop on the left side of tree 5.",
+      "instruction_zh": "沿通道向前，停在第5棵树的左侧。",
+      "instruction_template_id": "stop_tree_left",
+      "instruction_variants_zh": [
+        "沿通道向前，停在第5棵树的左侧。",
+        "向前开到第5棵树旁边，在树的左边停下。",
+        "在通道里前进，到第5棵树时靠左侧停车。"
+      ],
+      "instruction_variants_en": [
+        "Drive along the alley and stop on the left side of tree 5.",
+        "Go forward to tree 5 and stop beside it on its left side.",
+        "Move down the alley and pull up on the left of tree 5."
+      ],
+      "spawn": [
+        1.0,
+        7.0552,
+        0.0
+      ],
+      "goal": [
+        14.0785,
+        7.6653,
+        0.0
+      ],
+      "centerline": [
+        [
+          1.0,
+          7.0552
+        ],
+        [
+          14.0785,
+          7.0552
+        ],
+        [
+          14.0785,
+          7.6653
+        ]
+      ],
+      "stop_zone": {
+        "center": [
+          14.0785,
+          7.6653
+        ],
+        "radius": 0.7,
+        "side": "left",
+        "target": "tree_r2_c4",
+        "target_index": 5
+      },
+      "target": "tree_r2_c4",
+      "scene": "orchard",
+      "layout_id": "orchard_s076",
+      "layout_seed": 76,
+      "layout_json": "configs/scenes/orchard_s076.json",
+      "lighting_id": "noon",
+      "split": "unseen_layout",
+      "trajectory_id": "orchard_s076_a2_stop_left_t5",
+      "timeout_sim": 120.0
+    },
+    {
+      "name": "a2_stop_right_t3",
+      "task_type": "stop_tree_right",
+      "instruction": "Go forward to tree 3 and stop beside it on its right side.",
+      "instruction_zh": "向前开到第3棵树旁边，在树的右边停下。",
+      "instruction_template_id": "stop_tree_right",
+      "instruction_variants_zh": [
+        "沿通道向前，停在第3棵树的右侧。",
+        "向前开到第3棵树旁边，在树的右边停下。",
+        "在通道里前进，到第3棵树时靠右侧停车。"
+      ],
+      "instruction_variants_en": [
+        "Drive along the alley and stop on the right side of tree 3.",
+        "Go forward to tree 3 and stop beside it on its right side.",
+        "Move down the alley and pull up on the right of tree 3."
+      ],
+      "spawn": [
+        1.0,
+        7.0552,
+        0.0
+      ],
+      "goal": [
+        8.4801,
+        6.4836,
+        0.0
+      ],
+      "centerline": [
+        [
+          1.0,
+          7.0552
+        ],
+        [
+          8.4801,
+          7.0552
+        ],
+        [
+          8.4801,
+          6.4836
+        ]
+      ],
+      "stop_zone": {
+        "center": [
+          8.4801,
+          6.4836
+        ],
+        "radius": 0.7,
+        "side": "right",
+        "target": "tree_r1_c2",
+        "target_index": 3
+      },
+      "target": "tree_r1_c2",
+      "scene": "orchard",
+      "layout_id": "orchard_s076",
+      "layout_seed": 76,
+      "layout_json": "configs/scenes/orchard_s076.json",
+      "lighting_id": "noon",
+      "split": "unseen_layout",
+      "trajectory_id": "orchard_s076_a2_stop_right_t3",
+      "timeout_sim": 120.0
+    },
+    {
+      "name": "a2_stop_right_t5",
+      "task_type": "stop_tree_right",
+      "instruction": "Drive along the alley and stop on the right side of tree 5.",
+      "instruction_zh": "沿通道向前，停在第5棵树的右侧。",
+      "instruction_template_id": "stop_tree_right",
+      "instruction_variants_zh": [
+        "沿通道向前，停在第5棵树的右侧。",
+        "向前开到第5棵树旁边，在树的右边停下。",
+        "在通道里前进，到第5棵树时靠右侧停车。"
+      ],
+      "instruction_variants_en": [
+        "Drive along the alley and stop on the right side of tree 5.",
+        "Go forward to tree 5 and stop beside it on its right side.",
+        "Move down the alley and pull up on the right of tree 5."
+      ],
+      "spawn": [
+        1.0,
+        7.0552,
+        0.0
+      ],
+      "goal": [
+        14.0007,
+        6.4931,
+        0.0
+      ],
+      "centerline": [
+        [
+          1.0,
+          7.0552
+        ],
+        [
+          14.0007,
+          7.0552
+        ],
+        [
+          14.0007,
+          6.4931
+        ]
+      ],
+      "stop_zone": {
+        "center": [
+          14.0007,
+          6.4931
+        ],
+        "radius": 0.7,
+        "side": "right",
+        "target": "tree_r1_c4",
+        "target_index": 5
+      },
+      "target": "tree_r1_c4",
+      "scene": "orchard",
+      "layout_id": "orchard_s076",
+      "layout_seed": 76,
+      "layout_json": "configs/scenes/orchard_s076.json",
+      "lighting_id": "noon",
+      "split": "unseen_layout",
+      "trajectory_id": "orchard_s076_a2_stop_right_t5",
+      "timeout_sim": 120.0
+    },
+    {
+      "name": "a3_follow",
+      "task_type": "follow_aisle",
+      "instruction": "Follow the current orchard alley straight ahead and stop at the headland.",
+      "instruction_zh": "沿当前果树行间的通道一直向前，到地头停下。",
+      "instruction_template_id": "follow_aisle",
+      "instruction_variants_zh": [
+        "沿当前果树行间的通道一直向前，到地头停下。",
+        "保持在这条行间通道里向前行驶，到地头停住。",
+        "顺着两排果树之间的通道直行，走到地头就停。"
+      ],
+      "instruction_variants_en": [
+        "Follow the current orchard alley straight ahead and stop at the headland.",
+        "Keep driving down this orchard alley and come to a stop at the end of the row.",
+        "Go straight along the alley between the tree rows and stop when you reach the headland."
+      ],
+      "spawn": [
+        1.0,
+        10.4253,
+        0.0
+      ],
+      "goal": [
+        15.0401,
+        10.4253,
+        0.0
+      ],
+      "centerline": [
+        [
+          1.0,
+          10.4253
+        ],
+        [
+          15.0401,
+          10.4253
+        ]
+      ],
+      "stop_zone": {
+        "radius": 0.7,
+        "side": "center",
+        "target": null,
+        "target_index": null
+      },
+      "target": null,
+      "scene": "orchard",
+      "layout_id": "orchard_s076",
+      "layout_seed": 76,
+      "layout_json": "configs/scenes/orchard_s076.json",
+      "lighting_id": "noon",
+      "split": "unseen_layout",
+      "trajectory_id": "orchard_s076_a3_follow",
+      "timeout_sim": 120.0
+    },
+    {
+      "name": "a3_stop_right_t3",
+      "task_type": "stop_tree_right",
+      "instruction": "Move down the alley and pull up on the right of tree 3.",
+      "instruction_zh": "在通道里前进，到第3棵树时靠右侧停车。",
+      "instruction_template_id": "stop_tree_right",
+      "instruction_variants_zh": [
+        "沿通道向前，停在第3棵树的右侧。",
+        "向前开到第3棵树旁边，在树的右边停下。",
+        "在通道里前进，到第3棵树时靠右侧停车。"
+      ],
+      "instruction_variants_en": [
+        "Drive along the alley and stop on the right side of tree 3.",
+        "Go forward to tree 3 and stop beside it on its right side.",
+        "Move down the alley and pull up on the right of tree 3."
+      ],
+      "spawn": [
+        1.0,
+        10.4253,
+        0.0
+      ],
+      "goal": [
+        8.5583,
+        9.8347,
+        0.0
+      ],
+      "centerline": [
+        [
+          1.0,
+          10.4253
+        ],
+        [
+          8.5583,
+          10.4253
+        ],
+        [
+          8.5583,
+          9.8347
+        ]
+      ],
+      "stop_zone": {
+        "center": [
+          8.5583,
+          9.8347
+        ],
+        "radius": 0.7,
+        "side": "right",
+        "target": "tree_r2_c2",
+        "target_index": 3
+      },
+      "target": "tree_r2_c2",
+      "scene": "orchard",
+      "layout_id": "orchard_s076",
+      "layout_seed": 76,
+      "layout_json": "configs/scenes/orchard_s076.json",
+      "lighting_id": "noon",
+      "split": "unseen_layout",
+      "trajectory_id": "orchard_s076_a3_stop_right_t3",
+      "timeout_sim": 120.0
+    },
+    {
+      "name": "a3_stop_right_t5",
+      "task_type": "stop_tree_right",
+      "instruction": "Go forward to tree 5 and stop beside it on its right side.",
+      "instruction_zh": "向前开到第5棵树旁边，在树的右边停下。",
+      "instruction_template_id": "stop_tree_right",
+      "instruction_variants_zh": [
+        "沿通道向前，停在第5棵树的右侧。",
+        "向前开到第5棵树旁边，在树的右边停下。",
+        "在通道里前进，到第5棵树时靠右侧停车。"
+      ],
+      "instruction_variants_en": [
+        "Drive along the alley and stop on the right side of tree 5.",
+        "Go forward to tree 5 and stop beside it on its right side.",
+        "Move down the alley and pull up on the right of tree 5."
+      ],
+      "spawn": [
+        1.0,
+        10.4253,
+        0.0
+      ],
+      "goal": [
+        14.0785,
+        9.8653,
+        0.0
+      ],
+      "centerline": [
+        [
+          1.0,
+          10.4253
+        ],
+        [
+          14.0785,
+          10.4253
+        ],
+        [
+          14.0785,
+          9.8653
+        ]
+      ],
+      "stop_zone": {
+        "center": [
+          14.0785,
+          9.8653
+        ],
+        "radius": 0.7,
+        "side": "right",
+        "target": "tree_r2_c4",
+        "target_index": 5
+      },
+      "target": "tree_r2_c4",
+      "scene": "orchard",
+      "layout_id": "orchard_s076",
+      "layout_seed": 76,
+      "layout_json": "configs/scenes/orchard_s076.json",
+      "lighting_id": "noon",
+      "split": "unseen_layout",
+      "trajectory_id": "orchard_s076_a3_stop_right_t5",
+      "timeout_sim": 120.0
+    }
+  ]
+}

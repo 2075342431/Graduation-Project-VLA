@@ -37,7 +37,7 @@ from rclpy.node import Node
 from rclpy.qos import (DurabilityPolicy, QoSProfile, ReliabilityPolicy,
                        qos_profile_sensor_data)
 from sensor_msgs.msg import CameraInfo, Image, LaserScan
-from std_msgs.msg import String
+from std_msgs.msg import Float64MultiArray, String
 from std_srvs.srv import Trigger
 
 STATUS_NAMES = {
@@ -202,14 +202,28 @@ class Episode:
             a["instruction_zh"] = self.task.get("instruction_zh", "")
             a["task_name"] = self.task["name"]
             a["task_type"] = self.task.get("task_type", "navigate")
-            a["target"] = self.task.get("target", "")
+            a["target"] = self.task.get("target") or ""
             a["scene"] = self.task.get("scene", "orchard")
+            a["scene_family"] = self.task.get("scene", "orchard")
+            a["layout_id"] = self.task.get("layout_id", "")
+            a["layout_json"] = self.task.get("layout_json", "")
+            a["layout_seed"] = int(self.task.get("layout_seed", -1))
+            a["lighting_id"] = self.task.get("lighting_id", "")
+            a["split"] = self.task.get("split", "")
+            a["trajectory_id"] = self.task.get("trajectory_id", self.task["name"])
+            a["instruction_template_id"] = self.task.get("instruction_template_id", "")
             a["success"] = int(bool(success))
             a["status"] = status
             a["fps"] = self.fps
             a["sim_start"] = float(ts[0])
             a["sim_end"] = float(ts[-1])
             a["duration_sim"] = float(ts[-1] - ts[0])
+            if self.task.get("spawn"):
+                a["spawn"] = np.asarray(self.task["spawn"], dtype=np.float64)
+            if self.task.get("centerline"):
+                a["centerline"] = json.dumps(self.task["centerline"], ensure_ascii=False)
+            if self.task.get("stop_zone"):
+                a["stop_zone"] = json.dumps(self.task["stop_zone"], ensure_ascii=False)
             if self.goal is not None:
                 a["goal_global"] = np.asarray(self.goal, dtype=np.float64)
             if self.cam_info is not None:
@@ -251,6 +265,7 @@ class Collector(Node):
         self.latest_odom = None
         self.cam_info = None
         self.goal = None
+        self._latest_scan_ranges = None
 
         self.create_subscription(Image, "/camera/color/image_raw",
                                  self.on_image, qos_profile_sensor_data)
@@ -269,7 +284,9 @@ class Collector(Node):
                        reliability=ReliabilityPolicy.RELIABLE))
 
         self.reset_cli = self.create_client(Trigger, "/reset")
+        self.reset_pose_pub = self.create_publisher(Float64MultiArray, "/reset_pose", 10)
         self.pose_pub = self.create_publisher(PoseWithCovarianceStamped, "/initialpose", 10)
+        self.cmd_pub = self.create_publisher(Twist, "/cmd_vel", 10)
         self.action_cli = ActionClient(self, NavigateToPose, "/navigate_to_pose")
 
         self.out_dir = Path(args.out)
@@ -291,8 +308,10 @@ class Collector(Node):
             self.rec.add_cmd(t, m.linear.x, m.angular.z)
 
     def on_scan(self, m):
+        ranges = np.asarray(m.ranges, dtype=np.float32)
+        self._latest_scan_ranges = ranges
         if self.rec is not None:
-            self.rec.add_scan(stamp_s(m), np.asarray(m.ranges, dtype=np.float32))
+            self.rec.add_scan(stamp_s(m), ranges)
 
     def on_cam_info(self, m):
         self.cam_info = (m.k[0], m.k[4], m.k[2], m.k[5], m.width, m.height)
@@ -343,12 +362,20 @@ class Collector(Node):
         return True
 
     def reset_and_seed(self, spawn):
-        if not self.reset_cli.wait_for_service(timeout_sec=5.0):
-            print("collect: /reset 不可用（桥接在跑吗？）", flush=True)
-            return False
-        fut = self.reset_cli.call_async(Trigger.Request())
-        if not self.spin_until(lambda: fut.done(), 5.0, wall_guard=15.0):
-            return False
+        spawn = list(spawn) + [0.0] * (3 - len(spawn))
+        if self.reset_pose_pub.get_subscription_count() > 0:
+            msg = Float64MultiArray()
+            msg.data = [float(spawn[0]), float(spawn[1]), float(spawn[2])]
+            for _ in range(3):
+                self.reset_pose_pub.publish(msg)
+                self.spin_until(lambda: False, 0.1, wall_guard=3.0)
+        else:
+            if not self.reset_cli.wait_for_service(timeout_sec=5.0):
+                print("collect: /reset 不可用（桥接在跑吗？）", flush=True)
+                return False
+            fut = self.reset_cli.call_async(Trigger.Request())
+            if not self.spin_until(lambda: fut.done(), 5.0, wall_guard=15.0):
+                return False
         self.spin_until(
             lambda: self.latest_odom is not None and
             math.hypot(self.latest_odom[1] - spawn[0], self.latest_odom[2] - spawn[1]) < 0.6,
@@ -357,6 +384,137 @@ class Collector(Node):
         self.seed_amcl()
         self.spin_until(lambda: False, 1.0, wall_guard=10.0)
         return True
+
+    def _front_min(self):
+        scans = self._latest_scan_ranges
+        if scans is None:
+            return float("inf")
+        n = len(scans)
+        if n == 0:
+            return float("inf")
+        # /scan 的 0 索引对应 -pi；取 ±20° 的扇区
+        center = n // 2
+        half = max(1, n // 18)
+        vals = [scans[(center + k) % n] for k in range(-half, half + 1)]
+        vals = [v for v in vals if np.isfinite(v) and v > 0]
+        return float(min(vals)) if vals else float("inf")
+
+    def drive_centerline(self, task, timeout):
+        """Pure-pursuit expert along task.centerline; publishes /cmd_vel.
+
+        Used when Nav2 is not available in the deployment container. The
+        centerline comes from layout GT, so this is a scalable demonstration
+        expert (the Nav2 baseline remains the reference in the host container).
+        """
+        goal = (float(task["goal"][0]), float(task["goal"][1]))
+        pts = task.get("centerline") or [task["spawn"][:2], task["goal"][:2]]
+        pts = [(float(x), float(y)) for x, y in pts]
+        if len(pts) < 2:
+            return False, "empty_centerline"
+        if math.hypot(pts[-1][0] - goal[0], pts[-1][1] - goal[1]) > 0.25:
+            pts.append(goal)
+        seg = []
+        cum = [0.0]
+        for (x0, y0), (x1, y1) in zip(pts[:-1], pts[1:]):
+            d = math.hypot(x1 - x0, y1 - y0)
+            seg.append((x0, y0, x1, y1, max(d, 1e-6)))
+            cum.append(cum[-1] + d)
+        total = cum[-1]
+        lookahead = 0.7
+        t0 = self.sim_now()
+        w0 = time.time()
+        stopped_at = None
+        stop_samples = []
+
+        def target_at(s):
+            s = max(0.0, min(total, s))
+            for i, (x0, y0, x1, y1, d) in enumerate(seg):
+                if s <= cum[i + 1] + 1e-9:
+                    a = (s - cum[i]) / d
+                    return x0 + a * (x1 - x0), y0 + a * (y1 - y0)
+            return pts[-1]
+
+        def nearest_s(x, y):
+            best = (float("inf"), 0.0)
+            for i, (x0, y0, x1, y1, d) in enumerate(seg):
+                dx, dy = x1 - x0, y1 - y0
+                a = max(0.0, min(1.0, ((x - x0) * dx + (y - y0) * dy) / (d * d)))
+                px, py = x0 + a * dx, y0 + a * dy
+                dist = math.hypot(x - px, y - py)
+                if dist < best[0]:
+                    best = (dist, cum[i] + a * d)
+            return best[1]
+
+        while rclpy.ok():
+            rclpy.spin_once(self, timeout_sec=0.05)
+            if self.latest_odom is None:
+                continue
+            now = self.sim_now()
+            _, x, y, yaw, v, _ = self.latest_odom
+            dist_goal = math.hypot(goal[0] - x, goal[1] - y)
+            front = self._front_min()
+
+            if dist_goal < 0.35:
+                if stopped_at is None:
+                    stopped_at = now
+                    stop_samples = []
+                stop_samples.append((now, x, y))
+                tw = Twist()
+                self.cmd_pub.publish(tw)
+                if now - stopped_at >= 3.0:
+                    recent = [sp for sp in stop_samples if sp[0] >= now - 1.5]
+                    drift = 0.0
+                    if len(recent) >= 2:
+                        (ta, xa, ya), (tb, xb, yb) = recent[0], recent[-1]
+                        if tb > ta:
+                            drift = math.hypot(xb - xa, yb - ya) / (tb - ta)
+                    ok = drift < 0.08 and dist_goal < 0.60
+                    return ok, ("succeeded" if ok else
+                                f"goal_not_stopped_d{drift:.2f}_e{dist_goal:.2f}")
+                continue
+            stopped_at = None
+
+            if front < 0.30:
+                self.cmd_pub.publish(Twist())
+                return False, f"obstacle_{front:.2f}"
+            if t0 is not None and now - t0 > timeout:
+                self.cmd_pub.publish(Twist())
+                return False, "timeout"
+            if time.time() - w0 > timeout * 5.0 + 60.0:
+                self.cmd_pub.publish(Twist())
+                return False, "wall_timeout"
+
+            s = nearest_s(x, y)
+            far = total - s
+            # 末段直接朝目标点收敛，避免纯跟踪在终点附近绕圈
+            if dist_goal < 1.0 or far < 1.0:
+                ang = math.atan2(goal[1] - y, goal[0] - x) - yaw
+                while ang > math.pi:
+                    ang -= 2 * math.pi
+                while ang < -math.pi:
+                    ang += 2 * math.pi
+                speed = 0.12 * max(0.15, math.cos(ang))
+                if dist_goal < 0.55:
+                    speed = 0.06
+                w = 1.0 * ang - 0.20 * self.latest_odom[5]
+                vcmd = speed if abs(ang) < 1.2 else 0.04
+            else:
+                tx, ty = target_at(s + 1.0)
+                alpha = math.atan2(ty - y, tx - x) - yaw
+                while alpha > math.pi:
+                    alpha -= 2 * math.pi
+                while alpha < -math.pi:
+                    alpha += 2 * math.pi
+                ld = max(math.hypot(tx - x, ty - y), 1e-3)
+                speed = 0.30 * max(0.20, 1.0 - abs(alpha) / 1.1)
+                w = 1.8 * speed * math.sin(alpha) / ld - 0.15 * self.latest_odom[5]
+                vcmd = speed if abs(alpha) < 1.2 else 0.04
+            tw = Twist()
+            tw.linear.x = float(max(0.0, min(0.4, vcmd)))
+            tw.angular.z = float(max(-0.6, min(0.6, w)))
+            self.cmd_pub.publish(tw)
+
+        return False, "shutdown"
 
     def start(self, task, goal):
         self.goal = goal
@@ -392,6 +550,10 @@ class Collector(Node):
             "duration_sim": float(rec.t[-1] - rec.t[0]),
             "success": bool(success),
             "status": status,
+            "layout_id": rec.task.get("layout_id", ""),
+            "lighting_id": rec.task.get("lighting_id", ""),
+            "split": rec.task.get("split", ""),
+            "trajectory_id": rec.task.get("trajectory_id", ""),
         }
         if self.summary_path.exists():
             summary = json.loads(self.summary_path.read_text())
@@ -466,6 +628,12 @@ def main():
     ap.add_argument("--timeout", type=float, default=0.0,
                     help="覆盖任务超时（仿真秒），0=用任务文件")
     ap.add_argument("--self-test", action="store_true")
+    ap.add_argument("--split", default="", help="只跑指定 split（train/val/unseen_layout）")
+    ap.add_argument("--layout", default="", help="只跑指定 layout_id")
+    ap.add_argument("--lighting", default="",
+                    help="覆盖任务里的 lighting_id（仅元数据；实际光照用桥接 --lighting）")
+    ap.add_argument("--expert", choices=["nav2", "centerline"], default="nav2",
+                    help="示范专家：nav2=宿主机 Nav2 action；centerline=任务中心线纯跟踪")
     args = ap.parse_args()
 
     if args.self_test:
@@ -473,6 +641,15 @@ def main():
         return 0
 
     tasks = load_tasks(args.tasks)
+    if args.split:
+        tasks = [t for t in tasks if t.get("split", "") == args.split]
+    if args.layout:
+        tasks = [t for t in tasks if t.get("layout_id", "") == args.layout]
+    if args.lighting:
+        for t in tasks:
+            t["lighting_id"] = args.lighting
+    if not tasks:
+        raise SystemExit("no tasks after filtering")
     tasks = [dict(t) for _ in range(max(1, args.repeat)) for t in tasks]
     rng = np.random.default_rng(0)
     if args.goal_jitter > 0:
@@ -489,11 +666,13 @@ def main():
         node.destroy_node()
         rclpy.shutdown()
         return 2
-    if not node.action_cli.wait_for_server(timeout_sec=15.0):
-        print("collect: /navigate_to_pose 不可用（宿主机 Nav2 没起？）", flush=True)
-        node.destroy_node()
-        rclpy.shutdown()
-        return 1
+    if args.expert == "nav2":
+        if not node.action_cli.wait_for_server(timeout_sec=15.0):
+            print("collect: /navigate_to_pose 不可用（宿主机 Nav2 没起？）", flush=True)
+            print("collect: 可改用 --expert centerline 沿任务中心线采集", flush=True)
+            node.destroy_node()
+            rclpy.shutdown()
+            return 1
 
     saved = 0
     base_tasks = max(1, len(tasks) // max(1, args.repeat))
@@ -521,6 +700,16 @@ def main():
         node.start(task, task["goal"][:2])
         node.spin_until(lambda: node.rec is not None and len(node.rec.t) >= 3,
                         3.0, wall_guard=15.0)
+
+        if args.expert == "centerline":
+            success, status_name = node.drive_centerline(task, timeout)
+            node.spin_until(lambda: False, 1.0, wall_guard=10.0)
+            path = node.stop(success, status_name)
+            if path is not None:
+                saved += 1
+            if not success:
+                node.reset_and_seed(task["spawn"])
+            continue
 
         goal = NavigateToPose.Goal()
         goal.pose = PoseStamped()

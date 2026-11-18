@@ -64,6 +64,7 @@ class EpisodeDataset(Dataset):
         self.augment = bool(train and augment)
         self.episodes = []
         self.samples = []
+        self._files = {}
 
         for ep_i, path in enumerate(self.paths):
             with h5py.File(path, "r") as f:
@@ -71,7 +72,6 @@ class EpisodeDataset(Dataset):
                 odom = np.asarray(f["odom"], dtype=np.float64)
                 cmd = np.asarray(f["cmd_at_img"], dtype=np.float32)
                 goal_ego = np.asarray(f["goal_ego"], dtype=np.float32)
-                jpegs = [np.asarray(f["rgb_jpeg"][i], dtype=np.uint8) for i in range(len(t))]
                 instruction = str(f.attrs.get("instruction", ""))
                 goal_global = np.asarray(f.attrs.get("goal_global", [np.nan, np.nan]),
                                          dtype=np.float64)
@@ -83,7 +83,6 @@ class EpisodeDataset(Dataset):
             sim_end = float(odom[-1, 0])
             self.episodes.append({
                 "path": path,
-                "jpegs": jpegs,
                 "instruction": instruction,
                 "success": success,
             })
@@ -137,13 +136,20 @@ class EpisodeDataset(Dataset):
     def instructions(self):
         return [ep["instruction"] for ep in self.episodes]
 
+    def _read_jpeg(self, path, idx):
+        f = self._files.get(path)
+        if f is None:
+            f = h5py.File(path, "r")
+            self._files[path] = f
+        return np.asarray(f["rgb_jpeg"][idx], dtype=np.uint8)
+
     def __len__(self):
         return len(self.samples)
 
     def __getitem__(self, idx):
         ep_idx, i, goal, speed, cmd, wps, stop = self.samples[idx]
         ep = self.episodes[ep_idx]
-        rgb = _decode_jpeg(ep["jpegs"][i])
+        rgb = _decode_jpeg(self._read_jpeg(ep["path"], i))
         rgb = cv2.resize(rgb, (IMG_W, IMG_H), interpolation=cv2.INTER_AREA)
 
         x = rgb.astype(np.float32) / 255.0
@@ -189,7 +195,44 @@ def episode_instructions(paths):
 
 
 def split_paths(paths, val_frac=0.2, seed=0):
+    """Split complete episodes without breaking layout/trajectory boundaries.
+
+    New episodes carry ``split`` and ``layout_id`` attrs written by the
+    collector. When present, all frames / trajectories of one layout stay on
+    the same side. Old episodes without metadata fall back to the historical
+    random episode split.
+    """
     paths = list(paths)
+    meta = {}
+    for p in paths:
+        with h5py.File(p, "r") as f:
+            meta[p] = (
+                str(f.attrs.get("split", "")),
+                str(f.attrs.get("layout_id", "")),
+            )
+    splits = {m[0] for m in meta.values() if m[0]}
+    if "train" in splits and "val" in splits:
+        train = [p for p in paths if meta[p][0] == "train"]
+        val = [p for p in paths if meta[p][0] == "val"]
+        if train and val:
+            return train, val
+
+    layouts = {m[1] for m in meta.values() if m[1]}
+    if layouts:
+        rng = np.random.default_rng(seed)
+        layout_ids = sorted(layouts)
+        rng.shuffle(layout_ids)
+        n_val = int(round(len(layout_ids) * val_frac))
+        if len(layout_ids) >= 2:
+            n_val = max(1, min(n_val, len(layout_ids) - 1))
+        else:
+            n_val = 0
+        val_layouts = set(layout_ids[:n_val])
+        val = [p for p in paths if meta[p][1] in val_layouts]
+        train = [p for p in paths if meta[p][1] not in val_layouts]
+        if train and val:
+            return train, val
+
     rng = np.random.default_rng(seed)
     idx = np.arange(len(paths))
     rng.shuffle(idx)

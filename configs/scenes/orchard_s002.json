@@ -1,0 +1,331 @@
+{
+  "layout_id": "orchard_s002",
+  "family": "orchard",
+  "seed": 2,
+  "split": "train",
+  "lighting_id": "low_sun",
+  "spawn": [
+    1.0,
+    0.5745,
+    0.0
+  ],
+  "spawn_z": 0.31,
+  "bounds": {
+    "xmin": -2.0,
+    "xmax": 16.8052,
+    "ymin": -1.4211,
+    "ymax": 8.272
+  },
+  "params": {
+    "rows": 2,
+    "trees_per_row": 4,
+    "row_spacing": 2.8509,
+    "tree_spacing": 3.2684,
+    "first_tree_x": 3.0,
+    "first_row_y": 2.0,
+    "stop_offset": 1.1
+  },
+  "trees": [
+    {
+      "id": "tree_r0_c0",
+      "row": 0,
+      "col": 0,
+      "trunk_x": 3.0236,
+      "trunk_y": 2.017,
+      "tree_x": 3.12013,
+      "tree_y": 1.69647,
+      "scale": 0.253528,
+      "radius": 0.1
+    },
+    {
+      "id": "tree_r0_c1",
+      "row": 0,
+      "col": 1,
+      "trunk_x": 6.279,
+      "trunk_y": 2.0107,
+      "tree_x": 6.37988,
+      "tree_y": 1.67573,
+      "scale": 0.264955,
+      "radius": 0.1
+    },
+    {
+      "id": "tree_r0_c2",
+      "row": 0,
+      "col": 2,
+      "trunk_x": 9.5026,
+      "trunk_y": 1.9931,
+      "tree_x": 9.60053,
+      "tree_y": 1.66804,
+      "scale": 0.257102,
+      "radius": 0.1
+    },
+    {
+      "id": "tree_r0_c3",
+      "row": 0,
+      "col": 3,
+      "trunk_x": 12.8275,
+      "trunk_y": 2.0495,
+      "tree_x": 12.93425,
+      "tree_y": 1.69505,
+      "scale": 0.280364,
+      "radius": 0.1
+    },
+    {
+      "id": "tree_r1_c0",
+      "row": 1,
+      "col": 0,
+      "trunk_x": 3.0044,
+      "trunk_y": 4.8454,
+      "tree_x": 3.10032,
+      "tree_y": 4.52701,
+      "scale": 0.251858,
+      "radius": 0.1
+    },
+    {
+      "id": "tree_r1_c1",
+      "row": 1,
+      "col": 1,
+      "trunk_x": 6.222,
+      "trunk_y": 4.8037,
+      "tree_x": 6.32102,
+      "tree_y": 4.47487,
+      "scale": 0.260088,
+      "radius": 0.1
+    },
+    {
+      "id": "tree_r1_c2",
+      "row": 1,
+      "col": 2,
+      "trunk_x": 9.5186,
+      "trunk_y": 4.8389,
+      "tree_x": 9.62448,
+      "tree_y": 4.48754,
+      "scale": 0.277953,
+      "radius": 0.1
+    },
+    {
+      "id": "tree_r1_c3",
+      "row": 1,
+      "col": 3,
+      "trunk_x": 12.8078,
+      "trunk_y": 4.857,
+      "tree_x": 12.90316,
+      "tree_y": 4.54028,
+      "scale": 0.250514,
+      "radius": 0.1
+    }
+  ],
+  "aisles": [
+    {
+      "id": "aisle_0",
+      "index": 0,
+      "x0": 1.0,
+      "x1": 13.8052,
+      "y": 0.5745,
+      "width": 2.8509,
+      "row_left": 0,
+      "row_right": null
+    },
+    {
+      "id": "aisle_1",
+      "index": 1,
+      "x0": 1.0,
+      "x1": 13.8052,
+      "y": 3.4255,
+      "width": 2.8509,
+      "row_left": 1,
+      "row_right": 0
+    },
+    {
+      "id": "aisle_2",
+      "index": 2,
+      "x0": 1.0,
+      "x1": 13.8052,
+      "y": 6.2764,
+      "width": 2.8509,
+      "row_left": null,
+      "row_right": 1
+    }
+  ],
+  "stop_zones": [
+    {
+      "id": "zone_tree_r0_c0_left",
+      "target": "tree_r0_c0",
+      "side": "left",
+      "aisle": 0,
+      "center": [
+        3.0236,
+        0.917
+      ],
+      "radius": 0.7
+    },
+    {
+      "id": "zone_tree_r0_c0_right",
+      "target": "tree_r0_c0",
+      "side": "right",
+      "aisle": 1,
+      "center": [
+        3.0236,
+        3.117
+      ],
+      "radius": 0.7
+    },
+    {
+      "id": "zone_tree_r0_c1_left",
+      "target": "tree_r0_c1",
+      "side": "left",
+      "aisle": 0,
+      "center": [
+        6.279,
+        0.9107
+      ],
+      "radius": 0.7
+    },
+    {
+      "id": "zone_tree_r0_c1_right",
+      "target": "tree_r0_c1",
+      "side": "right",
+      "aisle": 1,
+      "center": [
+        6.279,
+        3.1107
+      ],
+      "radius": 0.7
+    },
+    {
+      "id": "zone_tree_r0_c2_left",
+      "target": "tree_r0_c2",
+      "side": "left",
+      "aisle": 0,
+      "center": [
+        9.5026,
+        0.8931
+      ],
+      "radius": 0.7
+    },
+    {
+      "id": "zone_tree_r0_c2_right",
+      "target": "tree_r0_c2",
+      "side": "right",
+      "aisle": 1,
+      "center": [
+        9.5026,
+        3.0931
+      ],
+      "radius": 0.7
+    },
+    {
+      "id": "zone_tree_r0_c3_left",
+      "target": "tree_r0_c3",
+      "side": "left",
+      "aisle": 0,
+      "center": [
+        12.8275,
+        0.9495
+      ],
+      "radius": 0.7
+    },
+    {
+      "id": "zone_tree_r0_c3_right",
+      "target": "tree_r0_c3",
+      "side": "right",
+      "aisle": 1,
+      "center": [
+        12.8275,
+        3.1495
+      ],
+      "radius": 0.7
+    },
+    {
+      "id": "zone_tree_r1_c0_left",
+      "target": "tree_r1_c0",
+      "side": "left",
+      "aisle": 1,
+      "center": [
+        3.0044,
+        3.7454
+      ],
+      "radius": 0.7
+    },
+    {
+      "id": "zone_tree_r1_c0_right",
+      "target": "tree_r1_c0",
+      "side": "right",
+      "aisle": 2,
+      "center": [
+        3.0044,
+        5.9454
+      ],
+      "radius": 0.7
+    },
+    {
+      "id": "zone_tree_r1_c1_left",
+      "target": "tree_r1_c1",
+      "side": "left",
+      "aisle": 1,
+      "center": [
+        6.222,
+        3.7037
+      ],
+      "radius": 0.7
+    },
+    {
+      "id": "zone_tree_r1_c1_right",
+      "target": "tree_r1_c1",
+      "side": "right",
+      "aisle": 2,
+      "center": [
+        6.222,
+        5.9037
+      ],
+      "radius": 0.7
+    },
+    {
+      "id": "zone_tree_r1_c2_left",
+      "target": "tree_r1_c2",
+      "side": "left",
+      "aisle": 1,
+      "center": [
+        9.5186,
+        3.7389
+      ],
+      "radius": 0.7
+    },
+    {
+      "id": "zone_tree_r1_c2_right",
+      "target": "tree_r1_c2",
+      "side": "right",
+      "aisle": 2,
+      "center": [
+        9.5186,
+        5.9389
+      ],
+      "radius": 0.7
+    },
+    {
+      "id": "zone_tree_r1_c3_left",
+      "target": "tree_r1_c3",
+      "side": "left",
+      "aisle": 1,
+      "center": [
+        12.8078,
+        3.757
+      ],
+      "radius": 0.7
+    },
+    {
+      "id": "zone_tree_r1_c3_right",
+      "target": "tree_r1_c3",
+      "side": "right",
+      "aisle": 2,
+      "center": [
+        12.8078,
+        5.957
+      ],
+      "radius": 0.7
+    }
+  ],
+  "usd": "assets/generated/orchard_s002.usda",
+  "map": "maps/generated/orchard_s002",
+  "layout_json": "configs/scenes/orchard_s002.json"
+}

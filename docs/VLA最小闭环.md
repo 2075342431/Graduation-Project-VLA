@@ -91,7 +91,7 @@ scripts/train_vla.sh \
 - 6×5 条约 3000 帧，RTX 5090 上每 epoch 几秒，30 epoch 通常 1–2 分钟。
 - 产物：`best.pt`（按验证 ADE 选）、`last.pt`、`text_embeds.pt`、`summary.json`、`tb/`。
 - 验证集按 episode 划分，避免相邻帧泄漏；指令按固定表嵌入并缓存在 checkpoint 里。
-- 语言消融：加 `--zero-goal`，训练/推理时把目标向量置零，只保留图像与指令。
+- 主方法默认 goal-free（不输入目标坐标，见 `scripts/train_vla.py`）；`--use-goal` 只用于 oracle 上界消融。
 
 ### 闭环评测
 
@@ -173,7 +173,7 @@ scripts/vla_policy.sh --ckpt runs/vla_bc_XXXX/best.pt \
 当前限制：
 
 - 只有 3 棵树、6 条任务；数据量和语言多样性都很少，第一版模型主要验证闭环可行性。
-- 输入里仍有目标点向量，语言不是唯一条件；需要做“去掉 goal 向量 / 只给语言”的消融，才能证明语言起作用。
+- 早期版本输入目标点向量，语言不是唯一条件；现在主方法已改为 goal-free（RGB + 指令 + 速度），oracle-goal 仅作上界对照。
 - 采集依赖 Nav2 地图与 AMCL；起始位姿只能靠 `/reset` 或连续任务间接变化，没有任意 teleport。
 - 单前视相机、无深度、无历史帧；AutoVLA 原版是 3 相机 × 4 帧 × 2 Hz。
 - 训练只用成功 episode；失败/恢复数据暂未利用。
@@ -182,7 +182,7 @@ scripts/vla_policy.sh --ckpt runs/vla_bc_XXXX/best.pt \
 建议顺序：
 
 1. **把数据量做上去**：`--repeat 10 --continuous --goal-jitter 0.2`，先到 60 条；记录每条成功率。
-2. **语言消融**：训练时把 `goal` 置零，评测同一目标换 3 种说法，看成功率是否保持。
+2. **语言消融**：goal-free 主方法与 `--use-goal` oracle 对比，并评测同一目标换 3 种说法时成功率是否保持。
 3. **加起点/目标多样性**：给桥接加 `/teleport`（PoseStamped），采集随机起点；或增加树行/树数。
 4. **换动作表示**：把 10 个连续路点换成 Ranger codebook 的离散 token（`vla/autovla/` 已有 256-token 码本与解码器），接 Qwen2.5-VL-3B + LoRA。
 5. **跨场景**：仓库/果园/新增树行做 zero-shot 与少样本微调对比。

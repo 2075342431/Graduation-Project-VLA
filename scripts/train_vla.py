@@ -113,7 +113,7 @@ def main():
         "goal_scale": 5.0,
         "text_model": "sentence-transformers/all-MiniLM-L6-v2",
         "instructions": instructions,
-        "zero_goal": bool(args.zero_goal),
+        "use_goal": bool(args.use_goal),
     }
 
     for epoch in range(1, args.epochs + 1):
@@ -123,8 +123,6 @@ def main():
         for step, b in enumerate(train_loader, 1):
             image = b["image"].to(device, non_blocking=True)
             goal = b["goal"].to(device)
-            if args.zero_goal:
-                goal = torch.zeros_like(goal)
             wp, stop_logit, cmd = model(
                 image, b["text_idx"].to(device), goal, b["speed"].to(device))
             wp_gt = b["waypoints"].to(device)
@@ -153,8 +151,7 @@ def main():
                       f"stop {run_stop / step:.4f} cmd {run_cmd / step:.4f}", flush=True)
 
         sched.step()
-        ade, fde, stop_acc = evaluate(model, val_loader, device, HORIZON,
-                                      zero_goal=args.zero_goal)
+        ade, fde, stop_acc = evaluate(model, val_loader, device, HORIZON)
         n = len(train_loader)
         writer.add_scalar("train/loss", run_loss / n, epoch)
         writer.add_scalar("train/wp", run_wp / n, epoch)

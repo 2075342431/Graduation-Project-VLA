@@ -63,13 +63,16 @@ class VLAPolicy(Node):
 
         ckpt = torch.load(args.ckpt, map_location="cpu", weights_only=True)
         self.config = ckpt["config"]
+        # 旧 checkpoint 没有 use_goal 字段，按 oracle-goal 版处理；新数据默认 False。
+        self.use_goal = bool(self.config.get("use_goal", True))
         self.instructions = list(self.config["instructions"])
         embeds = ckpt["text_embeds"].float()
         self.model = VLAWaypointNet(embeds, num_waypoints=self.config["num_waypoints"],
-                                    pretrained=False)
+                                    pretrained=False, use_goal=self.use_goal)
         self.model.load_state_dict(ckpt["state_dict"])
         self.model.to(self.device).eval()
-        print(f"policy: loaded {args.ckpt} ({len(self.instructions)} instructions)", flush=True)
+        print(f"policy: loaded {args.ckpt} ({len(self.instructions)} instructions, "
+              f"use_goal={self.use_goal})", flush=True)
 
         self.text_idx = None
         self.latest_odom = None
@@ -82,6 +85,8 @@ class VLAPolicy(Node):
         self.last_infer_sim = 0.0
         self.last_pub = (0.0, 0.0)
         self.reached = False
+        self.stop_ticks = 0
+        self.instruction_sim = None
 
         self.create_subscription(Image, "/camera/color/image_raw",
                                  self.on_image, qos_profile_sensor_data)
@@ -99,14 +104,24 @@ class VLAPolicy(Node):
         if args.instruction:
             self.set_instruction(args.instruction)
         if args.goal:
-            g = PoseStamped()
-            g.header.frame_id = "map"
-            g.pose.position.x = float(args.goal[0])
-            g.pose.position.y = float(args.goal[1])
-            self.goal = (g.pose.position.x, g.pose.position.y)
+            if not self.use_goal:
+                print("policy: --goal 被忽略（checkpoint 是 goal-free 主方法）；"
+                      "需要上界消融请用 --use-goal 训练", flush=True)
+            else:
+                self.goal = (float(args.goal[0]), float(args.goal[1]))
 
     # ---------- inputs ----------
     def set_instruction(self, text):
+        text = (text or "").strip()
+        self.reached = False
+        self.stop_ticks = 0
+        self.wps = None
+        self.last_pub = (0.0, 0.0)
+        self.instruction_sim = None if self.latest_odom is None else self.latest_odom[0]
+        if not text:
+            self.text_idx = None
+            print("policy: idle (empty instruction)", flush=True)
+            return
         if not self.instructions:
             print("policy: checkpoint has no instructions", flush=True)
             return
@@ -131,6 +146,10 @@ class VLAPolicy(Node):
         self.set_instruction(msg.data)
 
     def on_goal(self, msg):
+        if not self.use_goal:
+            print("policy: 收到 /vla/goal 但当前 checkpoint 不使用目标坐标，已忽略",
+                  flush=True)
+            return
         self.goal = (msg.pose.position.x, msg.pose.position.y)
         self.reached = False
         print(f"policy: goal -> {self.goal}", flush=True)
@@ -145,6 +164,7 @@ class VLAPolicy(Node):
             jump = math.hypot(cur[1] - self.prev_odom[1], cur[2] - self.prev_odom[2])
             if dt < -1e-3 or jump > 1.5:
                 self.reached = False
+                self.stop_ticks = 0
                 self.last_pub = (0.0, 0.0)
                 self.last_infer_wall = 0.0
                 self.wps = None
@@ -155,17 +175,20 @@ class VLAPolicy(Node):
         self.latest_scan = m
 
     def on_image(self, msg):
-        if self.text_idx is None or self.latest_odom is None or self.goal is None:
+        if self.text_idx is None or self.latest_odom is None:
+            return
+        if self.use_goal and self.goal is None:
             return
         t = msg.header.stamp.sec + msg.header.stamp.nanosec * 1e-9
         _, x, y, yaw, v, _ = self.latest_odom
-        dx, dy = self.goal[0] - x, self.goal[1] - y
-        c, s = math.cos(yaw), math.sin(yaw)
-        goal = torch.tensor([(c * dx + s * dy) / GOAL_SCALE,
-                             (-s * dx + c * dy) / GOAL_SCALE,
-                             math.hypot(dx, dy) / GOAL_SCALE], dtype=torch.float32)
-        if self.config.get("zero_goal"):
-            goal = torch.zeros_like(goal)
+        goal = torch.zeros(3, dtype=torch.float32)
+        if self.use_goal:
+            dx, dy = self.goal[0] - x, self.goal[1] - y
+            c, s = math.cos(yaw), math.sin(yaw)
+            goal = torch.tensor([(c * dx + s * dy) / GOAL_SCALE,
+                                 (-s * dx + c * dy) / GOAL_SCALE,
+                                 math.hypot(dx, dy) / GOAL_SCALE],
+                                dtype=torch.float32)
 
         image = preprocess(msg)[None].to(self.device)
         goal = goal[None].to(self.device)
@@ -221,8 +244,11 @@ class VLAPolicy(Node):
 
         v = min(self.args.max_v, max(0.0, self.wps[0, 0] / 0.5))
         dist = self._goal_dist()
-        if dist is not None and dist < 1.2:
+        if self.use_goal and dist is not None and dist < 1.2:
             v = min(v, max(0.06, 0.45 * dist))
+        elif not self.use_goal and self.stop_prob > 0.2:
+            # 没有目标坐标时，用 stop 头提前减速，避免冲过停靠点
+            v = min(v, max(0.0, 0.5 * (1.0 - self.stop_prob)))
         if v < 0.05:
             # Predicted path is nearly stationary: rotate toward the lookahead
             # point, otherwise creep forward instead of freezing far away.
@@ -241,18 +267,36 @@ class VLAPolicy(Node):
         stale = now - self.last_infer_wall > self.args.stale_s
         dist = self._goal_dist()
         front = self._front_min_range()
+        sim_now = None if self.latest_odom is None else self.latest_odom[0]
+        if self.instruction_sim is None and sim_now is not None:
+            self.instruction_sim = sim_now
+
+        # 主方法用 stop 头停车；oracle-goal 旧 checkpoint 才用目标距离停车。
+        if not self.use_goal and self.text_idx is not None:
+            warm = (sim_now is not None and self.instruction_sim is not None
+                    and sim_now - self.instruction_sim >= 0.5)
+            if warm and self.stop_prob >= self.args.stop_prob:
+                self.stop_ticks += 1
+            else:
+                self.stop_ticks = 0
+            if self.stop_ticks >= self.args.stop_hold:
+                self.reached = True
+                print(f"policy: stopped by stop head (p={self.stop_prob:.2f}, "
+                      f"sim={sim_now:.1f})", flush=True)
 
         v = w = 0.0
-        hard_stop = stale or self.reached or front < self.args.min_range
+        idle = self.text_idx is None
+        hard_stop = idle or stale or self.reached or front < self.args.min_range
         if not hard_stop:
             v, w = self._waypoint_cmd()
-            if dist is not None and dist < self.args.stop_dist:
+            if (self.use_goal and dist is not None
+                    and dist < self.args.stop_dist):
                 v = w = 0.0
                 self.reached = True
                 print(f"policy: reached goal (dist {dist:.2f}, "
                       f"stop_prob {self.stop_prob:.2f})", flush=True)
 
-        if self.reached or stale or front < self.args.min_range:
+        if idle or self.reached or stale or front < self.args.min_range:
             self.last_pub = (0.0, 0.0)
         else:
             a = self.args.smooth
@@ -279,7 +323,12 @@ def main():
     ap.add_argument("--max-w", type=float, default=0.8)
     ap.add_argument("--rate", type=float, default=10.0)
     ap.add_argument("--lookahead", type=float, default=0.7)
-    ap.add_argument("--stop-dist", type=float, default=0.5)
+    ap.add_argument("--stop-dist", type=float, default=0.5,
+                    help="oracle-goal checkpoint 的到点停车距离")
+    ap.add_argument("--stop-prob", type=float, default=0.5,
+                    help="goal-free 主方法：stop 头概率阈值")
+    ap.add_argument("--stop-hold", type=int, default=3,
+                    help="stop 头连续超过阈值的控制周期数")
     ap.add_argument("--min-range", type=float, default=0.35)
     ap.add_argument("--stale-s", type=float, default=1.0)
     ap.add_argument("--smooth", type=float, default=0.6)

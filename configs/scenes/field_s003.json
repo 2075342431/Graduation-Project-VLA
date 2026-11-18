@@ -1,0 +1,294 @@
+{
+  "layout_id": "field_s003",
+  "family": "field",
+  "seed": 3,
+  "split": "train",
+  "lighting_id": "noon",
+  "spawn": [
+    1.0,
+    3.1507,
+    0.0
+  ],
+  "spawn_z": 0.31,
+  "bounds": {
+    "xmin": -2.0,
+    "xmax": 19.3852,
+    "ymin": -1.4521,
+    "ymax": 19.2604
+  },
+  "params": {
+    "ridges": 7,
+    "ridge_width": 0.5512,
+    "furrow_width": 1.7502,
+    "row_spacing": 2.3014,
+    "ridge_length": 14.3852,
+    "ridge_x0": 2.0,
+    "ridge_x1": 16.3852,
+    "first_ridge_y": 2.0,
+    "stop_offset_x": 1.0
+  },
+  "ridges": [
+    {
+      "id": "ridge_0",
+      "index": 0,
+      "x0": 2.0,
+      "x1": 16.3852,
+      "y": 2.0,
+      "width": 0.5512,
+      "height": 0.6841
+    },
+    {
+      "id": "ridge_1",
+      "index": 1,
+      "x0": 2.0,
+      "x1": 16.3852,
+      "y": 4.3014,
+      "width": 0.5512,
+      "height": 0.6287
+    },
+    {
+      "id": "ridge_2",
+      "index": 2,
+      "x0": 2.0,
+      "x1": 16.3852,
+      "y": 6.6028,
+      "width": 0.5512,
+      "height": 0.5956
+    },
+    {
+      "id": "ridge_3",
+      "index": 3,
+      "x0": 2.0,
+      "x1": 16.3852,
+      "y": 8.9042,
+      "width": 0.5512,
+      "height": 0.726
+    },
+    {
+      "id": "ridge_4",
+      "index": 4,
+      "x0": 2.0,
+      "x1": 16.3852,
+      "y": 11.2056,
+      "width": 0.5512,
+      "height": 0.5523
+    },
+    {
+      "id": "ridge_5",
+      "index": 5,
+      "x0": 2.0,
+      "x1": 16.3852,
+      "y": 13.5069,
+      "width": 0.5512,
+      "height": 0.8324
+    },
+    {
+      "id": "ridge_6",
+      "index": 6,
+      "x0": 2.0,
+      "x1": 16.3852,
+      "y": 15.8083,
+      "width": 0.5512,
+      "height": 0.8404
+    }
+  ],
+  "furrows": [
+    {
+      "id": "furrow_0",
+      "index": 0,
+      "x0": 1.0,
+      "x1": 16.3852,
+      "y": 3.1507,
+      "width": 1.7502,
+      "ridge_left": 1,
+      "ridge_right": 0
+    },
+    {
+      "id": "furrow_1",
+      "index": 1,
+      "x0": 1.0,
+      "x1": 16.3852,
+      "y": 5.4521,
+      "width": 1.7502,
+      "ridge_left": 2,
+      "ridge_right": 1
+    },
+    {
+      "id": "furrow_2",
+      "index": 2,
+      "x0": 1.0,
+      "x1": 16.3852,
+      "y": 7.7535,
+      "width": 1.7502,
+      "ridge_left": 3,
+      "ridge_right": 2
+    },
+    {
+      "id": "furrow_3",
+      "index": 3,
+      "x0": 1.0,
+      "x1": 16.3852,
+      "y": 10.0549,
+      "width": 1.7502,
+      "ridge_left": 4,
+      "ridge_right": 3
+    },
+    {
+      "id": "furrow_4",
+      "index": 4,
+      "x0": 1.0,
+      "x1": 16.3852,
+      "y": 12.3563,
+      "width": 1.7502,
+      "ridge_left": 5,
+      "ridge_right": 4
+    },
+    {
+      "id": "furrow_5",
+      "index": 5,
+      "x0": 1.0,
+      "x1": 16.3852,
+      "y": 14.6576,
+      "width": 1.7502,
+      "ridge_left": 6,
+      "ridge_right": 5
+    }
+  ],
+  "stop_zones": [
+    {
+      "id": "zone_ridge_0_right",
+      "target": "ridge_0",
+      "side": "right",
+      "furrow": 0,
+      "center": [
+        3.0,
+        2.7507
+      ],
+      "radius": 0.7
+    },
+    {
+      "id": "zone_ridge_1_left",
+      "target": "ridge_1",
+      "side": "left",
+      "furrow": 0,
+      "center": [
+        3.0,
+        3.5507
+      ],
+      "radius": 0.7
+    },
+    {
+      "id": "zone_ridge_1_right",
+      "target": "ridge_1",
+      "side": "right",
+      "furrow": 1,
+      "center": [
+        3.0,
+        5.0521
+      ],
+      "radius": 0.7
+    },
+    {
+      "id": "zone_ridge_2_left",
+      "target": "ridge_2",
+      "side": "left",
+      "furrow": 1,
+      "center": [
+        3.0,
+        5.8521
+      ],
+      "radius": 0.7
+    },
+    {
+      "id": "zone_ridge_2_right",
+      "target": "ridge_2",
+      "side": "right",
+      "furrow": 2,
+      "center": [
+        3.0,
+        7.3535
+      ],
+      "radius": 0.7
+    },
+    {
+      "id": "zone_ridge_3_left",
+      "target": "ridge_3",
+      "side": "left",
+      "furrow": 2,
+      "center": [
+        3.0,
+        8.1535
+      ],
+      "radius": 0.7
+    },
+    {
+      "id": "zone_ridge_3_right",
+      "target": "ridge_3",
+      "side": "right",
+      "furrow": 3,
+      "center": [
+        3.0,
+        9.6549
+      ],
+      "radius": 0.7
+    },
+    {
+      "id": "zone_ridge_4_left",
+      "target": "ridge_4",
+      "side": "left",
+      "furrow": 3,
+      "center": [
+        3.0,
+        10.4549
+      ],
+      "radius": 0.7
+    },
+    {
+      "id": "zone_ridge_4_right",
+      "target": "ridge_4",
+      "side": "right",
+      "furrow": 4,
+      "center": [
+        3.0,
+        11.9563
+      ],
+      "radius": 0.7
+    },
+    {
+      "id": "zone_ridge_5_left",
+      "target": "ridge_5",
+      "side": "left",
+      "furrow": 4,
+      "center": [
+        3.0,
+        12.7563
+      ],
+      "radius": 0.7
+    },
+    {
+      "id": "zone_ridge_5_right",
+      "target": "ridge_5",
+      "side": "right",
+      "furrow": 5,
+      "center": [
+        3.0,
+        14.2576
+      ],
+      "radius": 0.7
+    },
+    {
+      "id": "zone_ridge_6_left",
+      "target": "ridge_6",
+      "side": "left",
+      "furrow": 5,
+      "center": [
+        3.0,
+        15.0576
+      ],
+      "radius": 0.7
+    }
+  ],
+  "usd": "assets/generated/field_s003.usda",
+  "map": "maps/generated/field_s003",
+  "layout_json": "configs/scenes/field_s003.json"
+}
