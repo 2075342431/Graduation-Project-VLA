@@ -37,6 +37,8 @@ def parse_args():
     ap.add_argument("--revision", default=None)
     ap.add_argument("--max-edge", type=int, default=448)
     ap.add_argument("--pooling", default="last_token")
+    ap.add_argument("--pool-grid", type=int, default=8,
+                    help="pooling=spatial 时图像 token 池化到 pool_grid^2 格")
     ap.add_argument("--device", default="cuda:0")
     ap.add_argument("--overwrite", action="store_true")
     ap.add_argument("--limit", type=int, default=0, help="只处理前 N 条 episode，便于冒烟")
@@ -81,9 +83,10 @@ def main():
           flush=True)
     backbone = Qwen3VLBackbone(
         model_path=args.model, max_edge=args.max_edge, pooling=args.pooling,
-        device=args.device, revision=args.revision,
+        pool_grid=args.pool_grid, device=args.device, revision=args.revision,
     )
-    print(f"feature_dim={backbone.feature_dim}", flush=True)
+    print(f"feature_dim={backbone.feature_dim} num_tokens={backbone.num_tokens}",
+          flush=True)
     transformers_version = importlib.metadata.version("transformers")
 
     done = skipped = frames_done = 0
@@ -110,7 +113,8 @@ def main():
                 "layout_id", "layout_json", "layout_seed", "split", "trajectory_id",
                 "lighting_id", "scene", "task_name", "task_type", "target",
             )}
-            feats = np.empty((total, backbone.feature_dim), dtype=np.float16)
+            feats = np.empty((total, backbone.num_tokens, backbone.feature_dim),
+                             dtype=np.float16)
 
             dst.parent.mkdir(parents=True, exist_ok=True)
             tmp = dst.with_suffix(".tmp")
@@ -138,6 +142,7 @@ def main():
             f.attrs["max_edge"] = int(args.max_edge)
             f.attrs["pooling"] = args.pooling
             f.attrs["feature_dim"] = int(backbone.feature_dim)
+            f.attrs["num_tokens"] = int(backbone.num_tokens)
             f.attrs["dtype"] = "float16"
             f.attrs["transformers"] = transformers_version
             f.attrs["num_frames"] = int(total)
@@ -156,6 +161,7 @@ def main():
             "max_edge": int(args.max_edge),
             "pooling": args.pooling,
             "feature_dim": int(backbone.feature_dim),
+            "num_tokens": int(backbone.num_tokens),
             "transformers": transformers_version,
         })
 

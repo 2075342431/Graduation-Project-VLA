@@ -1,0 +1,340 @@
+{
+  "layout_id": "field_s100",
+  "family": "field",
+  "seed": 100,
+  "split": "train",
+  "lighting_id": "overcast",
+  "spawn": [
+    1.0,
+    3.3938,
+    0.0
+  ],
+  "spawn_z": 0.31,
+  "bounds": {
+    "xmin": -2.0,
+    "xmax": 22.762,
+    "ymin": -2.1815,
+    "ymax": 25.6953
+  },
+  "params": {
+    "ridges": 8,
+    "ridge_width": 0.5877,
+    "furrow_width": 2.2,
+    "row_spacing": 2.7877,
+    "ridge_length": 17.762,
+    "ridge_x0": 2.0,
+    "ridge_x1": 19.762,
+    "first_ridge_y": 2.0,
+    "stop_offset_x": 1.0
+  },
+  "ridges": [
+    {
+      "id": "ridge_0",
+      "index": 0,
+      "x0": 2.0,
+      "x1": 19.762,
+      "y": 2.0,
+      "width": 0.5877,
+      "height": 0.6575
+    },
+    {
+      "id": "ridge_1",
+      "index": 1,
+      "x0": 2.0,
+      "x1": 19.762,
+      "y": 4.7877,
+      "width": 0.5877,
+      "height": 0.7178
+    },
+    {
+      "id": "ridge_2",
+      "index": 2,
+      "x0": 2.0,
+      "x1": 19.762,
+      "y": 7.5754,
+      "width": 0.5877,
+      "height": 0.7317
+    },
+    {
+      "id": "ridge_3",
+      "index": 3,
+      "x0": 2.0,
+      "x1": 19.762,
+      "y": 10.363,
+      "width": 0.5877,
+      "height": 0.8301
+    },
+    {
+      "id": "ridge_4",
+      "index": 4,
+      "x0": 2.0,
+      "x1": 19.762,
+      "y": 13.1507,
+      "width": 0.5877,
+      "height": 0.647
+    },
+    {
+      "id": "ridge_5",
+      "index": 5,
+      "x0": 2.0,
+      "x1": 19.762,
+      "y": 15.9384,
+      "width": 0.5877,
+      "height": 0.6776
+    },
+    {
+      "id": "ridge_6",
+      "index": 6,
+      "x0": 2.0,
+      "x1": 19.762,
+      "y": 18.7261,
+      "width": 0.5877,
+      "height": 0.6963
+    },
+    {
+      "id": "ridge_7",
+      "index": 7,
+      "x0": 2.0,
+      "x1": 19.762,
+      "y": 21.5137,
+      "width": 0.5877,
+      "height": 0.8388
+    }
+  ],
+  "furrows": [
+    {
+      "id": "furrow_0",
+      "index": 0,
+      "x0": 1.0,
+      "x1": 19.762,
+      "y": 3.3938,
+      "width": 2.2,
+      "ridge_left": 1,
+      "ridge_right": 0
+    },
+    {
+      "id": "furrow_1",
+      "index": 1,
+      "x0": 1.0,
+      "x1": 19.762,
+      "y": 6.1815,
+      "width": 2.2,
+      "ridge_left": 2,
+      "ridge_right": 1
+    },
+    {
+      "id": "furrow_2",
+      "index": 2,
+      "x0": 1.0,
+      "x1": 19.762,
+      "y": 8.9692,
+      "width": 2.2,
+      "ridge_left": 3,
+      "ridge_right": 2
+    },
+    {
+      "id": "furrow_3",
+      "index": 3,
+      "x0": 1.0,
+      "x1": 19.762,
+      "y": 11.7569,
+      "width": 2.2,
+      "ridge_left": 4,
+      "ridge_right": 3
+    },
+    {
+      "id": "furrow_4",
+      "index": 4,
+      "x0": 1.0,
+      "x1": 19.762,
+      "y": 14.5445,
+      "width": 2.2,
+      "ridge_left": 5,
+      "ridge_right": 4
+    },
+    {
+      "id": "furrow_5",
+      "index": 5,
+      "x0": 1.0,
+      "x1": 19.762,
+      "y": 17.3322,
+      "width": 2.2,
+      "ridge_left": 6,
+      "ridge_right": 5
+    },
+    {
+      "id": "furrow_6",
+      "index": 6,
+      "x0": 1.0,
+      "x1": 19.762,
+      "y": 20.1199,
+      "width": 2.2,
+      "ridge_left": 7,
+      "ridge_right": 6
+    }
+  ],
+  "stop_zones": [
+    {
+      "id": "zone_ridge_0_right",
+      "target": "ridge_0",
+      "side": "right",
+      "furrow": 0,
+      "center": [
+        3.0,
+        2.9938
+      ],
+      "radius": 0.35
+    },
+    {
+      "id": "zone_ridge_1_left",
+      "target": "ridge_1",
+      "side": "left",
+      "furrow": 0,
+      "center": [
+        3.0,
+        3.7938
+      ],
+      "radius": 0.35
+    },
+    {
+      "id": "zone_ridge_1_right",
+      "target": "ridge_1",
+      "side": "right",
+      "furrow": 1,
+      "center": [
+        3.0,
+        5.7815
+      ],
+      "radius": 0.35
+    },
+    {
+      "id": "zone_ridge_2_left",
+      "target": "ridge_2",
+      "side": "left",
+      "furrow": 1,
+      "center": [
+        3.0,
+        6.5815
+      ],
+      "radius": 0.35
+    },
+    {
+      "id": "zone_ridge_2_right",
+      "target": "ridge_2",
+      "side": "right",
+      "furrow": 2,
+      "center": [
+        3.0,
+        8.5692
+      ],
+      "radius": 0.35
+    },
+    {
+      "id": "zone_ridge_3_left",
+      "target": "ridge_3",
+      "side": "left",
+      "furrow": 2,
+      "center": [
+        3.0,
+        9.3692
+      ],
+      "radius": 0.35
+    },
+    {
+      "id": "zone_ridge_3_right",
+      "target": "ridge_3",
+      "side": "right",
+      "furrow": 3,
+      "center": [
+        3.0,
+        11.3569
+      ],
+      "radius": 0.35
+    },
+    {
+      "id": "zone_ridge_4_left",
+      "target": "ridge_4",
+      "side": "left",
+      "furrow": 3,
+      "center": [
+        3.0,
+        12.1569
+      ],
+      "radius": 0.35
+    },
+    {
+      "id": "zone_ridge_4_right",
+      "target": "ridge_4",
+      "side": "right",
+      "furrow": 4,
+      "center": [
+        3.0,
+        14.1445
+      ],
+      "radius": 0.35
+    },
+    {
+      "id": "zone_ridge_5_left",
+      "target": "ridge_5",
+      "side": "left",
+      "furrow": 4,
+      "center": [
+        3.0,
+        14.9445
+      ],
+      "radius": 0.35
+    },
+    {
+      "id": "zone_ridge_5_right",
+      "target": "ridge_5",
+      "side": "right",
+      "furrow": 5,
+      "center": [
+        3.0,
+        16.9322
+      ],
+      "radius": 0.35
+    },
+    {
+      "id": "zone_ridge_6_left",
+      "target": "ridge_6",
+      "side": "left",
+      "furrow": 5,
+      "center": [
+        3.0,
+        17.7322
+      ],
+      "radius": 0.35
+    },
+    {
+      "id": "zone_ridge_6_right",
+      "target": "ridge_6",
+      "side": "right",
+      "furrow": 6,
+      "center": [
+        3.0,
+        19.7199
+      ],
+      "radius": 0.35
+    },
+    {
+      "id": "zone_ridge_7_left",
+      "target": "ridge_7",
+      "side": "left",
+      "furrow": 6,
+      "center": [
+        3.0,
+        20.5199
+      ],
+      "radius": 0.35
+    }
+  ],
+  "usd": "assets/generated/field_s100.usda",
+  "map": "maps/generated/field_s100",
+  "layout_json": "configs/scenes/field_s100.json",
+  "visual": {
+    "version": "nvidia-vegetation-v2",
+    "ground": "soil",
+    "sky": "assets/textures/sky_latlong.png"
+  }
+}

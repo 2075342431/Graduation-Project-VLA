@@ -70,6 +70,8 @@ import isaaclab.sim as sim_utils
 import omni.physx
 from isaaclab.scene import InteractiveScene
 from isaaclab.sim import SimulationContext
+from isaaclab.utils import math as lab_math
+from isaaclab.utils.math import convert_camera_frame_orientation_convention
 
 from configs.scene import NovaWarehouseSceneCfg
 
@@ -195,8 +197,10 @@ def main():
             f"split={layout.get('split', '')} seed={layout.get('seed', '')}")
 
     log("creating SimulationContext")
+    # 官方植被 USD 内含 PointInstancer；开启 Fabric 时 PhysX warmup 会报 "Used null prim"。
     sim = SimulationContext(
-        sim_utils.SimulationCfg(dt=C.PHYSICS_DT, device="cuda:0", enable_scene_query_support=True)
+        sim_utils.SimulationCfg(dt=C.PHYSICS_DT, device="cuda:0",
+                                enable_scene_query_support=True, use_fabric=False)
     )
     log(f"creating scene robot={args_cli.robot}")
     if ranger:
@@ -239,10 +243,45 @@ def main():
     robot = scene["robot"]
     camera = scene["camera"]
 
+    # TiledCamera 的世界位姿从 USD prim 读取，但 Ranger 的 articulation 变换只写
+    # PhysX/fabric，USD 里的 base_link 停在出生点，导致相机画面不跟车。这里不再
+    # 依赖父 prim，而是每帧按机器人位姿直接写渲染位姿。
+    cam_off_pos = torch.tensor(cam_pos, device=sim.device, dtype=torch.float32)
+    cam_off_quat = convert_camera_frame_orientation_convention(
+        torch.tensor([cam_rot], device=sim.device, dtype=torch.float32),
+        origin="ros", target="world")[0]
+
+    # 相机姿态低通：车体在 0.4 m/s 下俯仰/横滚抖动会直接进画面。只对朝向做 EMA
+    # （位置保持精确，避免采集图像相对里程计产生平移滞后）；/reset 大跳变时吸附。
+    # 采集相机时间常数取小（0.08 s，满舵时航向滞后 <2°），串流跟车相机可以更懒。
+    CAM_TAU = 0.08
+    STREAM_TAU = 0.15
+    cam_alpha = 1.0 - math.exp(-float(C.PHYSICS_DT) / CAM_TAU)
+    stream_alpha = 1.0 - math.exp(-float(C.PHYSICS_DT) / STREAM_TAU)
+    cam_filt = {"p": None, "q": None}
+
+    def follow_camera():
+        rp = robot.data.root_pose_w.torch[0]
+        cam_p = rp[:3] + lab_math.quat_apply(rp[3:7], cam_off_pos)
+        cam_q = lab_math.quat_mul(rp[3:7], cam_off_quat)
+        p0, q0 = cam_filt["p"], cam_filt["q"]
+        if p0 is None or (cam_p - p0).norm() > 0.5:
+            cam_filt["q"] = cam_q
+        else:
+            qa, qb = q0, cam_q
+            if torch.dot(qa, qb) < 0.0:
+                qb = -qb
+            q = qa + cam_alpha * (qb - qa)
+            cam_filt["q"] = q / q.norm()
+        cam_filt["p"] = cam_p
+        camera.set_world_poses(cam_p.unsqueeze(0),
+                               cam_filt["q"].unsqueeze(0), convention="world")
+
     # ---- 实时流的跟车相机 ----
     # 流编码的是应用窗口视口，默认相机不对着车；启用 livestream 时把视口切到 /World/StreamCam，
     # 主循环里每帧把它放在车后上方看向车。
     stream_cam = None
+    stream_filt = {"x": None, "y": 0.0, "z": 0.0, "yaw": 0.0}
     try:
         import omni.kit.viewport.utility as vp_util
         import omni.usd
@@ -266,6 +305,78 @@ def main():
                 log("livestream 已启用但找不到活动视口，流里可能仍是默认相机")
     except Exception as exc:
         log(f"stream follow camera 不可用: {exc}")
+
+    # ---- 渲染同步 ----
+    # PhysX 只把 articulation 位姿写进 fabric/物理视图，USD 里的 base_link 停在
+    # 出生点；视口渲染和串流都按 USD 走，于是车开走后画面里看不到车。每帧把物理
+    # 位姿写回 base_link 的 xform，渲染端就能跟上车（雷达/相机不受影响）。
+    usd_state = {"on": False}
+    try:
+        import omni.usd
+        from pxr import Gf as _Gf
+        from pxr import UsdGeom as _UsdGeom
+
+        stage_sync = omni.usd.get_context().get_stage()
+        base_prim = None
+        for cand in ("/World/envs/env_0/RangerMini/Geometry/base_link",
+                     "/World/envs/env_0/NovaCarter/chassis_link"):
+            prim = stage_sync.GetPrimAtPath(cand)
+            if prim.IsValid():
+                base_prim = prim
+                break
+        if base_prim is None:
+            for prim in stage_sync.Traverse():
+                if prim.GetName() in ("base_link", "chassis_link"):
+                    base_prim = prim
+                    break
+        if base_prim is not None:
+            xf = _UsdGeom.Xformable(base_prim)
+            ops = xf.GetOrderedXformOps()
+            mtx_op = next((o for o in ops
+                           if o.GetOpType() == _UsdGeom.XformOp.TypeTransform), None)
+            tr_op = next((o for o in ops
+                          if o.GetOpType() == _UsdGeom.XformOp.TypeTranslate), None)
+            or_op = next((o for o in ops
+                          if o.GetOpType() == _UsdGeom.XformOp.TypeOrient), None)
+            if mtx_op is None:
+                if tr_op is None or or_op is None:
+                    xf.ClearXformOpOrder()
+                    tr_op = xf.AddTranslateOp(_UsdGeom.XformOp.PrecisionDouble)
+                    or_op = xf.AddOrientOp(_UsdGeom.XformOp.PrecisionDouble)
+            cache0 = _UsdGeom.XformCache()
+            parent_inv = cache0.GetLocalToWorldTransform(base_prim.GetParent()).GetInverse()
+            usd_state.update(on=True, prim=base_prim, tr=tr_op, orop=or_op,
+                             mtx=mtx_op, parent_inv=parent_inv)
+            log(f"usd render sync -> {base_prim.GetPath()} "
+                f"({'matrix' if mtx_op is not None else 'tr+orient'})")
+    except Exception as exc:
+        log(f"usd render sync 不可用: {exc}")
+
+    def sync_robot_usd(pos, quat_xyzw):
+        if not usd_state["on"]:
+            return
+        try:
+            x, y, z = (float(v) for v in pos[:3])
+            qx, qy, qz, qw = (float(v) for v in quat_xyzw)
+            world = _Gf.Matrix4d().SetTransform(
+                _Gf.Rotation(_Gf.Quatd(qw, qx, qy, qz)), _Gf.Vec3d(x, y, z))
+            local = world * usd_state["parent_inv"]
+            if usd_state["mtx"] is not None:
+                op = usd_state["mtx"]
+                val = (local if op.GetPrecision() == _UsdGeom.XformOp.PrecisionDouble
+                       else _Gf.Matrix4f(local))
+                op.Set(val)
+                return
+            t_op, r_op = usd_state["tr"], usd_state["orop"]
+            t = local.ExtractTranslation()
+            t_op.Set(t if t_op.GetPrecision() == _UsdGeom.XformOp.PrecisionDouble
+                     else _Gf.Vec3f(t))
+            r = local.ExtractRotationQuat()
+            r_op.Set(r if r_op.GetPrecision() == _UsdGeom.XformOp.PrecisionDouble
+                     else _Gf.Quatf(r))
+        except Exception as exc:
+            usd_state["on"] = False
+            log(f"usd render sync 关闭: {exc}")
 
     joint_names = list(robot.joint_names)
     lower = [n.lower() for n in joint_names]
@@ -519,6 +630,7 @@ def main():
         scene.write_data_to_sim()
         sim.step(render=True)
         scene.update(sim_dt)
+        follow_camera()
         sim_step += 1
         t_sim = sim_step * sim_dt
 
@@ -530,10 +642,26 @@ def main():
         lv = robot.data.root_lin_vel_w.torch[0].cpu().numpy()
         av = robot.data.root_ang_vel_w.torch[0].cpu().numpy()
         rot = quat_to_mat(quat)
+        sync_robot_usd(pos, quat)
+        if usd_state["on"] and sim_step % 500 == 0:
+            wp = _UsdGeom.XformCache().GetLocalToWorldTransform(
+                usd_state["prim"]).ExtractTranslation()
+            print(f"[bridge] usd base_link=({wp[0]:.2f},{wp[1]:.2f}) "
+                  f"phys=({pos[0]:.2f},{pos[1]:.2f})", flush=True)
 
         if stream_cam is not None:
-            x, y, z = float(pos[0]), float(pos[1]), float(pos[2])
-            yaw = math.atan2(float(rot[1, 0]), float(rot[0, 0]))
+            xs, ys, zs = float(pos[0]), float(pos[1]), float(pos[2])
+            yaws = math.atan2(float(rot[1, 0]), float(rot[0, 0]))
+            sf = stream_filt
+            if sf["x"] is None or math.hypot(xs - sf["x"], ys - sf["y"]) > 0.5:
+                sf.update(x=xs, y=ys, z=zs, yaw=yaws)
+            else:
+                sf["x"] += stream_alpha * (xs - sf["x"])
+                sf["y"] += stream_alpha * (ys - sf["y"])
+                sf["z"] += stream_alpha * (zs - sf["z"])
+                d_yaw = (yaws - sf["yaw"] + math.pi) % (2.0 * math.pi) - math.pi
+                sf["yaw"] += stream_alpha * d_yaw
+            x, y, z, yaw = sf["x"], sf["y"], sf["z"], sf["yaw"]
             eye = (x - 3.0 * math.cos(yaw), y - 3.0 * math.sin(yaw), z + 1.4)
             aim = (x + 2.0 * math.cos(yaw), y + 2.0 * math.sin(yaw), z + 0.3)
             fwd = Gf.Vec3d(aim[0] - eye[0], aim[1] - eye[1], aim[2] - eye[2]).GetNormalized()

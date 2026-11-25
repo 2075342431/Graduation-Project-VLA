@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import json
 import math
 from pathlib import Path
 
@@ -51,17 +52,110 @@ def _to_ego(x, y, yaw, xg, yg):
     return c * dx + s * dy, -s * dx + c * dy
 
 
+def _path_errors(centerline, x, y, yaw):
+    """最近路径段的有符号横向误差（左正）与航向误差，与 eval 同定义。"""
+    pts = [(float(px), float(py)) for px, py in centerline]
+    best = (float("inf"), 0.0, 0.0)
+    for (x0, y0), (x1, y1) in zip(pts[:-1], pts[1:]):
+        dx, dy = x1 - x0, y1 - y0
+        d2 = dx * dx + dy * dy
+        if d2 < 1e-9:
+            continue
+        a = max(0.0, min(1.0, ((x - x0) * dx + (y - y0) * dy) / d2))
+        px, py = x0 + a * dx, y0 + a * dy
+        dist = math.hypot(x - px, y - py)
+        if dist < best[0]:
+            seg_yaw = math.atan2(dy, dx)
+            cte = -(x - px) * math.sin(seg_yaw) + (y - py) * math.cos(seg_yaw)
+            heading = (yaw - seg_yaw + math.pi) % (2.0 * math.pi) - math.pi
+            best = (dist, cte, heading)
+    return best
+
+
+def _sample_centerline(centerline, s_query):
+    """Points on the polyline at the given arc lengths (clamped at the ends)."""
+    pts = np.asarray(centerline, dtype=np.float64)
+    seg = np.linalg.norm(np.diff(pts, axis=0), axis=1)
+    s = np.concatenate([[0.0], np.cumsum(seg)])
+    out = np.empty((len(s_query), 2), dtype=np.float64)
+    for k, q in enumerate(s_query):
+        if q <= 0.0:
+            out[k] = pts[0]
+        elif q >= s[-1]:
+            out[k] = pts[-1]
+        else:
+            j = int(np.searchsorted(s, q)) - 1
+            a = (q - s[j]) / max(s[j + 1] - s[j], 1e-9)
+            out[k] = pts[j] + a * (pts[j + 1] - pts[j])
+    return out
+
+
+def _project_arclength(centerline, x, y):
+    pts = np.asarray(centerline, dtype=np.float64)
+    seg = np.linalg.norm(np.diff(pts, axis=0), axis=1)
+    s = np.concatenate([[0.0], np.cumsum(seg)])
+    best = (float("inf"), 0.0)
+    for j in range(len(seg)):
+        x0, y0 = pts[j]
+        dx, dy = pts[j + 1] - pts[j]
+        d2 = dx * dx + dy * dy
+        if d2 < 1e-9:
+            continue
+        a = max(0.0, min(1.0, ((x - x0) * dx + (y - y0) * dy) / d2))
+        px, py = x0 + a * dx, y0 + a * dy
+        dist = math.hypot(x - px, y - py)
+        if dist < best[0]:
+            best = (dist, s[j] + a * seg[j])
+    return best
+
+
+def _centerline_waypoints(centerline, x, y, yaw, horizon, dt, speed,
+                          min_speed=0.2):
+    """Ideal look-ahead path along the centerline from the current pose.
+
+    The recorded expert corrects slowly, so its future odom gives tiny lateral
+    targets; path-referenced waypoints give the recovery the controller needs.
+    """
+    _, s0 = _project_arclength(centerline, x, y)
+    step = max(float(speed), min_speed) * dt
+    pts = _sample_centerline(centerline, s0 + step * np.arange(1, horizon + 1))
+    out = np.empty((horizon, 2), dtype=np.float32)
+    for k, (px, py) in enumerate(pts):
+        out[k] = _to_ego(x, y, yaw, px, py)
+    return out
+
+
+def _labels_from_centerline(f, n, cte_all, heading_all):
+    """旧 episode 没有 cte/heading_err：用中心线 + 仿真位姿补出来。"""
+    raw = f.attrs.get("centerline", "")
+    if (cte_all is not None and heading_all is not None) or not raw:
+        return cte_all, heading_all
+    if "odom_at_img" not in f:
+        return cte_all, heading_all
+    cl = json.loads(raw)
+    if len(cl) < 2:
+        return cte_all, heading_all
+    odo = np.asarray(f["odom_at_img"], dtype=np.float64)
+    cte = np.full(n, np.nan, dtype=np.float32)
+    head = np.full(n, np.nan, dtype=np.float32)
+    for k in range(min(n, len(odo))):
+        if abs(odo[k, 0]) > 1e-9 or abs(odo[k, 1]) > 1e-9:
+            _, cte[k], head[k] = _path_errors(cl, odo[k, 0], odo[k, 1], odo[k, 2])
+    return cte, head
+
+
 class EpisodeDataset(Dataset):
     """Loads all episodes into a light frame index; JPEGs are decoded on demand."""
 
     def __init__(self, paths, instruction_to_idx, train=True, horizon=HORIZON, dt=DT,
-                 max_frames=0, augment=True):
+                 max_frames=0, augment=True, ideal_waypoints=False):
         self.paths = [str(p) for p in paths]
         self.instruction_to_idx = instruction_to_idx
         self.train = train
         self.horizon = horizon
         self.dt = dt
         self.augment = bool(train and augment)
+        self.ideal_waypoints = bool(ideal_waypoints)
         self.episodes = []
         self.samples = []
         self._files = {}
@@ -72,10 +166,23 @@ class EpisodeDataset(Dataset):
                 odom = np.asarray(f["odom"], dtype=np.float64)
                 cmd = np.asarray(f["cmd_at_img"], dtype=np.float32)
                 goal_ego = np.asarray(f["goal_ego"], dtype=np.float32)
+                cte_all = (np.asarray(f["cte"], dtype=np.float32)
+                           if "cte" in f else None)
+                heading_all = (np.asarray(f["heading_err"], dtype=np.float32)
+                               if "heading_err" in f else None)
                 instruction = str(f.attrs.get("instruction", ""))
                 goal_global = np.asarray(f.attrs.get("goal_global", [np.nan, np.nan]),
                                          dtype=np.float64)
                 success = int(f.attrs.get("success", 0))
+                centerline = None
+                raw_cl = f.attrs.get("centerline", "")
+                if self.ideal_waypoints and raw_cl:
+                    cl = json.loads(raw_cl)
+                    if len(cl) >= 2:
+                        centerline = [[float(px), float(py)] for px, py in cl]
+                if cte_all is None or heading_all is None:
+                    cte_all, heading_all = _labels_from_centerline(
+                        f, len(t), cte_all, heading_all)
 
             if len(odom) < 2 or len(t) < 2:
                 continue
@@ -101,9 +208,13 @@ class EpisodeDataset(Dataset):
                 dist_goal = math.hypot(g_dx, g_dy)
 
                 wps = np.zeros((self.horizon, 2), dtype=np.float32)
-                for k in range(1, self.horizon + 1):
-                    xk, yk, _, _ = _interp_pose(odom, yaw_unwrapped, t[i] + self.dt * k)
-                    wps[k - 1] = _to_ego(x, y, yaw, xk, yk)
+                if centerline is not None:
+                    wps = _centerline_waypoints(centerline, x, y, yaw, self.horizon,
+                                                self.dt, float(v))
+                else:
+                    for k in range(1, self.horizon + 1):
+                        xk, yk, _, _ = _interp_pose(odom, yaw_unwrapped, t[i] + self.dt * k)
+                        wps[k - 1] = _to_ego(x, y, yaw, xk, yk)
 
                 stop = 1.0 if dist_goal < 0.35 else 0.0
                 if t[i] + 2.0 > sim_end and dist_goal < 0.5:
@@ -115,6 +226,11 @@ class EpisodeDataset(Dataset):
                         and dist_goal > 1.0 and abs(float(v)) < 0.05):
                     continue
 
+                cte = (np.float32(cte_all[i]) if cte_all is not None and i < len(cte_all)
+                       else np.float32("nan"))
+                heading = (np.float32(heading_all[i])
+                           if heading_all is not None and i < len(heading_all)
+                           else np.float32("nan"))
                 self.samples.append((
                     ep_idx, i,
                     np.array([g_dx / GOAL_SCALE, g_dy / GOAL_SCALE, dist_goal / GOAL_SCALE],
@@ -123,6 +239,8 @@ class EpisodeDataset(Dataset):
                     np.asarray(cmd[i], dtype=np.float32),
                     wps,
                     np.float32(stop),
+                    cte,
+                    heading,
                 ))
                 if max_frames and len(self.samples) >= max_frames:
                     break
@@ -147,7 +265,7 @@ class EpisodeDataset(Dataset):
         return len(self.samples)
 
     def __getitem__(self, idx):
-        ep_idx, i, goal, speed, cmd, wps, stop = self.samples[idx]
+        ep_idx, i, goal, speed, cmd, wps, stop, cte, heading = self.samples[idx]
         ep = self.episodes[ep_idx]
         rgb = _decode_jpeg(self._read_jpeg(ep["path"], i))
         rgb = cv2.resize(rgb, (IMG_W, IMG_H), interpolation=cv2.INTER_AREA)
@@ -169,6 +287,8 @@ class EpisodeDataset(Dataset):
             "cmd": torch.from_numpy(cmd),
             "waypoints": torch.from_numpy(wps),
             "stop": torch.tensor(stop, dtype=torch.float32),
+            "cte": torch.tensor(cte, dtype=torch.float32),
+            "heading": torch.tensor(heading, dtype=torch.float32),
         }
 
 

@@ -32,7 +32,9 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 
 from vla.backbones.qwen3vl import Qwen3VLBackbone  # noqa: E402
-from vla.model_qwen import QwenVLAHead  # noqa: E402
+from vla.data.lidar_features import LIDAR_DIM, scan_geometry  # noqa: E402
+from vla.model_qwen import (  # noqa: E402
+    QwenFusionHead, QwenGeomFusionHead, QwenSpatialHead, QwenVLAHead)
 
 GOAL_SCALE = 5.0
 
@@ -56,24 +58,58 @@ class QwenPolicy(Node):
         self.args = args
         self.device = torch.device(args.device if torch.cuda.is_available() else "cpu")
 
-        ckpt = torch.load(args.ckpt, map_location="cpu", weights_only=True)
-        self.config = ckpt["config"]
-        bb = self.config["backbone"]
-        self.use_goal = bool(self.config.get("use_goal", False))
-        self.backbone = Qwen3VLBackbone(
-            model_path=bb["model"], max_edge=bb.get("max_edge", 448),
-            pooling=bb.get("pooling", "last_token"), device=self.device,
-            revision=bb.get("revision"), attn=bb.get("attn", "sdpa"),
-        )
-        self.model = QwenVLAHead(
-            feature_dim=int(bb["feature_dim"]),
-            num_waypoints=int(self.config["num_waypoints"]),
-            use_goal=self.use_goal,
-        )
-        self.model.load_state_dict(ckpt["state_dict"])
-        self.model.to(self.device).eval()
-        print(f"policy: loaded {args.ckpt} (VLM max_edge={bb.get('max_edge')}, "
-              f"feature_dim={bb['feature_dim']}, use_goal={self.use_goal})", flush=True)
+        self.use_goal = False
+        self.backbone = None
+        self.model = None
+        if args.no_vla:
+            # 纯规则消融：不加载 VLM，避免任何隐式贡献；固定前进 + 雷达纠偏。
+            print(f"policy: rule-only (v={args.rule_v:.2f}, row_follow={args.row_follow}, "
+                  f"stop_travel={args.stop_travel:.1f})", flush=True)
+        else:
+            ckpt = torch.load(args.ckpt, map_location="cpu", weights_only=True)
+            self.config = ckpt["config"]
+            bb = self.config["backbone"]
+            self.use_goal = bool(self.config.get("use_goal", False))
+            self.backbone = Qwen3VLBackbone(
+                model_path=bb["model"], max_edge=bb.get("max_edge", 448),
+                pooling=bb.get("pooling", "last_token"),
+                pool_grid=int(bb.get("pool_grid", 8)), device=self.device,
+                revision=bb.get("revision"), attn=bb.get("attn", "sdpa"),
+            )
+            arch = self.config.get("arch", "mlp")
+            if arch in ("fusion", "geomfusion"):
+                head_cls = (QwenGeomFusionHead if arch == "geomfusion"
+                            else QwenFusionHead)
+                self.model = head_cls(
+                    feature_dim=int(bb["feature_dim"]),
+                    num_waypoints=int(self.config["num_waypoints"]),
+                    num_tokens=int(self.config.get("num_tokens",
+                                                   self.backbone.num_tokens)),
+                    pool_grid=int(bb.get("pool_grid", 8)),
+                    use_goal=self.use_goal,
+                    lidar_dim=int(self.config.get("lidar_dim", LIDAR_DIM)),
+                )
+            elif arch == "spatial":
+                self.model = QwenSpatialHead(
+                    feature_dim=int(bb["feature_dim"]),
+                    num_waypoints=int(self.config["num_waypoints"]),
+                    num_tokens=int(self.config.get("num_tokens",
+                                                   self.backbone.num_tokens)),
+                    pool_grid=int(bb.get("pool_grid", 8)),
+                    use_goal=self.use_goal,
+                )
+            else:
+                self.model = QwenVLAHead(
+                    feature_dim=int(bb["feature_dim"]),
+                    num_waypoints=int(self.config["num_waypoints"]),
+                    use_goal=self.use_goal,
+                )
+            # 旧 checkpoint 没有 cte_aux 头；推理不依赖它，允许缺省。
+            self.model.load_state_dict(ckpt["state_dict"], strict=False)
+            self.model.to(self.device).eval()
+            print(f"policy: loaded {args.ckpt} (VLM max_edge={bb.get('max_edge')}, "
+                  f"feature_dim={bb['feature_dim']}, arch={self.config.get('arch', 'mlp')}, "
+                  f"tokens={self.backbone.num_tokens}, use_goal={self.use_goal})", flush=True)
 
         self.instruction = None
         self.latest_odom = None
@@ -86,6 +122,8 @@ class QwenPolicy(Node):
         self.prev_odom = None
         self.wps = None
         self.stop_prob = 0.0
+        self.cte_pred = 0.0
+        self.head_pred = 0.0
         self.last_infer_wall = 0.0
         self.reached = False
         self.stop_ticks = 0
@@ -93,6 +131,9 @@ class QwenPolicy(Node):
         self.last_pub = (0.0, 0.0)
         self.infer_ms = []
         self.tick_count = 0
+        self.start_xy = None
+        self.travel = 0.0
+        self._last_stop_why = None
 
         self.create_subscription(RosImage, "/camera/color/image_raw",
                                  self.on_image, qos_profile_sensor_data)
@@ -126,6 +167,9 @@ class QwenPolicy(Node):
         self.last_pub = (0.0, 0.0)
         self.last_image_stamp = None
         self.instruction_sim = None if self.latest_odom is None else self.latest_odom[0]
+        self.start_xy = (None if self.latest_odom is None
+                         else (self.latest_odom[1], self.latest_odom[2]))
+        self.travel = 0.0
         print(f"policy: instruction -> {text!r}" if text else "policy: idle", flush=True)
 
     def on_instruction(self, msg):
@@ -148,11 +192,19 @@ class QwenPolicy(Node):
             dt = cur[0] - self.prev_odom[0]
             jump = math.hypot(cur[1] - self.prev_odom[1], cur[2] - self.prev_odom[2])
             if dt < -1e-3 or jump > 1.5:
+                if self.args.verbose:
+                    print(f"policy: odom jump reset dt={dt:.3f} jump={jump:.2f}",
+                          flush=True)
                 self.reached = False
                 self.stop_ticks = 0
                 self.last_pub = (0.0, 0.0)
                 self.wps = None
                 self.last_image_stamp = None
+                self.start_xy = (cur[1], cur[2])
+                self.travel = 0.0
+        if self.start_xy is not None:
+            self.travel = math.hypot(cur[1] - self.start_xy[0],
+                                     cur[2] - self.start_xy[1])
         self.prev_odom = cur
         self.latest_odom = cur
 
@@ -173,7 +225,16 @@ class QwenPolicy(Node):
                              (-s * dx + c * dy) / GOAL_SCALE,
                              math.hypot(dx, dy) / GOAL_SCALE], dtype=torch.float32)
 
+    def _lidar_tensor(self):
+        if self.latest_scan is None:
+            return torch.zeros(LIDAR_DIM, dtype=torch.float32)
+        s = self.latest_scan
+        feat = scan_geometry(s.ranges, s.angle_min, s.angle_increment)
+        return torch.from_numpy(feat)
+
     def _infer(self):
+        if self.args.no_vla:
+            return False
         if self.latest_image is None or self.instruction is None or self.latest_odom is None:
             return False
         stamp = self.latest_image_stamp
@@ -184,11 +245,19 @@ class QwenPolicy(Node):
         feature = self.backbone.encode(image_to_pil(self.latest_image), self.instruction)
         goal = self._goal_tensor(x, y, yaw)
         with torch.inference_mode():
-            wp, stop_logit, _ = self.model(
+            kw = {}
+            if self.config.get("arch", "mlp") in ("fusion", "geomfusion"):
+                kw["lidar"] = self._lidar_tensor()[None].to(self.device)
+            aux = self.model(
                 feature[None].to(self.device), goal[None].to(self.device),
-                torch.tensor([[v]], dtype=torch.float32, device=self.device))
+                torch.tensor([[v]], dtype=torch.float32, device=self.device),
+                return_aux=self.args.vision_cte, **kw)
+        wp, stop_logit = aux[0], aux[1]
         self.wps = wp[0].float().cpu().numpy()
         self.stop_prob = float(torch.sigmoid(stop_logit[0]).item())
+        if self.args.vision_cte and len(aux) > 4:
+            self.cte_pred = float(aux[3][0])
+            self.head_pred = float(aux[4][0])
         self.last_infer_wall = time.time()
         self.last_image_stamp = stamp
         self.infer_ms.append(1000.0 * (time.time() - t0))
@@ -222,6 +291,40 @@ class QwenPolicy(Node):
         vals = np.asarray([s.ranges[i] for i in idx], dtype=np.float32)
         vals = vals[np.isfinite(vals) & (vals > 0)]
         return float(vals.min()) if vals.size else float("inf")
+
+    def _row_error(self):
+        """拟合近侧垄背内沿，返回 (横向误差 m, 航向误差 rad)，无效时 None。"""
+        if self.latest_scan is None:
+            return None
+        s = self.latest_scan
+        r = np.asarray(s.ranges, dtype=np.float32)
+        if r.size < 30:
+            return None
+        ang = s.angle_min + np.arange(r.size) * s.angle_increment
+        m = np.isfinite(r) & (r > 0.15) & (r < 10.0)
+        x = r[m] * np.cos(ang[m])
+        y = r[m] * np.sin(ang[m])
+        # 近侧垄背在右前方（机器人坐标系 y<0），只看 8 m 内避免远处作物干扰
+        k = (y < -0.5) & (y > -3.0) & (x > -2.0) & (x < 8.0)
+        if int(k.sum()) < 15:
+            return None
+        X, Y = x[k], y[k]
+        a, b = np.polyfit(X, Y, 1)
+        for _ in range(2):
+            res = np.abs(Y - (a * X + b))
+            keep = res < max(0.08, 3.0 * float(np.median(res)))
+            if int(keep.sum()) < 12:
+                return None
+            a, b = np.polyfit(X[keep], Y[keep], 1)
+        res = np.abs(Y[keep] - (a * X[keep] + b))
+        if float(np.median(res)) > 0.15:
+            return None
+        dist = abs(float(b) / math.hypot(1.0, a))
+        e_y = dist - self.args.row_gap
+        e_th = -math.atan(a)
+        if abs(e_y) > 1.0 or abs(e_th) > 0.6:
+            return None
+        return e_y, e_th
 
     def _waypoint_cmd(self):
         if self.wps is None or len(self.wps) == 0:
@@ -283,16 +386,46 @@ class QwenPolicy(Node):
             self._infer()
         stale = self.last_infer_wall > 0 and now - self.last_infer_wall > self.args.stale_s
         hard_stop = idle or stale or self.reached or front < self.args.min_range
+        if self.args.verbose:
+            why = "+".join(n for n, c in (("idle", idle), ("stale", stale),
+                                          ("reached", self.reached),
+                                          ("front", front < self.args.min_range)) if c)
+            if why != self._last_stop_why:
+                print(f"policy: hard_stop -> {why or 'none'}", flush=True)
+                self._last_stop_why = why
         v = w = 0.0
         if not hard_stop:
-            v, w = self._waypoint_cmd()
+            if self.args.no_vla:
+                v, w = min(self.args.rule_v, self.args.max_v), 0.0
+            else:
+                v, w = self._waypoint_cmd()
+                if (self.args.cruise_v > 0 and self.stop_prob < self.args.stop_prob):
+                    v = max(v, min(self.args.cruise_v, self.args.max_v))
+            if self.args.vision_cte:
+                w_corr = -(self.args.row_gain_y * self.cte_pred
+                           + self.args.row_gain_heading * self.head_pred)
+                w = max(-self.args.max_w, min(self.args.max_w, w + w_corr))
+            if self.args.row_follow:
+                err = self._row_error()
+                if err is not None:
+                    e_y, e_th = err
+                    w_corr = -(self.args.row_gain_y * e_y
+                               + self.args.row_gain_heading * e_th)
+                    w = max(-self.args.max_w, min(self.args.max_w, w + w_corr))
             dist = self._goal_dist()
             if (self.use_goal and dist is not None
                     and dist < self.args.stop_dist):
                 v = w = 0.0
                 self.reached = True
                 print(f"policy: reached goal (dist {dist:.2f})", flush=True)
+            if (self.args.stop_travel > 0
+                    and self.travel >= self.args.stop_travel):
+                v = w = 0.0
+                self.reached = True
+                print(f"policy: stopped by travel geofence "
+                      f"({self.travel:.2f} m)", flush=True)
 
+        v_raw = v
         if idle or self.reached or stale or front < self.args.min_range:
             self.last_pub = (0.0, 0.0)
         else:
@@ -309,11 +442,13 @@ class QwenPolicy(Node):
         self.cmd_pub.publish(msg)
         self.tick_count += 1
         if self.args.verbose and self.tick_count % 10 == 0:
-            age = (None if self.latest_image_wall is None
-                   else round(now - self.latest_image_wall, 2))
-            print(f"policy: cmd v={v:.2f} w={w:.2f} front={front:.2f} img_age={age} "
-                  f"stop={self.stop_prob:.2f} wp0={None if self.wps is None else self.wps[0].round(2)}",
-                  flush=True)
+            img_age = (None if self.latest_image_wall is None
+                       else round(now - self.latest_image_wall, 2))
+            infer_age = (None if self.last_infer_wall <= 0
+                         else round(now - self.last_infer_wall, 2))
+            print(f"policy: cmd v={v:.2f} w={w:.2f} front={front:.2f} img_age={img_age} "
+                  f"infer_age={infer_age} vt={v_raw:.2f} stop={self.stop_prob:.2f} "
+                  f"wp0={None if self.wps is None else self.wps[0].round(2)}", flush=True)
 
     def feed_watchdog(self):
         if self.args.dry_run:
@@ -339,6 +474,23 @@ def main():
     ap.add_argument("--goal", type=float, nargs=2, default=None)
     ap.add_argument("--topic", default="/cmd_vel")
     ap.add_argument("--device", default="cuda")
+    ap.add_argument("--no-vla", action="store_true",
+                    help="纯规则消融：不加载 VLM/checkpoint，固定线速度 + 雷达纠偏")
+    ap.add_argument("--rule-v", type=float, default=0.4,
+                    help="--no-vla 时的固定线速度 m/s")
+    ap.add_argument("--vision-cte", action="store_true",
+                    help="实验性：用辅助头预测的 CTE/heading 修正转向；"
+                         "|CTE|>0.3 m 外推失效，闭环易发散，勿部署")
+    ap.add_argument("--row-follow", action="store_true",
+                    help="用 /scan 拟合近侧垄背做横向/航向修正")
+    ap.add_argument("--row-gap", type=float, default=1.388,
+                    help="车中心到可见垄背内沿的标称距离 m")
+    ap.add_argument("--row-gain-y", type=float, default=1.5)
+    ap.add_argument("--row-gain-heading", type=float, default=1.0)
+    ap.add_argument("--stop-travel", type=float, default=0.0,
+                    help="离指令起点的直线位移超过该值即停车（地头 geofence），0=关闭")
+    ap.add_argument("--cruise-v", type=float, default=0.0,
+                    help="最低巡航线速度 m/s（仅用于抑制模型低速抖动），0=关闭")
     ap.add_argument("--max-v", type=float, default=0.45)
     ap.add_argument("--max-w", type=float, default=0.8)
     ap.add_argument("--rate", type=float, default=10.0)

@@ -372,5 +372,10 @@
   ],
   "usd": "assets/generated/field_s004.usda",
   "map": "maps/generated/field_s004",
-  "layout_json": "configs/scenes/field_s004.json"
+  "layout_json": "configs/scenes/field_s004.json",
+  "visual": {
+    "version": "nvidia-vegetation-v2",
+    "ground": "soil",
+    "sky": "assets/textures/sky_latlong.png"
+  }
 }

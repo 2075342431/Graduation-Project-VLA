@@ -1,0 +1,218 @@
+{
+  "family": "field",
+  "split": "train",
+  "layouts": [
+    "field_s100"
+  ],
+  "timeout_sim": 120.0,
+  "tasks": [
+    {
+      "name": "cov_s100_f0",
+      "task_type": "follow_furrow",
+      "instruction": "Follow the current furrow straight ahead and stop at the headland.",
+      "instruction_zh": "沿当前垄沟一直向前，到地头停下。",
+      "instruction_template_id": "follow_furrow",
+      "instruction_variants_zh": [
+        "沿当前垄沟一直向前，到地头停下。",
+        "保持在这条垄沟里向前行驶，走到地头停住。",
+        "顺着垄沟直行，到前方地头就停。"
+      ],
+      "instruction_variants_en": [
+        "Follow the current furrow straight ahead and stop at the headland.",
+        "Keep driving down this furrow and stop at the end of the field.",
+        "Go straight along the furrow and stop when you reach the headland."
+      ],
+      "spawn": [
+        1.0,
+        3.3938,
+        0.0
+      ],
+      "goal": [
+        19.762,
+        3.3938,
+        0.0
+      ],
+      "centerline": [
+        [
+          1.0,
+          3.3938
+        ],
+        [
+          19.762,
+          3.3938
+        ]
+      ],
+      "stop_zone": {
+        "radius": 0.7,
+        "side": "center",
+        "target": null,
+        "target_index": null
+      },
+      "target": null,
+      "scene": "field",
+      "layout_id": "field_s100",
+      "layout_seed": 100,
+      "layout_json": "configs/scenes/field_s100.json",
+      "lighting_id": "overcast",
+      "split": "train",
+      "trajectory_id": "field_s100_f0_follow",
+      "timeout_sim": 120.0
+    },
+    {
+      "name": "cov_s100_f1",
+      "task_type": "follow_furrow",
+      "instruction": "Keep driving down this furrow and stop at the end of the field.",
+      "instruction_zh": "保持在这条垄沟里向前行驶，走到地头停住。",
+      "instruction_template_id": "follow_furrow",
+      "instruction_variants_zh": [
+        "沿当前垄沟一直向前，到地头停下。",
+        "保持在这条垄沟里向前行驶，走到地头停住。",
+        "顺着垄沟直行，到前方地头就停。"
+      ],
+      "instruction_variants_en": [
+        "Follow the current furrow straight ahead and stop at the headland.",
+        "Keep driving down this furrow and stop at the end of the field.",
+        "Go straight along the furrow and stop when you reach the headland."
+      ],
+      "spawn": [
+        1.0,
+        6.1815,
+        0.0
+      ],
+      "goal": [
+        19.762,
+        6.1815,
+        0.0
+      ],
+      "centerline": [
+        [
+          1.0,
+          6.1815
+        ],
+        [
+          19.762,
+          6.1815
+        ]
+      ],
+      "stop_zone": {
+        "radius": 0.7,
+        "side": "center",
+        "target": null,
+        "target_index": null
+      },
+      "target": null,
+      "scene": "field",
+      "layout_id": "field_s100",
+      "layout_seed": 100,
+      "layout_json": "configs/scenes/field_s100.json",
+      "lighting_id": "overcast",
+      "split": "train",
+      "trajectory_id": "field_s100_f1_follow",
+      "timeout_sim": 120.0
+    },
+    {
+      "name": "cov_s100_f2",
+      "task_type": "follow_furrow",
+      "instruction": "Go straight along the furrow and stop when you reach the headland.",
+      "instruction_zh": "顺着垄沟直行，到前方地头就停。",
+      "instruction_template_id": "follow_furrow",
+      "instruction_variants_zh": [
+        "沿当前垄沟一直向前，到地头停下。",
+        "保持在这条垄沟里向前行驶，走到地头停住。",
+        "顺着垄沟直行，到前方地头就停。"
+      ],
+      "instruction_variants_en": [
+        "Follow the current furrow straight ahead and stop at the headland.",
+        "Keep driving down this furrow and stop at the end of the field.",
+        "Go straight along the furrow and stop when you reach the headland."
+      ],
+      "spawn": [
+        1.0,
+        8.9692,
+        0.0
+      ],
+      "goal": [
+        19.762,
+        8.9692,
+        0.0
+      ],
+      "centerline": [
+        [
+          1.0,
+          8.9692
+        ],
+        [
+          19.762,
+          8.9692
+        ]
+      ],
+      "stop_zone": {
+        "radius": 0.7,
+        "side": "center",
+        "target": null,
+        "target_index": null
+      },
+      "target": null,
+      "scene": "field",
+      "layout_id": "field_s100",
+      "layout_seed": 100,
+      "layout_json": "configs/scenes/field_s100.json",
+      "lighting_id": "overcast",
+      "split": "train",
+      "trajectory_id": "field_s100_f2_follow",
+      "timeout_sim": 120.0
+    },
+    {
+      "name": "cov_s100_f3",
+      "task_type": "follow_furrow",
+      "instruction": "Follow the current furrow straight ahead and stop at the headland.",
+      "instruction_zh": "沿当前垄沟一直向前，到地头停下。",
+      "instruction_template_id": "follow_furrow",
+      "instruction_variants_zh": [
+        "沿当前垄沟一直向前，到地头停下。",
+        "保持在这条垄沟里向前行驶，走到地头停住。",
+        "顺着垄沟直行，到前方地头就停。"
+      ],
+      "instruction_variants_en": [
+        "Follow the current furrow straight ahead and stop at the headland.",
+        "Keep driving down this furrow and stop at the end of the field.",
+        "Go straight along the furrow and stop when you reach the headland."
+      ],
+      "spawn": [
+        1.0,
+        11.7569,
+        0.0
+      ],
+      "goal": [
+        19.762,
+        11.7569,
+        0.0
+      ],
+      "centerline": [
+        [
+          1.0,
+          11.7569
+        ],
+        [
+          19.762,
+          11.7569
+        ]
+      ],
+      "stop_zone": {
+        "radius": 0.7,
+        "side": "center",
+        "target": null,
+        "target_index": null
+      },
+      "target": null,
+      "scene": "field",
+      "layout_id": "field_s100",
+      "layout_seed": 100,
+      "layout_json": "configs/scenes/field_s100.json",
+      "lighting_id": "overcast",
+      "split": "train",
+      "trajectory_id": "field_s100_f3_follow",
+      "timeout_sim": 120.0
+    }
+  ]
+}

@@ -147,7 +147,7 @@ scripts/step2_run.sh --robot ranger --livestream 2
 
 ## 阶段 6：VLA 最小闭环（单相机 / 果园与田间）
 
-先不追 3B 自动驾驶 VLA。主方法用**冻结的 Qwen3-VL-2B** 提取视觉-语言特征（RGB + 原始指令文本），接轻量动作头输出 10 个局部路点；Nav2 作为专家采示范。完整说明见 [`docs/Qwen3-VL-2B基线接入方案.md`](docs/Qwen3-VL-2B基线接入方案.md) 与 [`docs/架构与泛化路线图.md`](docs/架构与泛化路线图.md)。
+先不追 3B 自动驾驶 VLA。主方法用**冻结的 Qwen3-VL-2B** 提取视觉-语言特征（RGB + 原始指令文本），接轻量动作头输出 10 个局部路点；Nav2 作为专家采示范。**完整使用方式（产物、指令、串流、评测、排错）见 [`docs/Qwen-VLA使用手册.md`](docs/Qwen-VLA使用手册.md)**；模型接入见 [`docs/Qwen3-VL-2B基线接入方案.md`](docs/Qwen3-VL-2B基线接入方案.md)，内部流程见 [`docs/架构与泛化路线图.md`](docs/架构与泛化路线图.md)。
 
 ```bash
 # 前置：桥接运行；宿主机 Nav2 bringup 用 maps/orchard.yaml
@@ -168,6 +168,16 @@ ROS_DOMAIN_ID=43 scripts/eval_vla.sh --tasks configs/tasks/orchard_approach.json
 ```
 
 输入是单前视 RGB + 指令原文，输出 10 个 0.5 s 间隔的路点 + 停车概率 + (v,ω)。旧的 ResNet18 + MiniLM 基线已删除（git 历史可查）；`vla/autovla/` 的 Ranger 码本仍保留，作为后续离散动作头替换位。
+
+手动跑完想看轨迹和横向偏差：
+
+```bash
+ROS_DOMAIN_ID=43 scripts/record_vla_run.sh --tag f0      # 发指令前起，跑完 Ctrl-C
+scripts/plot_vla_run.sh --csv data/vla_runs/run_*.csv \
+  --tasks configs/tasks/generated/field_train.json --layout field_s000
+```
+
+也可以直接画 `eval_vla` 的 JSON 或桥接日志，完整说明见 [`docs/Qwen-VLA使用手册.md`](docs/Qwen-VLA使用手册.md) §9。
 
 ## 远程运行说明
 
@@ -220,7 +230,7 @@ LD_PRELOAD=$PWD/libnvidia_gpu_filter.so ./nvenc_probe  # -> 0 SUCCESS
 configs/      场景与车辆参数（step1_config.py、step2_config.py、scene.py）；configs/nav2/ 为 Nav2 与 SLAM 参数
 scripts/      fetch_assets.py、step1_teleop.py、step2_ros2_bridge.py + step2_run.sh、ros2_probe.py + probe_ros2.sh、map_drive.py + map_drive.sh、save_map.py + save_map.sh、eval_nav2.py + eval_nav2.sh、nav2_goal.py + nav2_goal.sh、amcl_reinit.py + amcl_reinit.sh
 tools/        nvenc_fix/（NVENC 多卡容器 bug 的 LD_PRELOAD 垫片与验证探针）
-docs/         baseline_guide.md（完整基线指南）、操作指令手册.md（命令速查与详细教程）、nav2_container.md（Nav2 容器安装、建图、发目标点）、架构规划_VLA导航.md（系统架构与里程碑）、论文算法移植指南.md（VLA/VLN 迁移方法）、VLA最小闭环.md（单相机 VLA 采集/训练/闭环评测）、架构与泛化路线图.md（模块职责、训练/推理现状、跨场景泛化与扩展优先级）、Qwen3-VL-2B基线接入方案.md（预训练主干接入与实测）
+docs/         baseline_guide.md（完整基线指南）、操作指令手册.md（命令速查与详细教程）、Qwen-VLA使用手册.md（产物/指令/串流/闭环/评测完整用法）、nav2_container.md（Nav2 容器安装、建图、发目标点）、架构规划_VLA导航.md（系统架构与里程碑）、论文算法移植指南.md（VLA/VLN 迁移方法）、VLA最小闭环.md（单相机 VLA 采集/训练/闭环评测）、架构与泛化路线图.md（模块职责、训练/推理现状、跨场景泛化与扩展优先级）、Qwen3-VL-2B基线接入方案.md（预训练主干接入与实测）
 maps/         SLAM 地图输出（warehouse.yaml/pgm）
 assets/mirror/  本地镜像的 Isaac 资产
 data/         运行输出（图像、深度、meta）

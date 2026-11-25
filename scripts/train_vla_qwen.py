@@ -18,9 +18,11 @@ sys.path.insert(0, str(ROOT))
 
 from vla.data.episode_dataset import HORIZON, filter_success, list_episodes, split_paths  # noqa: E402
 from vla.data.feature_dataset import FeatureEpisodeDataset  # noqa: E402
-from vla.model_qwen import QwenVLAHead  # noqa: E402
+from vla.model_qwen import (  # noqa: E402
+    QwenFusionHead, QwenGeomFusionHead, QwenSpatialHead, QwenVLAHead)
 
 WP_SCALE = torch.tensor([5.0, 2.0])
+WP_SCALE_Y_DEFAULT = 2.0
 CMD_SCALE = torch.tensor([0.6, 0.8])
 
 
@@ -30,28 +32,61 @@ def make_loader(ds, batch_size, shuffle, workers):
                       persistent_workers=workers > 0)
 
 
+def model_inputs(model, b, device):
+    kw = {}
+    if "lidar" in b:
+        kw["lidar"] = b["lidar"].to(device, non_blocking=True)
+    return kw
+
+
 def evaluate(model, loader, device):
     model.eval()
     ade_sum = fde_sum = stop_ok = n = 0
+    cte_sum = cte_n = head_sum = head_n = 0
+    cte_preds, cte_gts = [], []
     with torch.no_grad():
         for b in loader:
             feature = b["feature"].to(device, non_blocking=True)
             goal = b["goal"].to(device)
-            wp, stop_logit, _ = model(feature, goal, b["speed"].to(device))
+            aux = model(feature, goal, b["speed"].to(device),
+                        return_aux=True, **model_inputs(model, b, device))
+            wp, stop_logit, _, cte_pred = aux[:4]
+            head_pred = aux[4] if len(aux) > 4 else None
             wp_gt = b["waypoints"].to(device)
             err = torch.norm(wp - wp_gt, dim=-1)
             ade_sum += err.mean(dim=1).sum().item()
             fde_sum += err[:, -1].sum().item()
             stop_ok += ((stop_logit > 0) == (b["stop"].to(device) > 0.5)).sum().item()
+            cte_gt = b["cte"].to(device)
+            mask = torch.isfinite(cte_gt)
+            cte_sum += (cte_pred[mask] - cte_gt[mask]).abs().sum().item()
+            cte_n += int(mask.sum().item())
+            cte_preds.append(cte_pred[mask].cpu())
+            cte_gts.append(cte_gt[mask].cpu())
+            if head_pred is not None:
+                hgt = b["heading"].to(device)
+                hmask = torch.isfinite(hgt)
+                head_sum += (head_pred[hmask] - hgt[hmask]).abs().sum().item()
+                head_n += int(hmask.sum().item())
             n += feature.shape[0]
-    return ade_sum / n, fde_sum / n, stop_ok / n
+    cte_mae = cte_sum / cte_n if cte_n else float("nan")
+    corr = float("nan")
+    if cte_preds:
+        p = torch.cat(cte_preds)
+        g = torch.cat(cte_gts)
+        if p.numel() > 2 and p.std() > 1e-6 and g.std() > 1e-6:
+            corr = float(torch.corrcoef(torch.stack([p, g]))[0, 1])
+    head_mae = head_sum / head_n if head_n else float("nan")
+    return ade_sum / n, fde_sum / n, stop_ok / n, cte_mae, corr, head_mae
 
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("--data", default="data/episodes")
+    ap.add_argument("--data", default="data/episodes",
+                    help="episode 根目录，可用逗号分隔多个（如 field_v2 + coverage_v1）")
     ap.add_argument("--episodes-root", default="", help="特征路径映射根，默认同 --data")
-    ap.add_argument("--features", default="data/vlm_features/qwen3vl2b")
+    ap.add_argument("--features", default="data/vlm_features/qwen3vl2b",
+                    help="特征根目录；多个 --data 时用逗号一一对应，或给一个公共根")
     ap.add_argument("--backbone-config", default="configs/vlm_qwen3vl_2b.json")
     ap.add_argument("--out", default="runs/vla_qwen")
     ap.add_argument("--epochs", type=int, default=30)
@@ -65,6 +100,25 @@ def main():
     ap.add_argument("--include-failed", action="store_true")
     ap.add_argument("--use-goal", action="store_true",
                     help="oracle 上界消融：把目标坐标也作为输入")
+    ap.add_argument("--arch", default="mlp",
+                    choices=("mlp", "spatial", "fusion", "geomfusion"),
+                    help="mlp=last-token 基线；spatial=空间 token；"
+                         "fusion=空间 token + 雷达分箱；"
+                         "geomfusion=雷达塔显式回归 CTE/heading 再融进 waypoint 头")
+    ap.add_argument("--cte-weight", type=float, default=0.3,
+                    help="横向偏差辅助头损失权重，0=关闭")
+    ap.add_argument("--heading-weight", type=float, default=0.3,
+                    help="航向误差辅助头损失权重，0=关闭")
+    ap.add_argument("--smooth-weight", type=float, default=0.1,
+                    help="waypoint 二阶差分平滑损失权重，0=关闭")
+    ap.add_argument("--recovery-weight", type=float, default=3.0,
+                    help="按 |CTE|/|heading| 放大回正帧 waypoint 损失的倍数，0=关闭")
+    ap.add_argument("--geom-wp-weight", type=float, default=0.0,
+                    help="geomfusion：几何残差支路单独对齐 waypoint 横向目标的权重")
+    ap.add_argument("--wp-scale-y", type=float, default=WP_SCALE_Y_DEFAULT,
+                    help="waypoint 横向归一化尺度 m；越小横向损失权重越大")
+    ap.add_argument("--ideal-waypoints", action="store_true",
+                    help="按中心线重算前视 waypoint（示范自身回正太慢时使用）")
     ap.add_argument("--seed", type=int, default=0)
     args = ap.parse_args()
 
@@ -73,7 +127,10 @@ def main():
     out.mkdir(parents=True, exist_ok=True)
     backbone = json.loads(Path(args.backbone_config).read_text())
 
-    paths = list_episodes(args.data)
+    data_roots = [d.strip() for d in args.data.split(",") if d.strip()]
+    paths = []
+    for d in data_roots:
+        paths.extend(list_episodes(d))
     if not args.include_failed:
         good = filter_success(paths)
         print(f"data: {len(good)}/{len(paths)} successful episodes", flush=True)
@@ -89,12 +146,17 @@ def main():
     print(f"data: {len(paths)} episodes ({len(train_paths)} train / {len(val_paths)} val)",
           flush=True)
 
+    use_lidar = args.arch in ("fusion", "geomfusion")
     train_ds = FeatureEpisodeDataset(train_paths, args.features,
                                      episodes_root=episodes_root,
-                                     train=True, max_frames=args.max_frames)
+                                     train=True, max_frames=args.max_frames,
+                                     use_lidar=use_lidar,
+                                     ideal_waypoints=args.ideal_waypoints)
     val_ds = FeatureEpisodeDataset(val_paths, args.features,
                                    episodes_root=episodes_root,
-                                   train=False, max_frames=args.max_frames)
+                                   train=False, max_frames=args.max_frames,
+                                   use_lidar=use_lidar,
+                                   ideal_waypoints=args.ideal_waypoints)
     print(f"frames: {len(train_ds)} train / {len(val_ds)} val, "
           f"feature_dim={train_ds.feature_dim}", flush=True)
 
@@ -102,26 +164,49 @@ def main():
     val_loader = make_loader(val_ds, args.batch, False, args.workers)
 
     device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
-    model = QwenVLAHead(feature_dim=train_ds.feature_dim, num_waypoints=HORIZON,
-                        use_goal=args.use_goal).to(device)
+    if args.arch in ("spatial", "fusion", "geomfusion"):
+        head_cls = {"fusion": QwenFusionHead,
+                    "geomfusion": QwenGeomFusionHead}.get(args.arch, QwenSpatialHead)
+        extra = {"lidar_dim": train_ds.lidar_dim} if use_lidar else {}
+        model = head_cls(feature_dim=train_ds.feature_dim,
+                         num_waypoints=HORIZON,
+                         num_tokens=train_ds.num_tokens,
+                         pool_grid=int(round((train_ds.num_tokens - 1) ** 0.5)),
+                         use_goal=args.use_goal, **extra).to(device)
+    else:
+        model = QwenVLAHead(feature_dim=train_ds.feature_dim, num_waypoints=HORIZON,
+                            use_goal=args.use_goal).to(device)
     opt = torch.optim.AdamW(model.parameters(), lr=args.lr, weight_decay=args.weight_decay)
     sched = torch.optim.lr_scheduler.CosineAnnealingLR(opt, T_max=args.epochs)
     writer = SummaryWriter(out / "tb")
 
-    wp_scale = WP_SCALE.to(device)
+    wp_scale = torch.tensor([WP_SCALE[0].item(), args.wp_scale_y], device=device)
     cmd_scale = CMD_SCALE.to(device)
     horizon_w = torch.linspace(1.0, 0.6, HORIZON, device=device)
     best_ade = float("inf")
     config = {
+        "arch": args.arch,
         "num_waypoints": HORIZON,
+        "num_tokens": int(train_ds.num_tokens),
         "use_goal": bool(args.use_goal),
+        "use_lidar": bool(use_lidar),
+        "lidar_dim": int(train_ds.lidar_dim),
+        "cte_weight": float(args.cte_weight),
+        "heading_weight": float(args.heading_weight),
+        "smooth_weight": float(args.smooth_weight),
+        "recovery_weight": float(args.recovery_weight),
+        "wp_scale_y": float(args.wp_scale_y),
+        "geom_wp_weight": float(args.geom_wp_weight),
+        "ideal_waypoints": bool(args.ideal_waypoints),
         "features_dir": args.features,
         "episodes_root": episodes_root,
         "backbone": {
             "model": backbone["model"],
             "revision": backbone.get("revision"),
             "max_edge": int(backbone.get("max_edge", 448)),
-            "pooling": backbone.get("pooling", "last_token"),
+            "pooling": ("spatial" if args.arch in ("spatial", "fusion", "geomfusion")
+                        else backbone.get("pooling", "last_token")),
+            "pool_grid": int(round((train_ds.num_tokens - 1) ** 0.5)),
             "attn": backbone.get("attn", "sdpa"),
             "feature_dim": int(train_ds.feature_dim),
         },
@@ -130,21 +215,63 @@ def main():
     for epoch in range(1, args.epochs + 1):
         model.train()
         t0 = time.time()
-        run_loss = run_wp = run_stop = run_cmd = 0.0
+        run_loss = run_wp = run_stop = run_cmd = run_cte = run_head = run_smooth = 0.0
+        run_geom = 0.0
         for step, b in enumerate(train_loader, 1):
             feature = b["feature"].to(device, non_blocking=True)
             goal = b["goal"].to(device)
-            wp, stop_logit, cmd = model(feature, goal, b["speed"].to(device))
+            aux = model(feature, goal, b["speed"].to(device),
+                        return_aux=True, **model_inputs(model, b, device))
+            wp, stop_logit, cmd, cte_pred = aux[:4]
+            head_pred = aux[4] if len(aux) > 4 else None
             wp_gt = b["waypoints"].to(device)
             loss_wp = F.smooth_l1_loss(wp / wp_scale, wp_gt / wp_scale,
                                        beta=0.05, reduction="none")
-            loss_wp = (loss_wp.mean(-1) * horizon_w).mean()
+            cte_gt = b["cte"].to(device)
+            head_gt = b["heading"].to(device)
+            with torch.no_grad():
+                rec = torch.nan_to_num(cte_gt.abs() / 0.2, nan=0.0).clamp(0.0, 1.0)
+                rec = torch.maximum(
+                    rec,
+                    torch.nan_to_num(head_gt.abs() / 0.12, nan=0.0).clamp(0.0, 1.0))
+                sample_w = 1.0 + args.recovery_weight * rec
+            loss_wp = (loss_wp.mean(-1) * horizon_w).mean(-1)
+            loss_wp = (loss_wp * sample_w).sum() / sample_w.sum()
             loss_stop = F.binary_cross_entropy_with_logits(
                 stop_logit, b["stop"].to(device),
                 pos_weight=torch.tensor([3.0], device=device))
             loss_cmd = F.smooth_l1_loss(cmd / cmd_scale, b["cmd"].to(device) / cmd_scale,
                                         beta=0.05)
-            loss = loss_wp + 0.5 * loss_stop + 0.2 * loss_cmd
+            cte_mask = torch.isfinite(cte_gt)
+            if cte_mask.any() and args.cte_weight > 0:
+                loss_cte = F.smooth_l1_loss(
+                    cte_pred[cte_mask] / 0.25, cte_gt[cte_mask] / 0.25, beta=0.05)
+            else:
+                loss_cte = torch.zeros((), device=device)
+            head_mask = torch.isfinite(head_gt)
+            if head_pred is not None and head_mask.any() and args.heading_weight > 0:
+                loss_head = F.smooth_l1_loss(
+                    head_pred[head_mask] / 0.25, head_gt[head_mask] / 0.25, beta=0.05)
+            else:
+                loss_head = torch.zeros((), device=device)
+            if args.smooth_weight > 0:
+                d2 = wp[:, 2:] - 2 * wp[:, 1:-1] + wp[:, :-2]
+                loss_smooth = F.smooth_l1_loss(d2 / wp_scale, torch.zeros_like(d2),
+                                               beta=0.05)
+            else:
+                loss_smooth = torch.zeros((), device=device)
+            if len(aux) > 5 and args.geom_wp_weight > 0:
+                wg = aux[5]
+                loss_geom = F.smooth_l1_loss(
+                    wg[:, :, 1] / wp_scale[1], wp_gt[:, :, 1] / wp_scale[1],
+                    beta=0.05)
+            else:
+                loss_geom = torch.zeros((), device=device)
+            loss = (loss_wp + 0.5 * loss_stop + 0.2 * loss_cmd
+                    + args.cte_weight * loss_cte
+                    + args.heading_weight * loss_head
+                    + args.smooth_weight * loss_smooth
+                    + args.geom_wp_weight * loss_geom)
 
             opt.zero_grad(set_to_none=True)
             loss.backward()
@@ -155,28 +282,46 @@ def main():
             run_wp += loss_wp.item()
             run_stop += loss_stop.item()
             run_cmd += loss_cmd.item()
+            run_cte += loss_cte.item()
+            run_head += loss_head.item()
+            run_smooth += loss_smooth.item()
+            run_geom += loss_geom.item()
             if step % 20 == 0:
                 print(f"  ep{epoch} step {step}/{len(train_loader)} "
                       f"loss {run_loss / step:.4f} wp {run_wp / step:.4f} "
-                      f"stop {run_stop / step:.4f} cmd {run_cmd / step:.4f}", flush=True)
+                      f"stop {run_stop / step:.4f} cmd {run_cmd / step:.4f} "
+                      f"cte {run_cte / step:.4f} head {run_head / step:.4f} "
+                      f"smooth {run_smooth / step:.4f} "
+                      f"geom {run_geom / step:.4f}", flush=True)
 
         sched.step()
-        ade, fde, stop_acc = evaluate(model, val_loader, device)
+        ade, fde, stop_acc, cte_mae, cte_corr, head_mae = evaluate(
+            model, val_loader, device)
         n = max(len(train_loader), 1)
         writer.add_scalar("train/loss", run_loss / n, epoch)
         writer.add_scalar("train/wp", run_wp / n, epoch)
         writer.add_scalar("train/stop", run_stop / n, epoch)
         writer.add_scalar("train/cmd", run_cmd / n, epoch)
+        writer.add_scalar("train/cte", run_cte / n, epoch)
+        writer.add_scalar("train/head", run_head / n, epoch)
+        writer.add_scalar("train/smooth", run_smooth / n, epoch)
         writer.add_scalar("val/ade", ade, epoch)
         writer.add_scalar("val/fde", fde, epoch)
         writer.add_scalar("val/stop_acc", stop_acc, epoch)
+        writer.add_scalar("val/cte_mae", cte_mae, epoch)
+        writer.add_scalar("val/cte_corr", cte_corr, epoch)
+        writer.add_scalar("val/heading_mae", head_mae, epoch)
         print(f"epoch {epoch}/{args.epochs} {time.time() - t0:.1f}s "
-              f"val ADE {ade:.3f} m FDE {fde:.3f} m stop {stop_acc:.3f}", flush=True)
+              f"val ADE {ade:.3f} m FDE {fde:.3f} m stop {stop_acc:.3f} "
+              f"cte {cte_mae:.3f} m corr {cte_corr:.2f} head {head_mae:.3f} rad",
+              flush=True)
 
         ckpt = {
             "state_dict": model.state_dict(),
             "config": config,
-            "val": {"ade": ade, "fde": fde, "stop_acc": stop_acc},
+            "val": {"ade": ade, "fde": fde, "stop_acc": stop_acc,
+                    "cte_mae": cte_mae, "cte_corr": cte_corr,
+                    "heading_mae": head_mae},
             "epoch": epoch,
         }
         torch.save(ckpt, out / "last.pt")

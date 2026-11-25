@@ -36,6 +36,69 @@ def stamp_s(msg):
     return msg.header.stamp.sec + msg.header.stamp.nanosec * 1e-9
 
 
+def path_errors(centerline, x, y, yaw):
+    """最近路径段的有符号横向误差（左正）与航向误差。"""
+    pts = [(float(px), float(py)) for px, py in centerline]
+    best = (float("inf"), 0.0, 0.0)
+    for (x0, y0), (x1, y1) in zip(pts[:-1], pts[1:]):
+        dx, dy = x1 - x0, y1 - y0
+        d2 = dx * dx + dy * dy
+        if d2 < 1e-9:
+            continue
+        a = max(0.0, min(1.0, ((x - x0) * dx + (y - y0) * dy) / d2))
+        px, py = x0 + a * dx, y0 + a * dy
+        dist = math.hypot(x - px, y - py)
+        if dist < best[0]:
+            seg_yaw = math.atan2(dy, dx)
+            cte = -(x - px) * math.sin(seg_yaw) + (y - py) * math.cos(seg_yaw)
+            heading = (yaw - seg_yaw + math.pi) % (2.0 * math.pi) - math.pi
+            best = (dist, cte, heading)
+    return best
+
+
+def recovery_metrics(rec):
+    """rec: [(t, cte, heading, traveled_m)] after task start.
+
+    回正指标：初始误差、首次 |CTE|<5 cm 的时间/路程、末端误差、超调。
+    """
+    if not rec:
+        return {}
+    cte = np.asarray([r[1] for r in rec], dtype=np.float64)
+    head = np.asarray([r[2] for r in rec], dtype=np.float64)
+    t = np.asarray([r[0] for r in rec], dtype=np.float64)
+    cte0 = float(cte[0])
+    head0 = float(head[0])
+    sign = 1.0 if cte0 >= 0 else -1.0
+    hsign = 1.0 if head0 >= 0 else -1.0
+    ok = np.abs(cte) <= 0.05
+    hok = np.abs(head) <= 0.05
+    rec_idx = int(np.argmax(ok)) if ok.any() else -1
+    hrec_idx = int(np.argmax(hok)) if hok.any() else -1
+    tail_n = max(1, int(round(len(cte) * 0.2)))
+    overshoot = float(np.max(-sign * cte)) if cte0 != 0 else 0.0
+    head_overshoot = float(np.max(-hsign * head)) if head0 != 0 else 0.0
+    return {
+        "cte_init": cte0,
+        "heading_init": head0,
+        "cte_final": float(cte[-1]),
+        "heading_final": float(head[-1]),
+        "cte_mae": float(np.mean(np.abs(cte))),
+        "cte_rms": float(np.sqrt(np.mean(cte ** 2))),
+        "cte_settled": float(np.mean(np.abs(cte[-tail_n:]))),
+        "heading_mae": float(np.mean(np.abs(head))),
+        "heading_settled": float(np.mean(np.abs(head[-tail_n:]))),
+        "overshoot": max(0.0, overshoot),
+        "heading_overshoot": max(0.0, head_overshoot),
+        "recover_time_s": max(0.0, float(t[rec_idx] - t[0])) if rec_idx >= 0 else None,
+        "recover_dist_m": float(rec[rec_idx][3]) if rec_idx >= 0 else None,
+        "recovered": bool(rec_idx >= 0),
+        "heading_recover_time_s": (max(0.0, float(t[hrec_idx] - t[0]))
+                                   if hrec_idx >= 0 else None),
+        "heading_recover_dist_m": float(rec[hrec_idx][3]) if hrec_idx >= 0 else None,
+        "heading_recovered": bool(hrec_idx >= 0),
+    }
+
+
 def load_tasks(path):
     cfg = json.loads(Path(path).read_text())
     tasks = []
@@ -61,6 +124,9 @@ class EvalVLA(Node):
         self.odom = None
         self.min_scan = float("inf")
         self.traj = []
+        self.run_centerline = []
+        self.rec = []
+        self.rec_traveled = 0.0
 
         self.create_subscription(Odometry, "/odom", self.on_odom, 50)
         self.create_subscription(LaserScan, "/scan", self.on_scan, qos_profile_sensor_data)
@@ -78,6 +144,13 @@ class EvalVLA(Node):
         self.odom = (stamp_s(m), p.x, p.y, yaw_from_quat(q),
                      m.twist.twist.linear.x, m.twist.twist.angular.z)
         self.traj.append(self.odom)
+        if self.run_centerline:
+            if len(self.traj) >= 2:
+                prev = self.traj[-2]
+                self.rec_traveled += math.hypot(p.x - prev[1], p.y - prev[2])
+            _, cte, heading = path_errors(self.run_centerline, p.x, p.y,
+                                          self.odom[3])
+            self.rec.append((self.odom[0], cte, heading, self.rec_traveled))
 
     def on_scan(self, m):
         vals = np.asarray(m.ranges, dtype=np.float32)
@@ -122,24 +195,36 @@ class EvalVLA(Node):
     def reset_and_seed(self, spawn):
         # 先让策略 idle，避免 reset 后旧指令继续驱动
         self.clear_instruction()
+        self.run_centerline = []
+        self.rec = []
+        self.rec_traveled = 0.0
         spawn = list(spawn) + [0.0] * (3 - len(spawn))
-        if self.reset_pose_pub.get_subscription_count() > 0:
-            msg = Float64MultiArray()
-            msg.data = [float(spawn[0]), float(spawn[1]), float(spawn[2])]
-            for _ in range(3):
-                self.reset_pose_pub.publish(msg)
-                self.spin_until(lambda: False, 0.1, wall_guard=3.0)
-        else:
+        # 回正评测：在生成位姿基础上叠加横向/航向偏移
+        spawn[0] += -math.sin(spawn[2]) * self.args.lateral_offset
+        spawn[1] += math.cos(spawn[2]) * self.args.lateral_offset
+        spawn[2] += self.args.yaw_offset
+        # 桥接始终订阅 /reset_pose；不要再按订阅计数选分支（发现延迟会误判成服务分支）
+        msg = Float64MultiArray()
+        msg.data = [float(spawn[0]), float(spawn[1]), float(spawn[2])]
+        for _ in range(3):
+            self.reset_pose_pub.publish(msg)
+            self.spin_until(lambda: False, 0.1, wall_guard=3.0)
+        arrived = self.spin_until(
+            lambda: self.odom is not None and
+            math.hypot(self.odom[1] - spawn[0], self.odom[2] - spawn[1]) < 0.6,
+            8.0, wall_guard=20.0)
+        if not arrived:
+            print("eval: /reset_pose 未生效，改用 /reset 服务", flush=True)
             if not self.reset_cli.wait_for_service(timeout_sec=5.0):
                 print("eval: /reset 不可用（桥接在跑吗？）", flush=True)
                 return False
             fut = self.reset_cli.call_async(Trigger.Request())
             if not self.spin_until(lambda: fut.done(), 5.0, wall_guard=15.0):
                 return False
-        self.spin_until(
-            lambda: self.odom is not None and
-            math.hypot(self.odom[1] - spawn[0], self.odom[2] - spawn[1]) < 0.6,
-            8.0, wall_guard=20.0)
+            self.spin_until(
+                lambda: self.odom is not None and
+                math.hypot(self.odom[1] - spawn[0], self.odom[2] - spawn[1]) < 0.6,
+                8.0, wall_guard=20.0)
         self.spin_until(lambda: False, 1.0, wall_guard=10.0)
         self.seed_amcl()
         self.spin_until(lambda: False, 1.0, wall_guard=10.0)
@@ -194,7 +279,13 @@ def main():
                     help="上界消融：向策略发布 /vla/goal（主实验默认关闭）")
     ap.add_argument("--split", default="", help="只评测指定 split")
     ap.add_argument("--layout", default="", help="只评测指定 layout_id")
+    ap.add_argument("--task-type", default="", help="只评测指定 task_type")
+    ap.add_argument("--max-tasks", type=int, default=0, help="过滤后只跑前 N 个任务")
     ap.add_argument("--lighting", default="", help="覆盖记录用 lighting_id")
+    ap.add_argument("--lateral-offset", type=float, default=0.0,
+                    help="重置时横向偏移 m（左正），用于回正评测")
+    ap.add_argument("--yaw-offset", type=float, default=0.0,
+                    help="重置时航向偏移 rad")
     args = ap.parse_args()
 
     tasks = load_tasks(args.tasks)
@@ -202,6 +293,10 @@ def main():
         tasks = [t for t in tasks if t.get("split", "") == args.split]
     if args.layout:
         tasks = [t for t in tasks if t.get("layout_id", "") == args.layout]
+    if args.task_type:
+        tasks = [t for t in tasks if t.get("task_type", "") == args.task_type]
+    if args.max_tasks:
+        tasks = tasks[:args.max_tasks]
     if args.lighting:
         for t in tasks:
             t["lighting_id"] = args.lighting
@@ -227,6 +322,9 @@ def main():
         node.min_scan = float("inf")
         node.traj = []
         node.publish_task(task)
+        node.rec = []
+        node.rec_traveled = 0.0
+        node.run_centerline = task.get("centerline", [])
 
         t0 = node.sim_now()
         w0 = time.time()
@@ -249,12 +347,25 @@ def main():
         success = (final_dist is not None and final_dist < args.success_dist
                    and stopped)
         collided = node.min_scan < args.collision_dist
+        metrics = recovery_metrics(node.rec)
         print(f"eval: final dist {final_dist:.2f} m, speed {final_speed:.2f} m/s, "
               f"sim {dur:.1f}s, min_scan {node.min_scan:.2f} m, success={success}",
               flush=True)
+        if metrics:
+            rt = metrics.get("recover_time_s")
+            ht = metrics.get("heading_recover_time_s")
+            print(f"eval: CTE {metrics['cte_init']:+.3f} -> {metrics['cte_final']:+.3f} m, "
+                  f"recover {'--' if rt is None else f'{rt:.1f}s'}, "
+                  f"overshoot {metrics['overshoot']:.3f} m; "
+                  f"heading {metrics['heading_init']:+.3f} -> "
+                  f"{metrics['heading_final']:+.3f} rad, "
+                  f"recover {'--' if ht is None else f'{ht:.1f}s'}", flush=True)
         results.append({
             "task": task["name"], "instruction": task["instruction"],
             "goal": task["goal"], "success": bool(success),
+            "lateral_offset": float(args.lateral_offset),
+            "yaw_offset": float(args.yaw_offset),
+            **metrics,
             "final_dist": float(final_dist), "final_speed": float(final_speed),
             "stopped": bool(stopped), "duration_sim": float(dur),
             "min_scan": float(node.min_scan), "collided": bool(collided),

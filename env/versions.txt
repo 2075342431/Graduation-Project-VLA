@@ -35,3 +35,37 @@ coworld_output: /workspace/navsim_workspace/exp/pdm_full/2026.11.16.18.20.34/
 coworld_navsim_v2: 2.2（/workspace/navsim_v2，PYTHONPATH 遮蔽 v1.1）
 coworld_cache_v2: /workspace/navsim_workspace/exp/metric_cache_v2（12,146 场景，8 线程约 68 分钟）
 coworld_result_subset242_epdms: 0.9014（5 log / 242 场景，one-stage navtest 协议）
+
+# 场景视觉 v2 2026-11-19
+nav_visual: nvidia-vegetation-v2（官方植被混合 + 天空穹顶 + 远景树带/邻田）
+nav_scene_code: build_layout.py / gen_ground_textures.py / render_layout.py（QA 支持 --no_fabric）
+nav_physics: step2_ros2_bridge.py use_fabric=False（PointInstancer 资产规避 PhysX warmup null prim）
+nav_textures: assets/textures/{soil,grass,sky}_*.png（程序化，2048×1024 天空）
+
+# 偏移回正 v1 2026-11-19
+nav_vla_offset_data: field_s000 12 条偏移示范（±0.2 m / ±0.12 rad，含 depth/cte/heading_err）+ 1 条早先 +0.2 m
+nav_vla_offset_model: runs/vla_qwen_field_cte/best.pt（Qwen3-VL 特征 + CTE 辅助头，val ADE 0.106 m、CTE MAE 0.022 m）
+nav_vla_recovery_eval: eval_vla.py 支持 --lateral-offset/--yaw-offset 与 CTE/heading 回正指标
+nav_vla_recovery_result: 40 s 闭环未见稳定回正（+0.2 m 继续外漂；-0.2 m 22.6 s 过中心；yaw 仅 +0.12 在 34 s 回正航向）；last-token 特征对 0.19 m 横向偏移不可辨
+
+# 雷达辅助行跟随与闭环评测 2026-11-23
+nav_vla_lidar_assist: vla_policy_qwen.py --row-follow（/scan 近侧垄背拟合，e_y/e_θ -> ω 修正）+ --cruise-v + --stop-travel 位移 geofence
+nav_vla_eval_reset: eval_vla.py 始终发 /reset_pose，车未到位才退回 /reset 服务（修复域内发现延迟导致的 reset_failed）
+nav_vla_clean_domain: 桥接/策略/评测统一 ROS_DOMAIN_ID=43；domain 0 上发现第二个 /odom 发布者（原点、~5 s 时间戳）会污染位置与 travel
+nav_vla_lidar_result: f0_follow 5/5 成功（base 0.33 m/73.1 s；±0.2 m 回正 3.1–3.5 s、超调 ≤17 mm；±0.12 rad 回正 0.5–0.9 s；min_scan ≥1.34 m）
+nav_vla_lidar_note: 停车仍由 --stop-travel 兜底；VLM stop 头 x≈19 m 仍 0 概率，未作为模型能力
+nav_vla_rule_ablation: vla_policy_qwen.py 新增 --no-vla/--rule-v（不加载 VLM，固定 v + 雷达行跟随 + geofence）；f0_follow 5/5，回正 3.9–4.0 s、超调 5–7 mm，与 VLA+雷达同级或更好
+nav_vla_instr_cf: configs/tasks/ablation_instructions.json（同场景 6 条指令）+ analyze_vla_ablation.py；6/6 到点，横向路径差 ≤2 cm，Stop immediately 未触发停车，语义不影响轨迹几何
+nav_bridge_followcam: 修复 step2_ros2_bridge.py 相机不跟车：TiledCamera 位姿读 USD，Ranger articulation 变换只写 PhysX/fabric，画面停在出生点；现每帧 camera.set_world_poses(robot_pose*CAM_OFFSET)。实测横移 0.6 m 画面 diff 0.84->23.36
+nav_vla_prev_vis_invalid: 旧 13 条偏移 episode 与全部 VLA 视觉结论（CTE 头常数 -0.03、指令无影响）在冻结相机下产生，视觉部分作废，规则/雷达结论仍有效
+nav_vla_v2_data: 相机修复后重采 data/episodes/field_v2（7 基准 + ±0.2 m/±0.12 rad 各 4 条，带 depth；23 条/7666 帧），首末帧 diff 24–27，lat +0.2→cte0 +0.20、yaw +0.12→heading0 +0.12
+nav_vla_v2_probe: 新增 scripts/probe_rgb.py；留出 4 episode：原始 RGB heading corr +0.96（|gt|>0.05 +0.99）/ CTE corr −0.10；空间 token heading +0.92 / CTE −0.08 → CTE 不可从单目 RGB 解码（垄距 1.388 m 横向混叠），heading 可解
+nav_vla_v2_train: runs/vla_qwen_field_v2（spatial 40 epoch，cte-w 0.5/heading-w 0.3/recovery 3.0）val ADE 0.038 m FDE 0.068 m stop 1.00；CTE 头 MAE 0.026 m corr −0.11
+nav_vla_v2_eval: 修复相机后 4 模式×4 初偏闭环矩阵（data/eval_v2）：rule/row 横向 3.4–4.1 s 回正且末段 |CTE|≤0.007 m；纯 VLA 横向残差 0.107–0.187 m、yaw +0.12 漂 0.96 m 超时；vision-cte 4/4 恶化（2 次碰撞、1 次掉头）；VLA 价值为巡航提速约 20%（67.8–70.9 s vs 86–88 s）+ 慢速视觉航向修正，横向安全仍须雷达几何闭环
+nav_vla_v2_lidar: 新增雷达几何输入（vla/data/lidar_features.py）：32 角度分箱 + 双侧垄背直线拟合(截距/斜率/内点率)+前方最小距离共 39 维；新增 QwenFusionHead（token+雷达 concat）与 QwenGeomFusionHead（雷达塔显式回归 CTE/heading，并带零初始化残差到 waypoint 横向）；留出集 CTE corr：32 箱 0.11 → 39 维 0.60 → geom 塔 0.78（|CTE|>5 cm 帧）；反事实 bL+0.2 m 仅改变 CTE 预测 0.005 m，说明 concat 版雷达支路被图像进度捷径压制
+nav_vla_v2_ideal_wp: EpisodeDataset 新增 --ideal-waypoints：用 centerline+位姿重算前视 waypoint（示范自身回正慢，odom 标签 0.7 m 前视横向仅 1–5 mm；理想标签在 0.2 m 初偏下给出 −0.21 m）
+nav_vla_v2_fusion_eval: 学习式横向闭环 3 轮均失败：concat fusion 末段 |CTE| 0.34–0.39 m、geom3 三条 90 s 漂到 +1.17 m 并撞作物(min_scan 0.22)；fusion_row 4/4 成功（3.3–3.8 s 回正、末段 ≤5 mm）；vision-cte 融合版 4/4 发散（CTE→+1.04 m、heading→+1.5 rad）。结论：横向安全必须保留雷达几何环，VLA 只负责巡航/停止/语义/航向；详见 docs §6.4
+nav_vla_v3_stream: 桥接把 PhysX 位姿每帧同步回 USD base_link（tr+orient），串流里车体终于可见且随行驶移动；跟随相机位置不过滤、姿态 EMA τ=0.15 s；数据相机只对姿态做 EMA τ=0.08 s（位置精确），消除画面抖动又不引入标签偏置
+nav_vla_v3_data: 新增 data/episodes/coverage_v1（29 条）：s000 0.2/0.3/0.4 m/s 各 4；持续偏置 ±0.22 m 各 4（--path-offset/--offset-hold 0.6/--offset-blend 4，实测持偏段 cte +0.18±0.01 / −0.26±0.004）；窄垄 field_s100（clearance 1.10）与宽垄 field_s101（1.68）各 4；任务文件归档 configs/tasks/coverage/
+nav_vla_v3_train: runs/vla_qwen_cov_geom（geomfusion，field_v2+coverage_v1 共 52 条/48+4，15917/915 帧，30 epoch）；留出集恰为整组未见 s101 宽垄：best ADE 0.0915 m、CTE MAE 0.051 m、CTE corr 0.08（跨垄距外推仍弱）
+nav_vla_v3_eval: 0.4 m/s 4 初偏×{纯VLA, 雷达环} 8/8 成功无碰撞（data/eval_cov_geom）：纯 geom 横向末段 |CTE| 3–5 cm、回正 1.9–2.2 s（旧 geom3 为 1.17 m 撞作物）；geom_row 1.3–1.5 cm；全程 42–43 s、min_scan 1.16–1.37、均正常锁停

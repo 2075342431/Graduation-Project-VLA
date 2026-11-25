@@ -55,6 +55,26 @@ def yaw_from_quat(q):
     return math.atan2(2 * (q.w * q.z + q.x * q.y), 1 - 2 * (q.y * q.y + q.z * q.z))
 
 
+def path_errors(centerline, x, y, yaw):
+    """最近路径段的有符号横向误差（左正）与航向误差。"""
+    pts = [(float(px), float(py)) for px, py in centerline]
+    best = (float("inf"), 0.0, 0.0)
+    for (x0, y0), (x1, y1) in zip(pts[:-1], pts[1:]):
+        dx, dy = x1 - x0, y1 - y0
+        d2 = dx * dx + dy * dy
+        if d2 < 1e-9:
+            continue
+        a = max(0.0, min(1.0, ((x - x0) * dx + (y - y0) * dy) / d2))
+        px, py = x0 + a * dx, y0 + a * dy
+        dist = math.hypot(x - px, y - py)
+        if dist < best[0]:
+            seg_yaw = math.atan2(dy, dx)
+            cte = -(x - px) * math.sin(seg_yaw) + (y - py) * math.cos(seg_yaw)
+            heading = (yaw - seg_yaw + math.pi) % (2.0 * math.pi) - math.pi
+            best = (dist, cte, heading)
+    return best
+
+
 def image_to_bgr(msg):
     arr = np.frombuffer(msg.data, dtype=np.uint8).reshape(msg.height, msg.width, -1)
     if msg.encoding.lower() in ("rgb8", "rgba8"):
@@ -212,6 +232,13 @@ class Episode:
             a["split"] = self.task.get("split", "")
             a["trajectory_id"] = self.task.get("trajectory_id", self.task["name"])
             a["instruction_template_id"] = self.task.get("instruction_template_id", "")
+            a["instruction_variant_index"] = int(self.task.get("instruction_variant_index", -1))
+            a["lateral_offset"] = float(self.task.get("lateral_offset", 0.0))
+            a["yaw_offset"] = float(self.task.get("yaw_offset", 0.0))
+            a["path_offset"] = float(self.task.get("path_offset", 0.0))
+            a["target_speed"] = float(self.task.get("target_speed", 0.0))
+            a["offset_hold"] = float(self.task.get("offset_hold", 0.0))
+            a["offset_blend"] = float(self.task.get("offset_blend", 0.0))
             a["success"] = int(bool(success))
             a["status"] = status
             a["fps"] = self.fps
@@ -246,6 +273,15 @@ class Episode:
                 f.create_dataset("depth_valid", data=np.asarray(self.depth_valid, dtype=np.uint8))
                 f.attrs["depth_scale_mm"] = self.depth_scale_mm
 
+            cl = self.task.get("centerline") or []
+            cte = np.full((len(odom_at_img),), np.nan, dtype=np.float32)
+            herr = np.full((len(odom_at_img),), np.nan, dtype=np.float32)
+            if cl:
+                for k, row in enumerate(odom_at_img):
+                    if abs(row[0]) > 1e-9 or abs(row[1]) > 1e-9:
+                        _, cte[k], herr[k] = path_errors(cl, row[0], row[1], row[2])
+            f.create_dataset("cte", data=cte)
+            f.create_dataset("heading_err", data=herr)
             f.create_dataset("goal_ego", data=goal_ego, compression="gzip", compression_opts=4)
             f.create_dataset("odom_at_img", data=odom_at_img, compression="gzip", compression_opts=4)
             f.create_dataset("cmd_at_img", data=cmd_at_img, compression="gzip", compression_opts=4)
@@ -361,8 +397,14 @@ class Collector(Node):
             self.spin_until(lambda: False, 0.2, wall_guard=8.0)
         return True
 
-    def reset_and_seed(self, spawn):
+    def reset_and_seed(self, spawn, lateral=0.0, yaw_offset=0.0):
         spawn = list(spawn) + [0.0] * (3 - len(spawn))
+        if abs(lateral) > 1e-6 or abs(yaw_offset) > 1e-6:
+            # 正 lateral = 车头方向左侧；用于生成偏移后自己回正的数据。
+            yaw = float(spawn[2])
+            spawn[0] += -math.sin(yaw) * lateral
+            spawn[1] += math.cos(yaw) * lateral
+            spawn[2] += yaw_offset
         if self.reset_pose_pub.get_subscription_count() > 0:
             msg = Float64MultiArray()
             msg.data = [float(spawn[0]), float(spawn[1]), float(spawn[2])]
@@ -418,13 +460,8 @@ class Collector(Node):
             return False, "empty_centerline"
         if math.hypot(pts[-1][0] - goal[0], pts[-1][1] - goal[1]) > 0.25:
             pts.append(goal)
-        # 停靠任务：从起点直接斜穿到目标点，用长距离浅角度代替终点 90° 急转；
-        # 4WS 底盘在低速大舵角下会侧滑/回弹，急转极易把车甩进垄沟
-        if is_stop:
-            gx, gy = goal
-            x0, y0 = pts[0]
-            if abs(gy - y0) > 0.15 and math.hypot(gx - x0, gy - y0) > 1.0:
-                pts = [(x0, y0), goal]
+        # 停靠任务的任务 JSON 已给出「沿垄沟到目标 x，再横向进停靠区」的 L 形中心线；
+        # 不要在这里改成起点到目标的直线，否则示范会斜穿垄沟、丢掉回正行为。
         seg = []
         cum = [0.0]
         for (x0, y0), (x1, y1) in zip(pts[:-1], pts[1:]):
@@ -459,6 +496,27 @@ class Collector(Node):
                 if dist < best[0]:
                     best = (dist, cum[i] + a * d)
             return best[1]
+
+        def normal_at(s):
+            """路径左法线：用于把跟踪目标整体平移出中线（持续偏置）。"""
+            s = max(0.0, min(total, s))
+            for i, (x0, y0, x1, y1, d) in enumerate(seg):
+                if s <= cum[i + 1] + 1e-9:
+                    return -(y1 - y0) / d, (x1 - x0) / d
+            x0, y0, x1, y1, d = seg[-1]
+            return -(y1 - y0) / d, (x1 - x0) / d
+
+        base_speed = max(0.10, float(self.args.speed))
+        path_off = float(self.args.path_offset)
+        hold_s = max(0.0, min(1.0, float(self.args.offset_hold))) * total
+        blend_len = max(0.5, float(self.args.offset_blend))
+
+        def offset_at(s):
+            # 持续偏置后在最后几米线性收回中线，给后面帧一段回正示范
+            if abs(path_off) < 1e-6:
+                return 0.0
+            a = max(0.0, min(1.0, (hold_s + blend_len - s) / blend_len))
+            return path_off * a
 
         while rclpy.ok():
             rclpy.spin_once(self, timeout_sec=0.05)
@@ -506,16 +564,18 @@ class Collector(Node):
 
             # 沿（已平滑的）中心线纯跟踪；停靠任务在终点 1.2 m 内直接对准目标
             tx, ty = target_at(s + 0.9)
-            if is_stop and dist_goal < 1.2:
-                tx, ty = goal
+            off = offset_at(s + 0.9)
+            if off:
+                nx, ny = normal_at(s + 0.9)
+                tx, ty = tx + nx * off, ty + ny * off
             alpha = math.atan2(ty - y, tx - x) - yaw
             while alpha > math.pi:
                 alpha -= 2 * math.pi
             while alpha < -math.pi:
                 alpha += 2 * math.pi
             ld = max(math.hypot(tx - x, ty - y), 0.30)
-            speed = 0.28 * max(0.60, 1.0 - abs(alpha) / 1.0)
-            vcmd = float(max(0.20, min(0.32, speed)))
+            speed = base_speed * max(0.60, 1.0 - abs(alpha) / 1.0)
+            vcmd = float(max(0.70 * base_speed, min(1.15 * base_speed, speed)))
             # 4WS 在舵角快速正反切换时会侧滑甚至回弹：航向误差和角速度都先低通，
             # 并把角速度阻尼作用在滤波值上，避免把底盘速度噪声灌回舵角指令
             alpha_f += 0.35 * (alpha - alpha_f)
@@ -643,6 +703,21 @@ def main():
     ap.add_argument("--fps", type=float, default=5.0, help="图像采样率（仿真时间）")
     ap.add_argument("--max-episodes", type=int, default=0, help="0=全部")
     ap.add_argument("--repeat", type=int, default=1, help="任务列表重复次数（增加数据量）")
+    ap.add_argument("--variant-indices", default="",
+                    help="指令同义改写索引，如 0,1（留空=轮换全部）；SimLingo 留出测试用 --variant-indices 2")
+    ap.add_argument("--lateral-offset", type=float, default=0.0,
+                    help="出生点横向偏移（米，正=车头左侧），用于采集偏移回正示范")
+    ap.add_argument("--yaw-offset", type=float, default=0.0,
+                    help="出生点朝向偏移（弧度）")
+    ap.add_argument("--speed", type=float, default=0.4,
+                    help="专家巡航速度（m/s），转弯按航向误差降到 0.7 倍")
+    ap.add_argument("--path-offset", type=float, default=0.0,
+                    help="持续跟踪偏置（米，正=左）：让车沿中线旁 offset 行驶，"
+                         "最后 --offset-blend 米线性收回，出生点默认同步偏移")
+    ap.add_argument("--offset-hold", type=float, default=0.6,
+                    help="偏置保持到的路径比例（0–1），之后开始收回中线")
+    ap.add_argument("--offset-blend", type=float, default=4.0,
+                    help="回正过渡长度（米）")
     ap.add_argument("--continuous", action="store_true",
                     help="任务之间不回出生点（从上一终点继续，起始位姿更多样）")
     ap.add_argument("--goal-jitter", type=float, default=0.0,
@@ -653,12 +728,15 @@ def main():
                     help="覆盖任务超时（仿真秒），0=用任务文件")
     ap.add_argument("--self-test", action="store_true")
     ap.add_argument("--split", default="", help="只跑指定 split（train/val/unseen_layout）")
+    ap.add_argument("--task-type", default="", help="只跑指定任务类型，如 follow_furrow（逗号分隔可多选）")
     ap.add_argument("--layout", default="", help="只跑指定 layout_id")
     ap.add_argument("--lighting", default="",
                     help="覆盖任务里的 lighting_id（仅元数据；实际光照用桥接 --lighting）")
     ap.add_argument("--expert", choices=["nav2", "centerline"], default="nav2",
                     help="示范专家：nav2=宿主机 Nav2 action；centerline=任务中心线纯跟踪")
     args = ap.parse_args()
+    variant_pool = [int(v) for v in args.variant_indices.split(",") if v.strip()] \
+        if args.variant_indices.strip() else None
 
     if args.self_test:
         self_test(args.out)
@@ -669,6 +747,9 @@ def main():
         tasks = [t for t in tasks if t.get("split", "") == args.split]
     if args.layout:
         tasks = [t for t in tasks if t.get("layout_id", "") == args.layout]
+    if args.task_type.strip():
+        wanted = {x.strip() for x in args.task_type.split(",") if x.strip()}
+        tasks = [t for t in tasks if t.get("task_type", "") in wanted]
     if args.lighting:
         for t in tasks:
             t["lighting_id"] = args.lighting
@@ -703,19 +784,33 @@ def main():
     for task_i, task in enumerate(tasks):
         if args.max_episodes and saved >= args.max_episodes:
             break
-        variants = task.get("instructions")
+        variants = (task.get("instruction_variants_en")
+                    or task.get("instructions") or [])
         if variants:
             task = dict(task)
-            vi = (task_i // base_tasks) % len(variants)
+            pool = variant_pool or list(range(len(variants)))
+            vi = pool[(task_i // base_tasks) % len(pool)]
+            vi = min(vi, len(variants) - 1)
             task["instruction"] = variants[vi]
-            zh = task.get("instructions_zh")
+            task["instruction_variant_index"] = vi
+            zh = (task.get("instruction_variants_zh")
+                  or task.get("instructions_zh") or [])
             if zh and vi < len(zh):
                 task["instruction_zh"] = zh[vi]
+        task = dict(task)
+        spawn_lat = (float(args.lateral_offset) if abs(args.lateral_offset) > 1e-6
+                     else float(args.path_offset))
+        task["lateral_offset"] = spawn_lat
+        task["yaw_offset"] = float(args.yaw_offset)
+        task["path_offset"] = float(args.path_offset)
+        task["target_speed"] = float(args.speed)
+        task["offset_hold"] = float(args.offset_hold)
+        task["offset_blend"] = float(args.offset_blend)
         timeout = args.timeout or task["timeout_sim"]
         print(f"\ncollect: ==== {task['name']} -> {task['goal']} "
               f"(timeout {timeout:.0f} 仿真秒) ====", flush=True)
         if task_i == 0 or not args.continuous:
-            if not node.reset_and_seed(task["spawn"]):
+            if not node.reset_and_seed(task["spawn"], spawn_lat, args.yaw_offset):
                 print("collect: reset 失败，跳过", flush=True)
                 continue
         else:
@@ -732,7 +827,7 @@ def main():
             if path is not None:
                 saved += 1
             if not success:
-                node.reset_and_seed(task["spawn"])
+                node.reset_and_seed(task["spawn"], spawn_lat, args.yaw_offset)
             continue
 
         goal = NavigateToPose.Goal()
@@ -773,7 +868,7 @@ def main():
         if timed_out:
             node.spin_until(lambda: False, 1.0, wall_guard=10.0)
             node.stop(False, "timeout")
-            node.reset_and_seed(task["spawn"])
+            node.reset_and_seed(task["spawn"], args.lateral_offset, args.yaw_offset)
             continue
         status = res_fut.result().status
         success = status == GoalStatus.STATUS_SUCCEEDED
@@ -782,7 +877,7 @@ def main():
         if path is not None:
             saved += 1
         if not success:
-            node.reset_and_seed(task["spawn"])
+            node.reset_and_seed(task["spawn"], args.lateral_offset, args.yaw_offset)
 
     print(f"\ncollect: 完成，保存 {saved} 条 episode -> {node.out_dir}", flush=True)
     node.destroy_node()

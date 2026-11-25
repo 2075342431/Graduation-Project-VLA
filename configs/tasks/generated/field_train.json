@@ -7,7 +7,9 @@
     "field_s002",
     "field_s003",
     "field_s004",
-    "field_s005"
+    "field_s005",
+    "field_s100",
+    "field_s101"
   ],
   "timeout_sim": 120.0,
   "tasks": [
@@ -7577,6 +7579,2242 @@
       "lighting_id": "low_sun",
       "split": "train",
       "trajectory_id": "field_s005_f7_stop_right_r8",
+      "timeout_sim": 120.0
+    },
+    {
+      "name": "f0_follow",
+      "task_type": "follow_furrow",
+      "instruction": "Follow the current furrow straight ahead and stop at the headland.",
+      "instruction_zh": "沿当前垄沟一直向前，到地头停下。",
+      "instruction_template_id": "follow_furrow",
+      "instruction_variants_zh": [
+        "沿当前垄沟一直向前，到地头停下。",
+        "保持在这条垄沟里向前行驶，走到地头停住。",
+        "顺着垄沟直行，到前方地头就停。"
+      ],
+      "instruction_variants_en": [
+        "Follow the current furrow straight ahead and stop at the headland.",
+        "Keep driving down this furrow and stop at the end of the field.",
+        "Go straight along the furrow and stop when you reach the headland."
+      ],
+      "spawn": [
+        1.0,
+        3.3938,
+        0.0
+      ],
+      "goal": [
+        19.762,
+        3.3938,
+        0.0
+      ],
+      "centerline": [
+        [
+          1.0,
+          3.3938
+        ],
+        [
+          19.762,
+          3.3938
+        ]
+      ],
+      "stop_zone": {
+        "radius": 0.7,
+        "side": "center",
+        "target": null,
+        "target_index": null
+      },
+      "target": null,
+      "scene": "field",
+      "layout_id": "field_s100",
+      "layout_seed": 100,
+      "layout_json": "configs/scenes/field_s100.json",
+      "lighting_id": "overcast",
+      "split": "train",
+      "trajectory_id": "field_s100_f0_follow",
+      "timeout_sim": 120.0
+    },
+    {
+      "name": "f0_stop_left_r2",
+      "task_type": "stop_ridge_left",
+      "instruction": "Go forward to the head of ridge 2 on your left and stop there.",
+      "instruction_zh": "向前开到左侧第2条垄的垄头，在那里停下。",
+      "instruction_template_id": "stop_ridge_left",
+      "instruction_variants_zh": [
+        "沿垄沟向前，停在左侧第2条垄的起点。",
+        "向前开到左侧第2条垄的垄头，在那里停下。",
+        "在垄沟里前进，到左边第2条垄的起点停车。"
+      ],
+      "instruction_variants_en": [
+        "Drive along the furrow and stop at the start of ridge 2 on your left.",
+        "Go forward to the head of ridge 2 on your left and stop there.",
+        "Move down the furrow and pull up at the start of ridge 2 on the left."
+      ],
+      "spawn": [
+        1.0,
+        3.3938,
+        0.0
+      ],
+      "goal": [
+        3.0,
+        3.7938,
+        0.0
+      ],
+      "centerline": [
+        [
+          1.0,
+          3.3938
+        ],
+        [
+          3.0,
+          3.3938
+        ],
+        [
+          3.0,
+          3.7938
+        ]
+      ],
+      "stop_zone": {
+        "center": [
+          3.0,
+          3.7938
+        ],
+        "radius": 0.35,
+        "side": "left",
+        "target": "ridge_1",
+        "target_index": 2
+      },
+      "target": "ridge_1",
+      "scene": "field",
+      "layout_id": "field_s100",
+      "layout_seed": 100,
+      "layout_json": "configs/scenes/field_s100.json",
+      "lighting_id": "overcast",
+      "split": "train",
+      "trajectory_id": "field_s100_f0_stop_left_r2",
+      "timeout_sim": 120.0
+    },
+    {
+      "name": "f0_stop_right_r1",
+      "task_type": "stop_ridge_right",
+      "instruction": "Drive along the furrow and stop at the start of ridge 1 on your right.",
+      "instruction_zh": "沿垄沟向前，停在右侧第1条垄的起点。",
+      "instruction_template_id": "stop_ridge_right",
+      "instruction_variants_zh": [
+        "沿垄沟向前，停在右侧第1条垄的起点。",
+        "向前开到右侧第1条垄的垄头，在那里停下。",
+        "在垄沟里前进，到右边第1条垄的起点停车。"
+      ],
+      "instruction_variants_en": [
+        "Drive along the furrow and stop at the start of ridge 1 on your right.",
+        "Go forward to the head of ridge 1 on your right and stop there.",
+        "Move down the furrow and pull up at the start of ridge 1 on the right."
+      ],
+      "spawn": [
+        1.0,
+        3.3938,
+        0.0
+      ],
+      "goal": [
+        3.0,
+        2.9938,
+        0.0
+      ],
+      "centerline": [
+        [
+          1.0,
+          3.3938
+        ],
+        [
+          3.0,
+          3.3938
+        ],
+        [
+          3.0,
+          2.9938
+        ]
+      ],
+      "stop_zone": {
+        "center": [
+          3.0,
+          2.9938
+        ],
+        "radius": 0.35,
+        "side": "right",
+        "target": "ridge_0",
+        "target_index": 1
+      },
+      "target": "ridge_0",
+      "scene": "field",
+      "layout_id": "field_s100",
+      "layout_seed": 100,
+      "layout_json": "configs/scenes/field_s100.json",
+      "lighting_id": "overcast",
+      "split": "train",
+      "trajectory_id": "field_s100_f0_stop_right_r1",
+      "timeout_sim": 120.0
+    },
+    {
+      "name": "f1_follow",
+      "task_type": "follow_furrow",
+      "instruction": "Keep driving down this furrow and stop at the end of the field.",
+      "instruction_zh": "保持在这条垄沟里向前行驶，走到地头停住。",
+      "instruction_template_id": "follow_furrow",
+      "instruction_variants_zh": [
+        "沿当前垄沟一直向前，到地头停下。",
+        "保持在这条垄沟里向前行驶，走到地头停住。",
+        "顺着垄沟直行，到前方地头就停。"
+      ],
+      "instruction_variants_en": [
+        "Follow the current furrow straight ahead and stop at the headland.",
+        "Keep driving down this furrow and stop at the end of the field.",
+        "Go straight along the furrow and stop when you reach the headland."
+      ],
+      "spawn": [
+        1.0,
+        6.1815,
+        0.0
+      ],
+      "goal": [
+        19.762,
+        6.1815,
+        0.0
+      ],
+      "centerline": [
+        [
+          1.0,
+          6.1815
+        ],
+        [
+          19.762,
+          6.1815
+        ]
+      ],
+      "stop_zone": {
+        "radius": 0.7,
+        "side": "center",
+        "target": null,
+        "target_index": null
+      },
+      "target": null,
+      "scene": "field",
+      "layout_id": "field_s100",
+      "layout_seed": 100,
+      "layout_json": "configs/scenes/field_s100.json",
+      "lighting_id": "overcast",
+      "split": "train",
+      "trajectory_id": "field_s100_f1_follow",
+      "timeout_sim": 120.0
+    },
+    {
+      "name": "f1_stop_left_r3",
+      "task_type": "stop_ridge_left",
+      "instruction": "Drive along the furrow and stop at the start of ridge 3 on your left.",
+      "instruction_zh": "沿垄沟向前，停在左侧第3条垄的起点。",
+      "instruction_template_id": "stop_ridge_left",
+      "instruction_variants_zh": [
+        "沿垄沟向前，停在左侧第3条垄的起点。",
+        "向前开到左侧第3条垄的垄头，在那里停下。",
+        "在垄沟里前进，到左边第3条垄的起点停车。"
+      ],
+      "instruction_variants_en": [
+        "Drive along the furrow and stop at the start of ridge 3 on your left.",
+        "Go forward to the head of ridge 3 on your left and stop there.",
+        "Move down the furrow and pull up at the start of ridge 3 on the left."
+      ],
+      "spawn": [
+        1.0,
+        6.1815,
+        0.0
+      ],
+      "goal": [
+        3.0,
+        6.5815,
+        0.0
+      ],
+      "centerline": [
+        [
+          1.0,
+          6.1815
+        ],
+        [
+          3.0,
+          6.1815
+        ],
+        [
+          3.0,
+          6.5815
+        ]
+      ],
+      "stop_zone": {
+        "center": [
+          3.0,
+          6.5815
+        ],
+        "radius": 0.35,
+        "side": "left",
+        "target": "ridge_2",
+        "target_index": 3
+      },
+      "target": "ridge_2",
+      "scene": "field",
+      "layout_id": "field_s100",
+      "layout_seed": 100,
+      "layout_json": "configs/scenes/field_s100.json",
+      "lighting_id": "overcast",
+      "split": "train",
+      "trajectory_id": "field_s100_f1_stop_left_r3",
+      "timeout_sim": 120.0
+    },
+    {
+      "name": "f1_stop_right_r2",
+      "task_type": "stop_ridge_right",
+      "instruction": "Move down the furrow and pull up at the start of ridge 2 on the right.",
+      "instruction_zh": "在垄沟里前进，到右边第2条垄的起点停车。",
+      "instruction_template_id": "stop_ridge_right",
+      "instruction_variants_zh": [
+        "沿垄沟向前，停在右侧第2条垄的起点。",
+        "向前开到右侧第2条垄的垄头，在那里停下。",
+        "在垄沟里前进，到右边第2条垄的起点停车。"
+      ],
+      "instruction_variants_en": [
+        "Drive along the furrow and stop at the start of ridge 2 on your right.",
+        "Go forward to the head of ridge 2 on your right and stop there.",
+        "Move down the furrow and pull up at the start of ridge 2 on the right."
+      ],
+      "spawn": [
+        1.0,
+        6.1815,
+        0.0
+      ],
+      "goal": [
+        3.0,
+        5.7815,
+        0.0
+      ],
+      "centerline": [
+        [
+          1.0,
+          6.1815
+        ],
+        [
+          3.0,
+          6.1815
+        ],
+        [
+          3.0,
+          5.7815
+        ]
+      ],
+      "stop_zone": {
+        "center": [
+          3.0,
+          5.7815
+        ],
+        "radius": 0.35,
+        "side": "right",
+        "target": "ridge_1",
+        "target_index": 2
+      },
+      "target": "ridge_1",
+      "scene": "field",
+      "layout_id": "field_s100",
+      "layout_seed": 100,
+      "layout_json": "configs/scenes/field_s100.json",
+      "lighting_id": "overcast",
+      "split": "train",
+      "trajectory_id": "field_s100_f1_stop_right_r2",
+      "timeout_sim": 120.0
+    },
+    {
+      "name": "f2_follow",
+      "task_type": "follow_furrow",
+      "instruction": "Go straight along the furrow and stop when you reach the headland.",
+      "instruction_zh": "顺着垄沟直行，到前方地头就停。",
+      "instruction_template_id": "follow_furrow",
+      "instruction_variants_zh": [
+        "沿当前垄沟一直向前，到地头停下。",
+        "保持在这条垄沟里向前行驶，走到地头停住。",
+        "顺着垄沟直行，到前方地头就停。"
+      ],
+      "instruction_variants_en": [
+        "Follow the current furrow straight ahead and stop at the headland.",
+        "Keep driving down this furrow and stop at the end of the field.",
+        "Go straight along the furrow and stop when you reach the headland."
+      ],
+      "spawn": [
+        1.0,
+        8.9692,
+        0.0
+      ],
+      "goal": [
+        19.762,
+        8.9692,
+        0.0
+      ],
+      "centerline": [
+        [
+          1.0,
+          8.9692
+        ],
+        [
+          19.762,
+          8.9692
+        ]
+      ],
+      "stop_zone": {
+        "radius": 0.7,
+        "side": "center",
+        "target": null,
+        "target_index": null
+      },
+      "target": null,
+      "scene": "field",
+      "layout_id": "field_s100",
+      "layout_seed": 100,
+      "layout_json": "configs/scenes/field_s100.json",
+      "lighting_id": "overcast",
+      "split": "train",
+      "trajectory_id": "field_s100_f2_follow",
+      "timeout_sim": 120.0
+    },
+    {
+      "name": "f2_stop_left_r4",
+      "task_type": "stop_ridge_left",
+      "instruction": "Move down the furrow and pull up at the start of ridge 4 on the left.",
+      "instruction_zh": "在垄沟里前进，到左边第4条垄的起点停车。",
+      "instruction_template_id": "stop_ridge_left",
+      "instruction_variants_zh": [
+        "沿垄沟向前，停在左侧第4条垄的起点。",
+        "向前开到左侧第4条垄的垄头，在那里停下。",
+        "在垄沟里前进，到左边第4条垄的起点停车。"
+      ],
+      "instruction_variants_en": [
+        "Drive along the furrow and stop at the start of ridge 4 on your left.",
+        "Go forward to the head of ridge 4 on your left and stop there.",
+        "Move down the furrow and pull up at the start of ridge 4 on the left."
+      ],
+      "spawn": [
+        1.0,
+        8.9692,
+        0.0
+      ],
+      "goal": [
+        3.0,
+        9.3692,
+        0.0
+      ],
+      "centerline": [
+        [
+          1.0,
+          8.9692
+        ],
+        [
+          3.0,
+          8.9692
+        ],
+        [
+          3.0,
+          9.3692
+        ]
+      ],
+      "stop_zone": {
+        "center": [
+          3.0,
+          9.3692
+        ],
+        "radius": 0.35,
+        "side": "left",
+        "target": "ridge_3",
+        "target_index": 4
+      },
+      "target": "ridge_3",
+      "scene": "field",
+      "layout_id": "field_s100",
+      "layout_seed": 100,
+      "layout_json": "configs/scenes/field_s100.json",
+      "lighting_id": "overcast",
+      "split": "train",
+      "trajectory_id": "field_s100_f2_stop_left_r4",
+      "timeout_sim": 120.0
+    },
+    {
+      "name": "f2_stop_right_r3",
+      "task_type": "stop_ridge_right",
+      "instruction": "Go forward to the head of ridge 3 on your right and stop there.",
+      "instruction_zh": "向前开到右侧第3条垄的垄头，在那里停下。",
+      "instruction_template_id": "stop_ridge_right",
+      "instruction_variants_zh": [
+        "沿垄沟向前，停在右侧第3条垄的起点。",
+        "向前开到右侧第3条垄的垄头，在那里停下。",
+        "在垄沟里前进，到右边第3条垄的起点停车。"
+      ],
+      "instruction_variants_en": [
+        "Drive along the furrow and stop at the start of ridge 3 on your right.",
+        "Go forward to the head of ridge 3 on your right and stop there.",
+        "Move down the furrow and pull up at the start of ridge 3 on the right."
+      ],
+      "spawn": [
+        1.0,
+        8.9692,
+        0.0
+      ],
+      "goal": [
+        3.0,
+        8.5692,
+        0.0
+      ],
+      "centerline": [
+        [
+          1.0,
+          8.9692
+        ],
+        [
+          3.0,
+          8.9692
+        ],
+        [
+          3.0,
+          8.5692
+        ]
+      ],
+      "stop_zone": {
+        "center": [
+          3.0,
+          8.5692
+        ],
+        "radius": 0.35,
+        "side": "right",
+        "target": "ridge_2",
+        "target_index": 3
+      },
+      "target": "ridge_2",
+      "scene": "field",
+      "layout_id": "field_s100",
+      "layout_seed": 100,
+      "layout_json": "configs/scenes/field_s100.json",
+      "lighting_id": "overcast",
+      "split": "train",
+      "trajectory_id": "field_s100_f2_stop_right_r3",
+      "timeout_sim": 120.0
+    },
+    {
+      "name": "f3_follow",
+      "task_type": "follow_furrow",
+      "instruction": "Follow the current furrow straight ahead and stop at the headland.",
+      "instruction_zh": "沿当前垄沟一直向前，到地头停下。",
+      "instruction_template_id": "follow_furrow",
+      "instruction_variants_zh": [
+        "沿当前垄沟一直向前，到地头停下。",
+        "保持在这条垄沟里向前行驶，走到地头停住。",
+        "顺着垄沟直行，到前方地头就停。"
+      ],
+      "instruction_variants_en": [
+        "Follow the current furrow straight ahead and stop at the headland.",
+        "Keep driving down this furrow and stop at the end of the field.",
+        "Go straight along the furrow and stop when you reach the headland."
+      ],
+      "spawn": [
+        1.0,
+        11.7569,
+        0.0
+      ],
+      "goal": [
+        19.762,
+        11.7569,
+        0.0
+      ],
+      "centerline": [
+        [
+          1.0,
+          11.7569
+        ],
+        [
+          19.762,
+          11.7569
+        ]
+      ],
+      "stop_zone": {
+        "radius": 0.7,
+        "side": "center",
+        "target": null,
+        "target_index": null
+      },
+      "target": null,
+      "scene": "field",
+      "layout_id": "field_s100",
+      "layout_seed": 100,
+      "layout_json": "configs/scenes/field_s100.json",
+      "lighting_id": "overcast",
+      "split": "train",
+      "trajectory_id": "field_s100_f3_follow",
+      "timeout_sim": 120.0
+    },
+    {
+      "name": "f3_stop_left_r5",
+      "task_type": "stop_ridge_left",
+      "instruction": "Go forward to the head of ridge 5 on your left and stop there.",
+      "instruction_zh": "向前开到左侧第5条垄的垄头，在那里停下。",
+      "instruction_template_id": "stop_ridge_left",
+      "instruction_variants_zh": [
+        "沿垄沟向前，停在左侧第5条垄的起点。",
+        "向前开到左侧第5条垄的垄头，在那里停下。",
+        "在垄沟里前进，到左边第5条垄的起点停车。"
+      ],
+      "instruction_variants_en": [
+        "Drive along the furrow and stop at the start of ridge 5 on your left.",
+        "Go forward to the head of ridge 5 on your left and stop there.",
+        "Move down the furrow and pull up at the start of ridge 5 on the left."
+      ],
+      "spawn": [
+        1.0,
+        11.7569,
+        0.0
+      ],
+      "goal": [
+        3.0,
+        12.1569,
+        0.0
+      ],
+      "centerline": [
+        [
+          1.0,
+          11.7569
+        ],
+        [
+          3.0,
+          11.7569
+        ],
+        [
+          3.0,
+          12.1569
+        ]
+      ],
+      "stop_zone": {
+        "center": [
+          3.0,
+          12.1569
+        ],
+        "radius": 0.35,
+        "side": "left",
+        "target": "ridge_4",
+        "target_index": 5
+      },
+      "target": "ridge_4",
+      "scene": "field",
+      "layout_id": "field_s100",
+      "layout_seed": 100,
+      "layout_json": "configs/scenes/field_s100.json",
+      "lighting_id": "overcast",
+      "split": "train",
+      "trajectory_id": "field_s100_f3_stop_left_r5",
+      "timeout_sim": 120.0
+    },
+    {
+      "name": "f3_stop_right_r4",
+      "task_type": "stop_ridge_right",
+      "instruction": "Drive along the furrow and stop at the start of ridge 4 on your right.",
+      "instruction_zh": "沿垄沟向前，停在右侧第4条垄的起点。",
+      "instruction_template_id": "stop_ridge_right",
+      "instruction_variants_zh": [
+        "沿垄沟向前，停在右侧第4条垄的起点。",
+        "向前开到右侧第4条垄的垄头，在那里停下。",
+        "在垄沟里前进，到右边第4条垄的起点停车。"
+      ],
+      "instruction_variants_en": [
+        "Drive along the furrow and stop at the start of ridge 4 on your right.",
+        "Go forward to the head of ridge 4 on your right and stop there.",
+        "Move down the furrow and pull up at the start of ridge 4 on the right."
+      ],
+      "spawn": [
+        1.0,
+        11.7569,
+        0.0
+      ],
+      "goal": [
+        3.0,
+        11.3569,
+        0.0
+      ],
+      "centerline": [
+        [
+          1.0,
+          11.7569
+        ],
+        [
+          3.0,
+          11.7569
+        ],
+        [
+          3.0,
+          11.3569
+        ]
+      ],
+      "stop_zone": {
+        "center": [
+          3.0,
+          11.3569
+        ],
+        "radius": 0.35,
+        "side": "right",
+        "target": "ridge_3",
+        "target_index": 4
+      },
+      "target": "ridge_3",
+      "scene": "field",
+      "layout_id": "field_s100",
+      "layout_seed": 100,
+      "layout_json": "configs/scenes/field_s100.json",
+      "lighting_id": "overcast",
+      "split": "train",
+      "trajectory_id": "field_s100_f3_stop_right_r4",
+      "timeout_sim": 120.0
+    },
+    {
+      "name": "f4_follow",
+      "task_type": "follow_furrow",
+      "instruction": "Keep driving down this furrow and stop at the end of the field.",
+      "instruction_zh": "保持在这条垄沟里向前行驶，走到地头停住。",
+      "instruction_template_id": "follow_furrow",
+      "instruction_variants_zh": [
+        "沿当前垄沟一直向前，到地头停下。",
+        "保持在这条垄沟里向前行驶，走到地头停住。",
+        "顺着垄沟直行，到前方地头就停。"
+      ],
+      "instruction_variants_en": [
+        "Follow the current furrow straight ahead and stop at the headland.",
+        "Keep driving down this furrow and stop at the end of the field.",
+        "Go straight along the furrow and stop when you reach the headland."
+      ],
+      "spawn": [
+        1.0,
+        14.5445,
+        0.0
+      ],
+      "goal": [
+        19.762,
+        14.5445,
+        0.0
+      ],
+      "centerline": [
+        [
+          1.0,
+          14.5445
+        ],
+        [
+          19.762,
+          14.5445
+        ]
+      ],
+      "stop_zone": {
+        "radius": 0.7,
+        "side": "center",
+        "target": null,
+        "target_index": null
+      },
+      "target": null,
+      "scene": "field",
+      "layout_id": "field_s100",
+      "layout_seed": 100,
+      "layout_json": "configs/scenes/field_s100.json",
+      "lighting_id": "overcast",
+      "split": "train",
+      "trajectory_id": "field_s100_f4_follow",
+      "timeout_sim": 120.0
+    },
+    {
+      "name": "f4_stop_left_r6",
+      "task_type": "stop_ridge_left",
+      "instruction": "Drive along the furrow and stop at the start of ridge 6 on your left.",
+      "instruction_zh": "沿垄沟向前，停在左侧第6条垄的起点。",
+      "instruction_template_id": "stop_ridge_left",
+      "instruction_variants_zh": [
+        "沿垄沟向前，停在左侧第6条垄的起点。",
+        "向前开到左侧第6条垄的垄头，在那里停下。",
+        "在垄沟里前进，到左边第6条垄的起点停车。"
+      ],
+      "instruction_variants_en": [
+        "Drive along the furrow and stop at the start of ridge 6 on your left.",
+        "Go forward to the head of ridge 6 on your left and stop there.",
+        "Move down the furrow and pull up at the start of ridge 6 on the left."
+      ],
+      "spawn": [
+        1.0,
+        14.5445,
+        0.0
+      ],
+      "goal": [
+        3.0,
+        14.9445,
+        0.0
+      ],
+      "centerline": [
+        [
+          1.0,
+          14.5445
+        ],
+        [
+          3.0,
+          14.5445
+        ],
+        [
+          3.0,
+          14.9445
+        ]
+      ],
+      "stop_zone": {
+        "center": [
+          3.0,
+          14.9445
+        ],
+        "radius": 0.35,
+        "side": "left",
+        "target": "ridge_5",
+        "target_index": 6
+      },
+      "target": "ridge_5",
+      "scene": "field",
+      "layout_id": "field_s100",
+      "layout_seed": 100,
+      "layout_json": "configs/scenes/field_s100.json",
+      "lighting_id": "overcast",
+      "split": "train",
+      "trajectory_id": "field_s100_f4_stop_left_r6",
+      "timeout_sim": 120.0
+    },
+    {
+      "name": "f4_stop_right_r5",
+      "task_type": "stop_ridge_right",
+      "instruction": "Move down the furrow and pull up at the start of ridge 5 on the right.",
+      "instruction_zh": "在垄沟里前进，到右边第5条垄的起点停车。",
+      "instruction_template_id": "stop_ridge_right",
+      "instruction_variants_zh": [
+        "沿垄沟向前，停在右侧第5条垄的起点。",
+        "向前开到右侧第5条垄的垄头，在那里停下。",
+        "在垄沟里前进，到右边第5条垄的起点停车。"
+      ],
+      "instruction_variants_en": [
+        "Drive along the furrow and stop at the start of ridge 5 on your right.",
+        "Go forward to the head of ridge 5 on your right and stop there.",
+        "Move down the furrow and pull up at the start of ridge 5 on the right."
+      ],
+      "spawn": [
+        1.0,
+        14.5445,
+        0.0
+      ],
+      "goal": [
+        3.0,
+        14.1445,
+        0.0
+      ],
+      "centerline": [
+        [
+          1.0,
+          14.5445
+        ],
+        [
+          3.0,
+          14.5445
+        ],
+        [
+          3.0,
+          14.1445
+        ]
+      ],
+      "stop_zone": {
+        "center": [
+          3.0,
+          14.1445
+        ],
+        "radius": 0.35,
+        "side": "right",
+        "target": "ridge_4",
+        "target_index": 5
+      },
+      "target": "ridge_4",
+      "scene": "field",
+      "layout_id": "field_s100",
+      "layout_seed": 100,
+      "layout_json": "configs/scenes/field_s100.json",
+      "lighting_id": "overcast",
+      "split": "train",
+      "trajectory_id": "field_s100_f4_stop_right_r5",
+      "timeout_sim": 120.0
+    },
+    {
+      "name": "f5_follow",
+      "task_type": "follow_furrow",
+      "instruction": "Go straight along the furrow and stop when you reach the headland.",
+      "instruction_zh": "顺着垄沟直行，到前方地头就停。",
+      "instruction_template_id": "follow_furrow",
+      "instruction_variants_zh": [
+        "沿当前垄沟一直向前，到地头停下。",
+        "保持在这条垄沟里向前行驶，走到地头停住。",
+        "顺着垄沟直行，到前方地头就停。"
+      ],
+      "instruction_variants_en": [
+        "Follow the current furrow straight ahead and stop at the headland.",
+        "Keep driving down this furrow and stop at the end of the field.",
+        "Go straight along the furrow and stop when you reach the headland."
+      ],
+      "spawn": [
+        1.0,
+        17.3322,
+        0.0
+      ],
+      "goal": [
+        19.762,
+        17.3322,
+        0.0
+      ],
+      "centerline": [
+        [
+          1.0,
+          17.3322
+        ],
+        [
+          19.762,
+          17.3322
+        ]
+      ],
+      "stop_zone": {
+        "radius": 0.7,
+        "side": "center",
+        "target": null,
+        "target_index": null
+      },
+      "target": null,
+      "scene": "field",
+      "layout_id": "field_s100",
+      "layout_seed": 100,
+      "layout_json": "configs/scenes/field_s100.json",
+      "lighting_id": "overcast",
+      "split": "train",
+      "trajectory_id": "field_s100_f5_follow",
+      "timeout_sim": 120.0
+    },
+    {
+      "name": "f5_stop_left_r7",
+      "task_type": "stop_ridge_left",
+      "instruction": "Move down the furrow and pull up at the start of ridge 7 on the left.",
+      "instruction_zh": "在垄沟里前进，到左边第7条垄的起点停车。",
+      "instruction_template_id": "stop_ridge_left",
+      "instruction_variants_zh": [
+        "沿垄沟向前，停在左侧第7条垄的起点。",
+        "向前开到左侧第7条垄的垄头，在那里停下。",
+        "在垄沟里前进，到左边第7条垄的起点停车。"
+      ],
+      "instruction_variants_en": [
+        "Drive along the furrow and stop at the start of ridge 7 on your left.",
+        "Go forward to the head of ridge 7 on your left and stop there.",
+        "Move down the furrow and pull up at the start of ridge 7 on the left."
+      ],
+      "spawn": [
+        1.0,
+        17.3322,
+        0.0
+      ],
+      "goal": [
+        3.0,
+        17.7322,
+        0.0
+      ],
+      "centerline": [
+        [
+          1.0,
+          17.3322
+        ],
+        [
+          3.0,
+          17.3322
+        ],
+        [
+          3.0,
+          17.7322
+        ]
+      ],
+      "stop_zone": {
+        "center": [
+          3.0,
+          17.7322
+        ],
+        "radius": 0.35,
+        "side": "left",
+        "target": "ridge_6",
+        "target_index": 7
+      },
+      "target": "ridge_6",
+      "scene": "field",
+      "layout_id": "field_s100",
+      "layout_seed": 100,
+      "layout_json": "configs/scenes/field_s100.json",
+      "lighting_id": "overcast",
+      "split": "train",
+      "trajectory_id": "field_s100_f5_stop_left_r7",
+      "timeout_sim": 120.0
+    },
+    {
+      "name": "f5_stop_right_r6",
+      "task_type": "stop_ridge_right",
+      "instruction": "Go forward to the head of ridge 6 on your right and stop there.",
+      "instruction_zh": "向前开到右侧第6条垄的垄头，在那里停下。",
+      "instruction_template_id": "stop_ridge_right",
+      "instruction_variants_zh": [
+        "沿垄沟向前，停在右侧第6条垄的起点。",
+        "向前开到右侧第6条垄的垄头，在那里停下。",
+        "在垄沟里前进，到右边第6条垄的起点停车。"
+      ],
+      "instruction_variants_en": [
+        "Drive along the furrow and stop at the start of ridge 6 on your right.",
+        "Go forward to the head of ridge 6 on your right and stop there.",
+        "Move down the furrow and pull up at the start of ridge 6 on the right."
+      ],
+      "spawn": [
+        1.0,
+        17.3322,
+        0.0
+      ],
+      "goal": [
+        3.0,
+        16.9322,
+        0.0
+      ],
+      "centerline": [
+        [
+          1.0,
+          17.3322
+        ],
+        [
+          3.0,
+          17.3322
+        ],
+        [
+          3.0,
+          16.9322
+        ]
+      ],
+      "stop_zone": {
+        "center": [
+          3.0,
+          16.9322
+        ],
+        "radius": 0.35,
+        "side": "right",
+        "target": "ridge_5",
+        "target_index": 6
+      },
+      "target": "ridge_5",
+      "scene": "field",
+      "layout_id": "field_s100",
+      "layout_seed": 100,
+      "layout_json": "configs/scenes/field_s100.json",
+      "lighting_id": "overcast",
+      "split": "train",
+      "trajectory_id": "field_s100_f5_stop_right_r6",
+      "timeout_sim": 120.0
+    },
+    {
+      "name": "f6_follow",
+      "task_type": "follow_furrow",
+      "instruction": "Follow the current furrow straight ahead and stop at the headland.",
+      "instruction_zh": "沿当前垄沟一直向前，到地头停下。",
+      "instruction_template_id": "follow_furrow",
+      "instruction_variants_zh": [
+        "沿当前垄沟一直向前，到地头停下。",
+        "保持在这条垄沟里向前行驶，走到地头停住。",
+        "顺着垄沟直行，到前方地头就停。"
+      ],
+      "instruction_variants_en": [
+        "Follow the current furrow straight ahead and stop at the headland.",
+        "Keep driving down this furrow and stop at the end of the field.",
+        "Go straight along the furrow and stop when you reach the headland."
+      ],
+      "spawn": [
+        1.0,
+        20.1199,
+        0.0
+      ],
+      "goal": [
+        19.762,
+        20.1199,
+        0.0
+      ],
+      "centerline": [
+        [
+          1.0,
+          20.1199
+        ],
+        [
+          19.762,
+          20.1199
+        ]
+      ],
+      "stop_zone": {
+        "radius": 0.7,
+        "side": "center",
+        "target": null,
+        "target_index": null
+      },
+      "target": null,
+      "scene": "field",
+      "layout_id": "field_s100",
+      "layout_seed": 100,
+      "layout_json": "configs/scenes/field_s100.json",
+      "lighting_id": "overcast",
+      "split": "train",
+      "trajectory_id": "field_s100_f6_follow",
+      "timeout_sim": 120.0
+    },
+    {
+      "name": "f6_stop_left_r8",
+      "task_type": "stop_ridge_left",
+      "instruction": "Go forward to the head of ridge 8 on your left and stop there.",
+      "instruction_zh": "向前开到左侧第8条垄的垄头，在那里停下。",
+      "instruction_template_id": "stop_ridge_left",
+      "instruction_variants_zh": [
+        "沿垄沟向前，停在左侧第8条垄的起点。",
+        "向前开到左侧第8条垄的垄头，在那里停下。",
+        "在垄沟里前进，到左边第8条垄的起点停车。"
+      ],
+      "instruction_variants_en": [
+        "Drive along the furrow and stop at the start of ridge 8 on your left.",
+        "Go forward to the head of ridge 8 on your left and stop there.",
+        "Move down the furrow and pull up at the start of ridge 8 on the left."
+      ],
+      "spawn": [
+        1.0,
+        20.1199,
+        0.0
+      ],
+      "goal": [
+        3.0,
+        20.5199,
+        0.0
+      ],
+      "centerline": [
+        [
+          1.0,
+          20.1199
+        ],
+        [
+          3.0,
+          20.1199
+        ],
+        [
+          3.0,
+          20.5199
+        ]
+      ],
+      "stop_zone": {
+        "center": [
+          3.0,
+          20.5199
+        ],
+        "radius": 0.35,
+        "side": "left",
+        "target": "ridge_7",
+        "target_index": 8
+      },
+      "target": "ridge_7",
+      "scene": "field",
+      "layout_id": "field_s100",
+      "layout_seed": 100,
+      "layout_json": "configs/scenes/field_s100.json",
+      "lighting_id": "overcast",
+      "split": "train",
+      "trajectory_id": "field_s100_f6_stop_left_r8",
+      "timeout_sim": 120.0
+    },
+    {
+      "name": "f6_stop_right_r7",
+      "task_type": "stop_ridge_right",
+      "instruction": "Drive along the furrow and stop at the start of ridge 7 on your right.",
+      "instruction_zh": "沿垄沟向前，停在右侧第7条垄的起点。",
+      "instruction_template_id": "stop_ridge_right",
+      "instruction_variants_zh": [
+        "沿垄沟向前，停在右侧第7条垄的起点。",
+        "向前开到右侧第7条垄的垄头，在那里停下。",
+        "在垄沟里前进，到右边第7条垄的起点停车。"
+      ],
+      "instruction_variants_en": [
+        "Drive along the furrow and stop at the start of ridge 7 on your right.",
+        "Go forward to the head of ridge 7 on your right and stop there.",
+        "Move down the furrow and pull up at the start of ridge 7 on the right."
+      ],
+      "spawn": [
+        1.0,
+        20.1199,
+        0.0
+      ],
+      "goal": [
+        3.0,
+        19.7199,
+        0.0
+      ],
+      "centerline": [
+        [
+          1.0,
+          20.1199
+        ],
+        [
+          3.0,
+          20.1199
+        ],
+        [
+          3.0,
+          19.7199
+        ]
+      ],
+      "stop_zone": {
+        "center": [
+          3.0,
+          19.7199
+        ],
+        "radius": 0.35,
+        "side": "right",
+        "target": "ridge_6",
+        "target_index": 7
+      },
+      "target": "ridge_6",
+      "scene": "field",
+      "layout_id": "field_s100",
+      "layout_seed": 100,
+      "layout_json": "configs/scenes/field_s100.json",
+      "lighting_id": "overcast",
+      "split": "train",
+      "trajectory_id": "field_s100_f6_stop_right_r7",
+      "timeout_sim": 120.0
+    },
+    {
+      "name": "f0_follow",
+      "task_type": "follow_furrow",
+      "instruction": "Follow the current furrow straight ahead and stop at the headland.",
+      "instruction_zh": "沿当前垄沟一直向前，到地头停下。",
+      "instruction_template_id": "follow_furrow",
+      "instruction_variants_zh": [
+        "沿当前垄沟一直向前，到地头停下。",
+        "保持在这条垄沟里向前行驶，走到地头停住。",
+        "顺着垄沟直行，到前方地头就停。"
+      ],
+      "instruction_variants_en": [
+        "Follow the current furrow straight ahead and stop at the headland.",
+        "Keep driving down this furrow and stop at the end of the field.",
+        "Go straight along the furrow and stop when you reach the headland."
+      ],
+      "spawn": [
+        1.0,
+        4.0629,
+        0.0
+      ],
+      "goal": [
+        17.4408,
+        4.0629,
+        0.0
+      ],
+      "centerline": [
+        [
+          1.0,
+          4.0629
+        ],
+        [
+          17.4408,
+          4.0629
+        ]
+      ],
+      "stop_zone": {
+        "radius": 0.7,
+        "side": "center",
+        "target": null,
+        "target_index": null
+      },
+      "target": null,
+      "scene": "field",
+      "layout_id": "field_s101",
+      "layout_seed": 101,
+      "layout_json": "configs/scenes/field_s101.json",
+      "lighting_id": "low_sun",
+      "split": "train",
+      "trajectory_id": "field_s101_f0_follow",
+      "timeout_sim": 120.0
+    },
+    {
+      "name": "f0_stop_left_r2",
+      "task_type": "stop_ridge_left",
+      "instruction": "Go forward to the head of ridge 2 on your left and stop there.",
+      "instruction_zh": "向前开到左侧第2条垄的垄头，在那里停下。",
+      "instruction_template_id": "stop_ridge_left",
+      "instruction_variants_zh": [
+        "沿垄沟向前，停在左侧第2条垄的起点。",
+        "向前开到左侧第2条垄的垄头，在那里停下。",
+        "在垄沟里前进，到左边第2条垄的起点停车。"
+      ],
+      "instruction_variants_en": [
+        "Drive along the furrow and stop at the start of ridge 2 on your left.",
+        "Go forward to the head of ridge 2 on your left and stop there.",
+        "Move down the furrow and pull up at the start of ridge 2 on the left."
+      ],
+      "spawn": [
+        1.0,
+        4.0629,
+        0.0
+      ],
+      "goal": [
+        3.0,
+        5.0379,
+        0.0
+      ],
+      "centerline": [
+        [
+          1.0,
+          4.0629
+        ],
+        [
+          3.0,
+          4.0629
+        ],
+        [
+          3.0,
+          5.0379
+        ]
+      ],
+      "stop_zone": {
+        "center": [
+          3.0,
+          5.0379
+        ],
+        "radius": 0.35,
+        "side": "left",
+        "target": "ridge_1",
+        "target_index": 2
+      },
+      "target": "ridge_1",
+      "scene": "field",
+      "layout_id": "field_s101",
+      "layout_seed": 101,
+      "layout_json": "configs/scenes/field_s101.json",
+      "lighting_id": "low_sun",
+      "split": "train",
+      "trajectory_id": "field_s101_f0_stop_left_r2",
+      "timeout_sim": 120.0
+    },
+    {
+      "name": "f0_stop_right_r1",
+      "task_type": "stop_ridge_right",
+      "instruction": "Drive along the furrow and stop at the start of ridge 1 on your right.",
+      "instruction_zh": "沿垄沟向前，停在右侧第1条垄的起点。",
+      "instruction_template_id": "stop_ridge_right",
+      "instruction_variants_zh": [
+        "沿垄沟向前，停在右侧第1条垄的起点。",
+        "向前开到右侧第1条垄的垄头，在那里停下。",
+        "在垄沟里前进，到右边第1条垄的起点停车。"
+      ],
+      "instruction_variants_en": [
+        "Drive along the furrow and stop at the start of ridge 1 on your right.",
+        "Go forward to the head of ridge 1 on your right and stop there.",
+        "Move down the furrow and pull up at the start of ridge 1 on the right."
+      ],
+      "spawn": [
+        1.0,
+        4.0629,
+        0.0
+      ],
+      "goal": [
+        3.0,
+        3.0879,
+        0.0
+      ],
+      "centerline": [
+        [
+          1.0,
+          4.0629
+        ],
+        [
+          3.0,
+          4.0629
+        ],
+        [
+          3.0,
+          3.0879
+        ]
+      ],
+      "stop_zone": {
+        "center": [
+          3.0,
+          3.0879
+        ],
+        "radius": 0.35,
+        "side": "right",
+        "target": "ridge_0",
+        "target_index": 1
+      },
+      "target": "ridge_0",
+      "scene": "field",
+      "layout_id": "field_s101",
+      "layout_seed": 101,
+      "layout_json": "configs/scenes/field_s101.json",
+      "lighting_id": "low_sun",
+      "split": "train",
+      "trajectory_id": "field_s101_f0_stop_right_r1",
+      "timeout_sim": 120.0
+    },
+    {
+      "name": "f1_follow",
+      "task_type": "follow_furrow",
+      "instruction": "Keep driving down this furrow and stop at the end of the field.",
+      "instruction_zh": "保持在这条垄沟里向前行驶，走到地头停住。",
+      "instruction_template_id": "follow_furrow",
+      "instruction_variants_zh": [
+        "沿当前垄沟一直向前，到地头停下。",
+        "保持在这条垄沟里向前行驶，走到地头停住。",
+        "顺着垄沟直行，到前方地头就停。"
+      ],
+      "instruction_variants_en": [
+        "Follow the current furrow straight ahead and stop at the headland.",
+        "Keep driving down this furrow and stop at the end of the field.",
+        "Go straight along the furrow and stop when you reach the headland."
+      ],
+      "spawn": [
+        1.0,
+        8.1886,
+        0.0
+      ],
+      "goal": [
+        17.4408,
+        8.1886,
+        0.0
+      ],
+      "centerline": [
+        [
+          1.0,
+          8.1886
+        ],
+        [
+          17.4408,
+          8.1886
+        ]
+      ],
+      "stop_zone": {
+        "radius": 0.7,
+        "side": "center",
+        "target": null,
+        "target_index": null
+      },
+      "target": null,
+      "scene": "field",
+      "layout_id": "field_s101",
+      "layout_seed": 101,
+      "layout_json": "configs/scenes/field_s101.json",
+      "lighting_id": "low_sun",
+      "split": "train",
+      "trajectory_id": "field_s101_f1_follow",
+      "timeout_sim": 120.0
+    },
+    {
+      "name": "f1_stop_left_r3",
+      "task_type": "stop_ridge_left",
+      "instruction": "Drive along the furrow and stop at the start of ridge 3 on your left.",
+      "instruction_zh": "沿垄沟向前，停在左侧第3条垄的起点。",
+      "instruction_template_id": "stop_ridge_left",
+      "instruction_variants_zh": [
+        "沿垄沟向前，停在左侧第3条垄的起点。",
+        "向前开到左侧第3条垄的垄头，在那里停下。",
+        "在垄沟里前进，到左边第3条垄的起点停车。"
+      ],
+      "instruction_variants_en": [
+        "Drive along the furrow and stop at the start of ridge 3 on your left.",
+        "Go forward to the head of ridge 3 on your left and stop there.",
+        "Move down the furrow and pull up at the start of ridge 3 on the left."
+      ],
+      "spawn": [
+        1.0,
+        8.1886,
+        0.0
+      ],
+      "goal": [
+        3.0,
+        9.1636,
+        0.0
+      ],
+      "centerline": [
+        [
+          1.0,
+          8.1886
+        ],
+        [
+          3.0,
+          8.1886
+        ],
+        [
+          3.0,
+          9.1636
+        ]
+      ],
+      "stop_zone": {
+        "center": [
+          3.0,
+          9.1636
+        ],
+        "radius": 0.35,
+        "side": "left",
+        "target": "ridge_2",
+        "target_index": 3
+      },
+      "target": "ridge_2",
+      "scene": "field",
+      "layout_id": "field_s101",
+      "layout_seed": 101,
+      "layout_json": "configs/scenes/field_s101.json",
+      "lighting_id": "low_sun",
+      "split": "train",
+      "trajectory_id": "field_s101_f1_stop_left_r3",
+      "timeout_sim": 120.0
+    },
+    {
+      "name": "f1_stop_right_r2",
+      "task_type": "stop_ridge_right",
+      "instruction": "Move down the furrow and pull up at the start of ridge 2 on the right.",
+      "instruction_zh": "在垄沟里前进，到右边第2条垄的起点停车。",
+      "instruction_template_id": "stop_ridge_right",
+      "instruction_variants_zh": [
+        "沿垄沟向前，停在右侧第2条垄的起点。",
+        "向前开到右侧第2条垄的垄头，在那里停下。",
+        "在垄沟里前进，到右边第2条垄的起点停车。"
+      ],
+      "instruction_variants_en": [
+        "Drive along the furrow and stop at the start of ridge 2 on your right.",
+        "Go forward to the head of ridge 2 on your right and stop there.",
+        "Move down the furrow and pull up at the start of ridge 2 on the right."
+      ],
+      "spawn": [
+        1.0,
+        8.1886,
+        0.0
+      ],
+      "goal": [
+        3.0,
+        7.2136,
+        0.0
+      ],
+      "centerline": [
+        [
+          1.0,
+          8.1886
+        ],
+        [
+          3.0,
+          8.1886
+        ],
+        [
+          3.0,
+          7.2136
+        ]
+      ],
+      "stop_zone": {
+        "center": [
+          3.0,
+          7.2136
+        ],
+        "radius": 0.35,
+        "side": "right",
+        "target": "ridge_1",
+        "target_index": 2
+      },
+      "target": "ridge_1",
+      "scene": "field",
+      "layout_id": "field_s101",
+      "layout_seed": 101,
+      "layout_json": "configs/scenes/field_s101.json",
+      "lighting_id": "low_sun",
+      "split": "train",
+      "trajectory_id": "field_s101_f1_stop_right_r2",
+      "timeout_sim": 120.0
+    },
+    {
+      "name": "f2_follow",
+      "task_type": "follow_furrow",
+      "instruction": "Go straight along the furrow and stop when you reach the headland.",
+      "instruction_zh": "顺着垄沟直行，到前方地头就停。",
+      "instruction_template_id": "follow_furrow",
+      "instruction_variants_zh": [
+        "沿当前垄沟一直向前，到地头停下。",
+        "保持在这条垄沟里向前行驶，走到地头停住。",
+        "顺着垄沟直行，到前方地头就停。"
+      ],
+      "instruction_variants_en": [
+        "Follow the current furrow straight ahead and stop at the headland.",
+        "Keep driving down this furrow and stop at the end of the field.",
+        "Go straight along the furrow and stop when you reach the headland."
+      ],
+      "spawn": [
+        1.0,
+        12.3143,
+        0.0
+      ],
+      "goal": [
+        17.4408,
+        12.3143,
+        0.0
+      ],
+      "centerline": [
+        [
+          1.0,
+          12.3143
+        ],
+        [
+          17.4408,
+          12.3143
+        ]
+      ],
+      "stop_zone": {
+        "radius": 0.7,
+        "side": "center",
+        "target": null,
+        "target_index": null
+      },
+      "target": null,
+      "scene": "field",
+      "layout_id": "field_s101",
+      "layout_seed": 101,
+      "layout_json": "configs/scenes/field_s101.json",
+      "lighting_id": "low_sun",
+      "split": "train",
+      "trajectory_id": "field_s101_f2_follow",
+      "timeout_sim": 120.0
+    },
+    {
+      "name": "f2_stop_left_r4",
+      "task_type": "stop_ridge_left",
+      "instruction": "Move down the furrow and pull up at the start of ridge 4 on the left.",
+      "instruction_zh": "在垄沟里前进，到左边第4条垄的起点停车。",
+      "instruction_template_id": "stop_ridge_left",
+      "instruction_variants_zh": [
+        "沿垄沟向前，停在左侧第4条垄的起点。",
+        "向前开到左侧第4条垄的垄头，在那里停下。",
+        "在垄沟里前进，到左边第4条垄的起点停车。"
+      ],
+      "instruction_variants_en": [
+        "Drive along the furrow and stop at the start of ridge 4 on your left.",
+        "Go forward to the head of ridge 4 on your left and stop there.",
+        "Move down the furrow and pull up at the start of ridge 4 on the left."
+      ],
+      "spawn": [
+        1.0,
+        12.3143,
+        0.0
+      ],
+      "goal": [
+        3.0,
+        13.2893,
+        0.0
+      ],
+      "centerline": [
+        [
+          1.0,
+          12.3143
+        ],
+        [
+          3.0,
+          12.3143
+        ],
+        [
+          3.0,
+          13.2893
+        ]
+      ],
+      "stop_zone": {
+        "center": [
+          3.0,
+          13.2893
+        ],
+        "radius": 0.35,
+        "side": "left",
+        "target": "ridge_3",
+        "target_index": 4
+      },
+      "target": "ridge_3",
+      "scene": "field",
+      "layout_id": "field_s101",
+      "layout_seed": 101,
+      "layout_json": "configs/scenes/field_s101.json",
+      "lighting_id": "low_sun",
+      "split": "train",
+      "trajectory_id": "field_s101_f2_stop_left_r4",
+      "timeout_sim": 120.0
+    },
+    {
+      "name": "f2_stop_right_r3",
+      "task_type": "stop_ridge_right",
+      "instruction": "Go forward to the head of ridge 3 on your right and stop there.",
+      "instruction_zh": "向前开到右侧第3条垄的垄头，在那里停下。",
+      "instruction_template_id": "stop_ridge_right",
+      "instruction_variants_zh": [
+        "沿垄沟向前，停在右侧第3条垄的起点。",
+        "向前开到右侧第3条垄的垄头，在那里停下。",
+        "在垄沟里前进，到右边第3条垄的起点停车。"
+      ],
+      "instruction_variants_en": [
+        "Drive along the furrow and stop at the start of ridge 3 on your right.",
+        "Go forward to the head of ridge 3 on your right and stop there.",
+        "Move down the furrow and pull up at the start of ridge 3 on the right."
+      ],
+      "spawn": [
+        1.0,
+        12.3143,
+        0.0
+      ],
+      "goal": [
+        3.0,
+        11.3393,
+        0.0
+      ],
+      "centerline": [
+        [
+          1.0,
+          12.3143
+        ],
+        [
+          3.0,
+          12.3143
+        ],
+        [
+          3.0,
+          11.3393
+        ]
+      ],
+      "stop_zone": {
+        "center": [
+          3.0,
+          11.3393
+        ],
+        "radius": 0.35,
+        "side": "right",
+        "target": "ridge_2",
+        "target_index": 3
+      },
+      "target": "ridge_2",
+      "scene": "field",
+      "layout_id": "field_s101",
+      "layout_seed": 101,
+      "layout_json": "configs/scenes/field_s101.json",
+      "lighting_id": "low_sun",
+      "split": "train",
+      "trajectory_id": "field_s101_f2_stop_right_r3",
+      "timeout_sim": 120.0
+    },
+    {
+      "name": "f3_follow",
+      "task_type": "follow_furrow",
+      "instruction": "Follow the current furrow straight ahead and stop at the headland.",
+      "instruction_zh": "沿当前垄沟一直向前，到地头停下。",
+      "instruction_template_id": "follow_furrow",
+      "instruction_variants_zh": [
+        "沿当前垄沟一直向前，到地头停下。",
+        "保持在这条垄沟里向前行驶，走到地头停住。",
+        "顺着垄沟直行，到前方地头就停。"
+      ],
+      "instruction_variants_en": [
+        "Follow the current furrow straight ahead and stop at the headland.",
+        "Keep driving down this furrow and stop at the end of the field.",
+        "Go straight along the furrow and stop when you reach the headland."
+      ],
+      "spawn": [
+        1.0,
+        16.44,
+        0.0
+      ],
+      "goal": [
+        17.4408,
+        16.44,
+        0.0
+      ],
+      "centerline": [
+        [
+          1.0,
+          16.44
+        ],
+        [
+          17.4408,
+          16.44
+        ]
+      ],
+      "stop_zone": {
+        "radius": 0.7,
+        "side": "center",
+        "target": null,
+        "target_index": null
+      },
+      "target": null,
+      "scene": "field",
+      "layout_id": "field_s101",
+      "layout_seed": 101,
+      "layout_json": "configs/scenes/field_s101.json",
+      "lighting_id": "low_sun",
+      "split": "train",
+      "trajectory_id": "field_s101_f3_follow",
+      "timeout_sim": 120.0
+    },
+    {
+      "name": "f3_stop_left_r5",
+      "task_type": "stop_ridge_left",
+      "instruction": "Go forward to the head of ridge 5 on your left and stop there.",
+      "instruction_zh": "向前开到左侧第5条垄的垄头，在那里停下。",
+      "instruction_template_id": "stop_ridge_left",
+      "instruction_variants_zh": [
+        "沿垄沟向前，停在左侧第5条垄的起点。",
+        "向前开到左侧第5条垄的垄头，在那里停下。",
+        "在垄沟里前进，到左边第5条垄的起点停车。"
+      ],
+      "instruction_variants_en": [
+        "Drive along the furrow and stop at the start of ridge 5 on your left.",
+        "Go forward to the head of ridge 5 on your left and stop there.",
+        "Move down the furrow and pull up at the start of ridge 5 on the left."
+      ],
+      "spawn": [
+        1.0,
+        16.44,
+        0.0
+      ],
+      "goal": [
+        3.0,
+        17.415,
+        0.0
+      ],
+      "centerline": [
+        [
+          1.0,
+          16.44
+        ],
+        [
+          3.0,
+          16.44
+        ],
+        [
+          3.0,
+          17.415
+        ]
+      ],
+      "stop_zone": {
+        "center": [
+          3.0,
+          17.415
+        ],
+        "radius": 0.35,
+        "side": "left",
+        "target": "ridge_4",
+        "target_index": 5
+      },
+      "target": "ridge_4",
+      "scene": "field",
+      "layout_id": "field_s101",
+      "layout_seed": 101,
+      "layout_json": "configs/scenes/field_s101.json",
+      "lighting_id": "low_sun",
+      "split": "train",
+      "trajectory_id": "field_s101_f3_stop_left_r5",
+      "timeout_sim": 120.0
+    },
+    {
+      "name": "f3_stop_right_r4",
+      "task_type": "stop_ridge_right",
+      "instruction": "Drive along the furrow and stop at the start of ridge 4 on your right.",
+      "instruction_zh": "沿垄沟向前，停在右侧第4条垄的起点。",
+      "instruction_template_id": "stop_ridge_right",
+      "instruction_variants_zh": [
+        "沿垄沟向前，停在右侧第4条垄的起点。",
+        "向前开到右侧第4条垄的垄头，在那里停下。",
+        "在垄沟里前进，到右边第4条垄的起点停车。"
+      ],
+      "instruction_variants_en": [
+        "Drive along the furrow and stop at the start of ridge 4 on your right.",
+        "Go forward to the head of ridge 4 on your right and stop there.",
+        "Move down the furrow and pull up at the start of ridge 4 on the right."
+      ],
+      "spawn": [
+        1.0,
+        16.44,
+        0.0
+      ],
+      "goal": [
+        3.0,
+        15.465,
+        0.0
+      ],
+      "centerline": [
+        [
+          1.0,
+          16.44
+        ],
+        [
+          3.0,
+          16.44
+        ],
+        [
+          3.0,
+          15.465
+        ]
+      ],
+      "stop_zone": {
+        "center": [
+          3.0,
+          15.465
+        ],
+        "radius": 0.35,
+        "side": "right",
+        "target": "ridge_3",
+        "target_index": 4
+      },
+      "target": "ridge_3",
+      "scene": "field",
+      "layout_id": "field_s101",
+      "layout_seed": 101,
+      "layout_json": "configs/scenes/field_s101.json",
+      "lighting_id": "low_sun",
+      "split": "train",
+      "trajectory_id": "field_s101_f3_stop_right_r4",
+      "timeout_sim": 120.0
+    },
+    {
+      "name": "f4_follow",
+      "task_type": "follow_furrow",
+      "instruction": "Keep driving down this furrow and stop at the end of the field.",
+      "instruction_zh": "保持在这条垄沟里向前行驶，走到地头停住。",
+      "instruction_template_id": "follow_furrow",
+      "instruction_variants_zh": [
+        "沿当前垄沟一直向前，到地头停下。",
+        "保持在这条垄沟里向前行驶，走到地头停住。",
+        "顺着垄沟直行，到前方地头就停。"
+      ],
+      "instruction_variants_en": [
+        "Follow the current furrow straight ahead and stop at the headland.",
+        "Keep driving down this furrow and stop at the end of the field.",
+        "Go straight along the furrow and stop when you reach the headland."
+      ],
+      "spawn": [
+        1.0,
+        20.5657,
+        0.0
+      ],
+      "goal": [
+        17.4408,
+        20.5657,
+        0.0
+      ],
+      "centerline": [
+        [
+          1.0,
+          20.5657
+        ],
+        [
+          17.4408,
+          20.5657
+        ]
+      ],
+      "stop_zone": {
+        "radius": 0.7,
+        "side": "center",
+        "target": null,
+        "target_index": null
+      },
+      "target": null,
+      "scene": "field",
+      "layout_id": "field_s101",
+      "layout_seed": 101,
+      "layout_json": "configs/scenes/field_s101.json",
+      "lighting_id": "low_sun",
+      "split": "train",
+      "trajectory_id": "field_s101_f4_follow",
+      "timeout_sim": 120.0
+    },
+    {
+      "name": "f4_stop_left_r6",
+      "task_type": "stop_ridge_left",
+      "instruction": "Drive along the furrow and stop at the start of ridge 6 on your left.",
+      "instruction_zh": "沿垄沟向前，停在左侧第6条垄的起点。",
+      "instruction_template_id": "stop_ridge_left",
+      "instruction_variants_zh": [
+        "沿垄沟向前，停在左侧第6条垄的起点。",
+        "向前开到左侧第6条垄的垄头，在那里停下。",
+        "在垄沟里前进，到左边第6条垄的起点停车。"
+      ],
+      "instruction_variants_en": [
+        "Drive along the furrow and stop at the start of ridge 6 on your left.",
+        "Go forward to the head of ridge 6 on your left and stop there.",
+        "Move down the furrow and pull up at the start of ridge 6 on the left."
+      ],
+      "spawn": [
+        1.0,
+        20.5657,
+        0.0
+      ],
+      "goal": [
+        3.0,
+        21.5407,
+        0.0
+      ],
+      "centerline": [
+        [
+          1.0,
+          20.5657
+        ],
+        [
+          3.0,
+          20.5657
+        ],
+        [
+          3.0,
+          21.5407
+        ]
+      ],
+      "stop_zone": {
+        "center": [
+          3.0,
+          21.5407
+        ],
+        "radius": 0.35,
+        "side": "left",
+        "target": "ridge_5",
+        "target_index": 6
+      },
+      "target": "ridge_5",
+      "scene": "field",
+      "layout_id": "field_s101",
+      "layout_seed": 101,
+      "layout_json": "configs/scenes/field_s101.json",
+      "lighting_id": "low_sun",
+      "split": "train",
+      "trajectory_id": "field_s101_f4_stop_left_r6",
+      "timeout_sim": 120.0
+    },
+    {
+      "name": "f4_stop_right_r5",
+      "task_type": "stop_ridge_right",
+      "instruction": "Move down the furrow and pull up at the start of ridge 5 on the right.",
+      "instruction_zh": "在垄沟里前进，到右边第5条垄的起点停车。",
+      "instruction_template_id": "stop_ridge_right",
+      "instruction_variants_zh": [
+        "沿垄沟向前，停在右侧第5条垄的起点。",
+        "向前开到右侧第5条垄的垄头，在那里停下。",
+        "在垄沟里前进，到右边第5条垄的起点停车。"
+      ],
+      "instruction_variants_en": [
+        "Drive along the furrow and stop at the start of ridge 5 on your right.",
+        "Go forward to the head of ridge 5 on your right and stop there.",
+        "Move down the furrow and pull up at the start of ridge 5 on the right."
+      ],
+      "spawn": [
+        1.0,
+        20.5657,
+        0.0
+      ],
+      "goal": [
+        3.0,
+        19.5907,
+        0.0
+      ],
+      "centerline": [
+        [
+          1.0,
+          20.5657
+        ],
+        [
+          3.0,
+          20.5657
+        ],
+        [
+          3.0,
+          19.5907
+        ]
+      ],
+      "stop_zone": {
+        "center": [
+          3.0,
+          19.5907
+        ],
+        "radius": 0.35,
+        "side": "right",
+        "target": "ridge_4",
+        "target_index": 5
+      },
+      "target": "ridge_4",
+      "scene": "field",
+      "layout_id": "field_s101",
+      "layout_seed": 101,
+      "layout_json": "configs/scenes/field_s101.json",
+      "lighting_id": "low_sun",
+      "split": "train",
+      "trajectory_id": "field_s101_f4_stop_right_r5",
+      "timeout_sim": 120.0
+    },
+    {
+      "name": "f5_follow",
+      "task_type": "follow_furrow",
+      "instruction": "Go straight along the furrow and stop when you reach the headland.",
+      "instruction_zh": "顺着垄沟直行，到前方地头就停。",
+      "instruction_template_id": "follow_furrow",
+      "instruction_variants_zh": [
+        "沿当前垄沟一直向前，到地头停下。",
+        "保持在这条垄沟里向前行驶，走到地头停住。",
+        "顺着垄沟直行，到前方地头就停。"
+      ],
+      "instruction_variants_en": [
+        "Follow the current furrow straight ahead and stop at the headland.",
+        "Keep driving down this furrow and stop at the end of the field.",
+        "Go straight along the furrow and stop when you reach the headland."
+      ],
+      "spawn": [
+        1.0,
+        24.6914,
+        0.0
+      ],
+      "goal": [
+        17.4408,
+        24.6914,
+        0.0
+      ],
+      "centerline": [
+        [
+          1.0,
+          24.6914
+        ],
+        [
+          17.4408,
+          24.6914
+        ]
+      ],
+      "stop_zone": {
+        "radius": 0.7,
+        "side": "center",
+        "target": null,
+        "target_index": null
+      },
+      "target": null,
+      "scene": "field",
+      "layout_id": "field_s101",
+      "layout_seed": 101,
+      "layout_json": "configs/scenes/field_s101.json",
+      "lighting_id": "low_sun",
+      "split": "train",
+      "trajectory_id": "field_s101_f5_follow",
+      "timeout_sim": 120.0
+    },
+    {
+      "name": "f5_stop_left_r7",
+      "task_type": "stop_ridge_left",
+      "instruction": "Move down the furrow and pull up at the start of ridge 7 on the left.",
+      "instruction_zh": "在垄沟里前进，到左边第7条垄的起点停车。",
+      "instruction_template_id": "stop_ridge_left",
+      "instruction_variants_zh": [
+        "沿垄沟向前，停在左侧第7条垄的起点。",
+        "向前开到左侧第7条垄的垄头，在那里停下。",
+        "在垄沟里前进，到左边第7条垄的起点停车。"
+      ],
+      "instruction_variants_en": [
+        "Drive along the furrow and stop at the start of ridge 7 on your left.",
+        "Go forward to the head of ridge 7 on your left and stop there.",
+        "Move down the furrow and pull up at the start of ridge 7 on the left."
+      ],
+      "spawn": [
+        1.0,
+        24.6914,
+        0.0
+      ],
+      "goal": [
+        3.0,
+        25.6664,
+        0.0
+      ],
+      "centerline": [
+        [
+          1.0,
+          24.6914
+        ],
+        [
+          3.0,
+          24.6914
+        ],
+        [
+          3.0,
+          25.6664
+        ]
+      ],
+      "stop_zone": {
+        "center": [
+          3.0,
+          25.6664
+        ],
+        "radius": 0.35,
+        "side": "left",
+        "target": "ridge_6",
+        "target_index": 7
+      },
+      "target": "ridge_6",
+      "scene": "field",
+      "layout_id": "field_s101",
+      "layout_seed": 101,
+      "layout_json": "configs/scenes/field_s101.json",
+      "lighting_id": "low_sun",
+      "split": "train",
+      "trajectory_id": "field_s101_f5_stop_left_r7",
+      "timeout_sim": 120.0
+    },
+    {
+      "name": "f5_stop_right_r6",
+      "task_type": "stop_ridge_right",
+      "instruction": "Go forward to the head of ridge 6 on your right and stop there.",
+      "instruction_zh": "向前开到右侧第6条垄的垄头，在那里停下。",
+      "instruction_template_id": "stop_ridge_right",
+      "instruction_variants_zh": [
+        "沿垄沟向前，停在右侧第6条垄的起点。",
+        "向前开到右侧第6条垄的垄头，在那里停下。",
+        "在垄沟里前进，到右边第6条垄的起点停车。"
+      ],
+      "instruction_variants_en": [
+        "Drive along the furrow and stop at the start of ridge 6 on your right.",
+        "Go forward to the head of ridge 6 on your right and stop there.",
+        "Move down the furrow and pull up at the start of ridge 6 on the right."
+      ],
+      "spawn": [
+        1.0,
+        24.6914,
+        0.0
+      ],
+      "goal": [
+        3.0,
+        23.7164,
+        0.0
+      ],
+      "centerline": [
+        [
+          1.0,
+          24.6914
+        ],
+        [
+          3.0,
+          24.6914
+        ],
+        [
+          3.0,
+          23.7164
+        ]
+      ],
+      "stop_zone": {
+        "center": [
+          3.0,
+          23.7164
+        ],
+        "radius": 0.35,
+        "side": "right",
+        "target": "ridge_5",
+        "target_index": 6
+      },
+      "target": "ridge_5",
+      "scene": "field",
+      "layout_id": "field_s101",
+      "layout_seed": 101,
+      "layout_json": "configs/scenes/field_s101.json",
+      "lighting_id": "low_sun",
+      "split": "train",
+      "trajectory_id": "field_s101_f5_stop_right_r6",
       "timeout_sim": 120.0
     }
   ]
