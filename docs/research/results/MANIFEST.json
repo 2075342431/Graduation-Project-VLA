@@ -340,13 +340,20 @@
       "local_root": "data/qa/agrigen_v02_refined",
       "published_results": {
         "seed_sweep.json": "docs/research/results/agrigen_v02_refined/seed_sweep.json",
-        "greenhouse_navigation/summary.json": "docs/research/results/agrigen_v02_refined/greenhouse_navigation.json"
+        "greenhouse_navigation/summary.json": "docs/research/results/agrigen_v02_refined/greenhouse_navigation.json",
+        "field_navigation/summary.json": "docs/research/results/agrigen_v02_refined/field_navigation.json",
+        "bed_contact_probe.json": "docs/research/results/agrigen_v02_refined/bed_contact_probe.json"
       },
       "local_hdf5": [
         {
           "path": "greenhouse_navigation/greenhouse_transit_20261201_150310.h5",
           "bytes": 11193630,
           "sha256": "d920e7704189381908e1321053c333a2ad45a67c9fbc6499737bb3863c6133f6"
+        },
+        {
+          "path": "field_navigation/lane_01_follow_20261201_150752.h5",
+          "bytes": 11765303,
+          "sha256": "2bd746df9a34a6bfc04d8cb29d201ba72ff4a0b96cde48a06b08b67712f13c13"
         }
       ]
     }

@@ -1,0 +1,24 @@
+{
+  "obstacle_id": "bed_row_01",
+  "spawn": [
+    12.25,
+    5.54,
+    -1.5707963267948966
+  ],
+  "command_speed_m_s": 0.17,
+  "pose_xy": [
+    12.25064468383789,
+    5.138865947723389
+  ],
+  "before": {
+    "scene_id": "agri_ead292a90c228dcb9a93",
+    "stamp": 111.8,
+    "obstacle_contacts": 0
+  },
+  "after": {
+    "scene_id": "agri_ead292a90c228dcb9a93",
+    "stamp": 114.33333333333333,
+    "obstacle_contacts": 1
+  },
+  "contact_count_increment": 1
+}

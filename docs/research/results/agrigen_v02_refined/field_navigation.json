@@ -1,0 +1,28 @@
+{
+  "episodes": [
+    {
+      "task": "lane_01_follow",
+      "instruction": "Follow the lane to its end.",
+      "task_type": "follow_lane",
+      "path": "data/qa/agrigen_v02_refined/field_navigation/lane_01_follow_20261201_150752.h5",
+      "frames": 318,
+      "duration_sim": 105.666666666,
+      "success": true,
+      "status": "succeeded",
+      "layout_id": "layout_ce347b882f192262f7bc",
+      "lighting_id": "orchard_soft_daylight",
+      "split": "",
+      "trajectory_id": "",
+      "scene_id": "agri_ead292a90c228dcb9a93",
+      "base_layout_id": "layout_ce347b882f192262f7bc",
+      "plant_id": null,
+      "parking_zone_id": null,
+      "stopped_plant_id": null,
+      "wrong_object": false,
+      "obstacle_contact": false,
+      "final_dist": 0.10642150077707767,
+      "min_lidar_m": null,
+      "cte_mean_abs": 0.03910941221042951
+    }
+  ]
+}

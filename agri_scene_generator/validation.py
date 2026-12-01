@@ -105,6 +105,10 @@ def inspect_scene(scene):
         x0, y0, x1, y1 = area["bounds"]
         if not inside((x0, y0), terrain) or not inside((x1, y1), terrain):
             report(f"{area['kind']}: 田间作业区域超出地块", ((x0, y0), (x1, y1)))
+        if area["kind"] == "farm_road":
+            for ident, polygon in footprints.items():
+                if min(p[1] for p in polygon) < y1 - 1e-8:
+                    report(f"{ident}: 种植床占用田间道路", polygon)
 
     nav = scene.get("navigation")
     if nav:

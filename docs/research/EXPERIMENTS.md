@@ -42,6 +42,7 @@ B 的 Stop 正类 BCE 权重为 `317/241`，加权后的名义正负样本总量
 - V0.1 的 seed 42 果园完成三条中心线专家任务，共 478 帧。PhysX 接触探针捕获主动触树，旧果园 VLA checkpoint 的单条冒烟提前停车，终点距任务目标 4.39 m。[导航结果](results/agrigen_v01/navigation.json) · [触树](results/agrigen_v01/contact_probe.json) · [VLA 失败记录](results/agrigen_v01/vla_checkpoint_smoke.json)
 - V0.2 的平地果园完成沿行、地头换行和左右停靠四项专家任务。接触探针捕获端柱触碰，seed 0–31 均通过几何和导航净空校验。[场景配置与验收步骤](../../agri_scene_generator/MODERN_ORCHARD.md) · [导航结果](results/agrigen_v02/navigation.json) · [立柱接触](results/agrigen_v02/trellis_contact_probe.json) · [种子校验](results/agrigen_v02/seed_sweep.json)
 - 精修果园、大田与温室各在 seed 0–7 完成几何校验。温室中心通道有一次专家进出记录，244 帧，平均绝对 CTE 0.032 m、终点误差 0.141 m，无障碍物接触。[三类环境与复现步骤](../../agri_scene_generator/ENVIRONMENTS_V02.md) · [通行结果](results/agrigen_v02_refined/greenhouse_navigation.json) · [种子校验](results/agrigen_v02_refined/seed_sweep.json)
+- 大田 51 m 作业道完成一次专家沿行，318 帧，平均绝对 CTE 0.039 m、终点误差 0.106 m，无 PhysX 障碍物接触。该回合未记录有效的水平雷达最小距离。单独驶向垄坡时，接触计数从 0 增至 1。[大田通行](results/agrigen_v02_refined/field_navigation.json) · [垄坡接触](results/agrigen_v02_refined/bed_contact_probe.json)
 
 ## 复现入口
 

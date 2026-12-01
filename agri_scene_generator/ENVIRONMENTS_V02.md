@@ -2,7 +2,7 @@
 
 三类环境都以 YAML 生成，可以只做预览，也可以导出可搬移的 USD 目录。已有的 `modern_orchard` 继续用于复现已验收的果园基线。
 
-实拍原图和场景包位于仿真工作站。三种模板各在 seed 0–7 完成几何校验，温室中心通道完成一次专家进出测试，采集 244 帧，平均绝对 CTE 为 0.032 m，终点误差为 0.141 m，记录无障碍物接触。[校验和通行记录](../docs/research/results/agrigen_v02_refined/)
+实拍原图和场景包位于仿真工作站。几何校验、大田和温室的专家通行以及垄坡接触记录可在 Git 查看。[验收摘要](../docs/research/results/agrigen_v02_refined/)
 
 | 模板 | seed 42 的作业区 | 生效配置与产物 |
 | --- | --- | --- |
@@ -74,8 +74,9 @@ farm: {headland_depth: 3, service_road_width: 1.9}
 ## 工程验证
 
 - 13 项单元测试通过，含折线种植床占据图、门洞净空与原果园导航几何回归。
-- 三个新模板种子 0–7 的 24 组默认布局都通过检查。实测用普通 Python 导出 YAML 并修改成裸土果园、取消滴灌和立柱、关闭导航后，预览和完整导出的真值逐字节一致。弧形大田完成 USD 和地图导出，温室整包搬移通过资源依赖检查。 [种子检查记录](../data/qa/agrigen_v02_refined/seed_sweep.json)
-- Ranger 从温室近端门外沿中间通道驶出远端门。81.0 仿真秒，平均绝对 CTE 为 0.032 m，终点误差为 0.141 m，PhysX 障碍接触为 0。专家运行使用补光前的场景包，补光版的碰撞几何和导航任务一致。 [温室轨迹与评分](../data/qa/agrigen_v02_refined/greenhouse_navigation/summary.json)
+- 三个新模板种子 0–7 的 24 组默认布局都通过检查。实测用普通 Python 导出 YAML 并修改成裸土果园、取消滴灌和立柱、关闭导航后，预览和完整导出的真值逐字节一致。弧形大田完成 USD 和地图导出，温室整包搬移通过资源依赖检查。 [种子检查记录](../docs/research/results/agrigen_v02_refined/seed_sweep.json)
+- Ranger 从温室近端门外沿中间通道驶出远端门。81.0 仿真秒，平均绝对 CTE 为 0.032 m，终点误差为 0.141 m，PhysX 障碍接触为 0。专家运行使用补光前的场景包，补光版的碰撞几何和导航任务一致。 [温室轨迹与评分](../docs/research/results/agrigen_v02_refined/greenhouse_navigation.json)
+- Ranger 在大田的 51 m 作业道上完成沿行。105.7 仿真秒，平均绝对 CTE 为 0.039 m，终点误差为 0.106 m，PhysX 障碍接触为 0。随后单独驶向第一条垄坡，接触计数从 0 增至 1。沿行期间该车的水平雷达没有返回有效最小距离。 [大田轨迹与评分](../docs/research/results/agrigen_v02_refined/field_navigation.json) · [垄坡碰撞记录](../docs/research/results/agrigen_v02_refined/bed_contact_probe.json)
 
 复现穿棚时在两个终端启动以下命令，可将生成目录替换为自己的场景。
 
@@ -89,4 +90,6 @@ ROS_DOMAIN_ID=143 scripts/collect_episodes.sh --expert centerline --speed 0.43 -
   --tasks "$SCENE/tasks.json" --task-name greenhouse_transit --out data/qa/my_greenhouse_navigation
 ```
 
-残留的视觉限制包括果园三种树形共享同一结果期网格，远处低细节苹果树的剪影仍会重复，大田卷心菜近景能看出模型叶边风格。温室的棚膜使用通用 USD 材质和面积光近似，尚未做真实透射率或棚内照度标定。 [资产许可与尺寸](assets/LICENSES.md)
+大田复现采用 `smart_farm_seed_42` 场景，两个终端使用 `ROS_DOMAIN_ID=144`，桥接的 `--duration` 为 170，专家选 `--task-name lane_01_follow --speed 0.52`。
+
+残留的视觉限制包括果园三种树形共享同一结果期网格，远处低细节苹果树的剪影仍会重复，大田卷心菜近景能看出模型叶边风格。检查原苹果果实网格时，对 251 个去重并筛选的连通部分测得轴向包围盒中位数约为 2.2 × 2.5 × 4.6 cm。该尺寸仍来自原资产的窄冠缩放，尚未做独立果实标定。温室的棚膜使用通用 USD 材质和面积光近似，尚未做真实透射率或棚内照度标定。 [资产许可与尺寸](assets/LICENSES.md)
