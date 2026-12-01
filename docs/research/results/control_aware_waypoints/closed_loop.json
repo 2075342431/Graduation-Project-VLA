@@ -1,0 +1,1621 @@
+{
+  "T1": [
+    {
+      "checkpoint": "data/qa/control_aware_waypoints_kRfwMXEm/T1_equal/last.pt",
+      "scene_id": "agri_e41e3aae6f22d1811661",
+      "instruction": "Follow the current orchard lane straight ahead and stop at the headland.",
+      "run": "lane03_regression_equal",
+      "case": "lane03_regression",
+      "split": "regression",
+      "arm": "equal",
+      "task": "lane_03_follow",
+      "spawn": [
+        6.12,
+        14.34,
+        0.07
+      ],
+      "max_v_mps": 0.4,
+      "termination": "physx_contact",
+      "reference_length_m": 22.0,
+      "entered_goal_region": false,
+      "settled_at_goal": false,
+      "lock_before_entry": false,
+      "left_goal_after_entry": false,
+      "goal_radius_m": 0.4,
+      "goal_yaw_limit_deg": 180.0,
+      "success": false,
+      "duration_sim_s": 13.033333333000002,
+      "first_stop": null,
+      "farthest_advance_m": 4.324722175598144,
+      "final_pose": [
+        10.444722175598145,
+        16.601764678955078,
+        0.8582273632251958
+      ],
+      "final_distance_m": 17.68064462223136,
+      "speed_max_mps": 0.43748257781845185,
+      "speed_moving_median_mps": 0.40218201460511815,
+      "cte_mean_abs_m": 0.7022031603566826,
+      "cte_max_abs_m": 2.101764678955078,
+      "min_lidar_m": 0.4319615960121155,
+      "physx_obstacle_contact": true,
+      "prediction_frames": 186,
+      "peak_stop": 0.0022336887195706367,
+      "fallbacks": {
+        "goal_coordinates": false,
+        "row_follow": false,
+        "speed_override": false,
+        "fixed_distance_stop": false
+      },
+      "tracking_time_p05_p50_p95_s": [
+        1.4121822076040196,
+        1.4523702425302283,
+        1.5454967270809215
+      ],
+      "max_abs_yaw_deg": 49.172805775444836,
+      "approach_by_project_0p30": false,
+      "held_project_terminal_s": 0.0,
+      "project_goal_heading_error_deg": 49.17280577544484,
+      "project_success": false,
+      "project_advanced_past_goal": false,
+      "selection": {
+        "samples": 447,
+        "index_p05_p50_p95": [
+          2.824364415208039,
+          2.9047404850604566,
+          3.090993454161843
+        ],
+        "time_p05_p50_p95_s": [
+          1.4121822076040196,
+          1.4523702425302283,
+          1.5454967270809215
+        ],
+        "arc_p05_p50_p95_m": [
+          0.7,
+          0.7,
+          0.7
+        ],
+        "fraction_after_wp4": 0.0
+      },
+      "recording": "data/qa/control_aware_waypoints_kRfwMXEm/T1_modern_orchard_refined_seed_42_final/lane03_regression_equal",
+      "layout": "modern_orchard_refined_seed_42_final"
+    },
+    {
+      "checkpoint": "data/qa/control_aware_waypoints_kRfwMXEm/T1_near/last.pt",
+      "scene_id": "agri_e41e3aae6f22d1811661",
+      "instruction": "Follow the current orchard lane straight ahead and stop at the headland.",
+      "run": "lane03_regression_near",
+      "case": "lane03_regression",
+      "split": "regression",
+      "arm": "near",
+      "task": "lane_03_follow",
+      "spawn": [
+        6.12,
+        14.34,
+        0.07
+      ],
+      "max_v_mps": 0.4,
+      "termination": "model_stop",
+      "reference_length_m": 22.0,
+      "entered_goal_region": false,
+      "settled_at_goal": false,
+      "lock_before_entry": true,
+      "left_goal_after_entry": false,
+      "goal_radius_m": 0.4,
+      "goal_yaw_limit_deg": 180.0,
+      "success": false,
+      "duration_sim_s": 19.000000000000004,
+      "first_stop": [
+        17.400000000000002,
+        11.08468246459961,
+        18.279869079589844,
+        0.32501388932095215,
+        17.332494845874418
+      ],
+      "farthest_advance_m": 4.9874562072753905,
+      "final_pose": [
+        11.10745620727539,
+        18.35399055480957,
+        1.2395375661698376
+      ],
+      "final_distance_m": 17.326606101186698,
+      "speed_max_mps": 0.444628921408225,
+      "speed_moving_median_mps": 0.39879677088714205,
+      "cte_mean_abs_m": 1.5974673137330173,
+      "cte_max_abs_m": 3.8539905548095703,
+      "min_lidar_m": 0.4673748016357422,
+      "physx_obstacle_contact": false,
+      "prediction_frames": 261,
+      "peak_stop": 0.9950996041297913,
+      "fallbacks": {
+        "goal_coordinates": false,
+        "row_follow": false,
+        "speed_override": false,
+        "fixed_distance_stop": false
+      },
+      "tracking_time_p05_p50_p95_s": [
+        1.4386162505094486,
+        1.4876256957738332,
+        2.48640368851497
+      ],
+      "max_abs_yaw_deg": 71.02027108944971,
+      "approach_by_project_0p30": false,
+      "held_project_terminal_s": 0.0,
+      "project_goal_heading_error_deg": 71.02027108944971,
+      "project_success": false,
+      "project_advanced_past_goal": false,
+      "selection": {
+        "samples": 663,
+        "index_p05_p50_p95": [
+          2.8772325010188973,
+          2.9752513915476664,
+          4.97280737702994
+        ],
+        "time_p05_p50_p95_s": [
+          1.4386162505094486,
+          1.4876256957738332,
+          2.48640368851497
+        ],
+        "arc_p05_p50_p95_m": [
+          0.7,
+          0.7,
+          0.7
+        ],
+        "fraction_after_wp4": 0.07692307692307693
+      },
+      "recording": "data/qa/control_aware_waypoints_kRfwMXEm/T1_modern_orchard_refined_seed_42_final/lane03_regression_near",
+      "layout": "modern_orchard_refined_seed_42_final"
+    },
+    {
+      "checkpoint": "data/qa/control_aware_waypoints_kRfwMXEm/T1_equal/last.pt",
+      "scene_id": "agri_e41e3aae6f22d1811661",
+      "instruction": "Follow the current orchard lane straight ahead and stop at the headland.",
+      "run": "lane03_new_start_equal",
+      "case": "lane03_new_start",
+      "split": "unseen_start",
+      "arm": "equal",
+      "task": "lane_03_follow",
+      "spawn": [
+        6.4,
+        14.68,
+        -0.055
+      ],
+      "max_v_mps": 0.4,
+      "termination": "physx_contact",
+      "reference_length_m": 22.0,
+      "entered_goal_region": false,
+      "settled_at_goal": false,
+      "lock_before_entry": false,
+      "left_goal_after_entry": false,
+      "goal_radius_m": 0.4,
+      "goal_yaw_limit_deg": 180.0,
+      "success": false,
+      "duration_sim_s": 11.966666666999998,
+      "first_stop": null,
+      "farthest_advance_m": 4.33978042602539,
+      "final_pose": [
+        10.73978042602539,
+        16.2730712890625,
+        0.7145575174866617
+      ],
+      "final_distance_m": 17.351050732964676,
+      "speed_max_mps": 0.46812518060936026,
+      "speed_moving_median_mps": 0.4017244175602733,
+      "cte_mean_abs_m": 0.6918159607061104,
+      "cte_max_abs_m": 1.7730712890625,
+      "min_lidar_m": 0.37873873114585876,
+      "physx_obstacle_contact": true,
+      "prediction_frames": 173,
+      "peak_stop": 0.001639757538214326,
+      "fallbacks": {
+        "goal_coordinates": false,
+        "row_follow": false,
+        "speed_override": false,
+        "fixed_distance_stop": false
+      },
+      "tracking_time_p05_p50_p95_s": [
+        1.4041079561994558,
+        1.4538663776889953,
+        1.5183100323986078
+      ],
+      "max_abs_yaw_deg": 40.941129971331236,
+      "approach_by_project_0p30": false,
+      "held_project_terminal_s": 0.0,
+      "project_goal_heading_error_deg": 40.94112997133123,
+      "project_success": false,
+      "project_advanced_past_goal": false,
+      "selection": {
+        "samples": 367,
+        "index_p05_p50_p95": [
+          2.8082159123989117,
+          2.9077327553779906,
+          3.0366200647972157
+        ],
+        "time_p05_p50_p95_s": [
+          1.4041079561994558,
+          1.4538663776889953,
+          1.5183100323986078
+        ],
+        "arc_p05_p50_p95_m": [
+          0.7,
+          0.7,
+          0.7
+        ],
+        "fraction_after_wp4": 0.0
+      },
+      "recording": "data/qa/control_aware_waypoints_kRfwMXEm/T1_modern_orchard_refined_seed_42_final/lane03_new_start_equal",
+      "layout": "modern_orchard_refined_seed_42_final"
+    },
+    {
+      "checkpoint": "data/qa/control_aware_waypoints_kRfwMXEm/T1_near/last.pt",
+      "scene_id": "agri_e41e3aae6f22d1811661",
+      "instruction": "Follow the current orchard lane straight ahead and stop at the headland.",
+      "run": "lane03_new_start_near",
+      "case": "lane03_new_start",
+      "split": "unseen_start",
+      "arm": "near",
+      "task": "lane_03_follow",
+      "spawn": [
+        6.4,
+        14.68,
+        -0.055
+      ],
+      "max_v_mps": 0.4,
+      "termination": "physx_contact",
+      "reference_length_m": 22.0,
+      "entered_goal_region": false,
+      "settled_at_goal": false,
+      "lock_before_entry": false,
+      "left_goal_after_entry": false,
+      "goal_radius_m": 0.4,
+      "goal_yaw_limit_deg": 180.0,
+      "success": false,
+      "duration_sim_s": 11.966666666999991,
+      "first_stop": null,
+      "farthest_advance_m": 4.188921546936035,
+      "final_pose": [
+        10.588921546936035,
+        16.444067001342773,
+        0.8117777773605852
+      ],
+      "final_distance_m": 17.519276509161507,
+      "speed_max_mps": 0.4395827357263383,
+      "speed_moving_median_mps": 0.3997512516253266,
+      "cte_mean_abs_m": 0.7486048727646512,
+      "cte_max_abs_m": 1.9440670013427734,
+      "min_lidar_m": 0.35820016264915466,
+      "physx_obstacle_contact": true,
+      "prediction_frames": 180,
+      "peak_stop": 0.002136743627488613,
+      "fallbacks": {
+        "goal_coordinates": false,
+        "row_follow": false,
+        "speed_override": false,
+        "fixed_distance_stop": false
+      },
+      "tracking_time_p05_p50_p95_s": [
+        1.4444717364996689,
+        1.4703894544218463,
+        1.5137205339722855
+      ],
+      "max_abs_yaw_deg": 46.51144054527212,
+      "approach_by_project_0p30": false,
+      "held_project_terminal_s": 0.0,
+      "project_goal_heading_error_deg": 46.51144054527211,
+      "project_success": false,
+      "project_advanced_past_goal": false,
+      "selection": {
+        "samples": 447,
+        "index_p05_p50_p95": [
+          2.8889434729993377,
+          2.9407789088436926,
+          3.027441067944571
+        ],
+        "time_p05_p50_p95_s": [
+          1.4444717364996689,
+          1.4703894544218463,
+          1.5137205339722855
+        ],
+        "arc_p05_p50_p95_m": [
+          0.7,
+          0.7,
+          0.7
+        ],
+        "fraction_after_wp4": 0.0
+      },
+      "recording": "data/qa/control_aware_waypoints_kRfwMXEm/T1_modern_orchard_refined_seed_42_final/lane03_new_start_near",
+      "layout": "modern_orchard_refined_seed_42_final"
+    },
+    {
+      "checkpoint": "data/qa/control_aware_waypoints_kRfwMXEm/T1_near/last.pt",
+      "scene_id": "agri_08eb718fc0a281541e95",
+      "instruction": "Follow the current orchard lane straight ahead and stop at the headland.",
+      "run": "seed43_lane02_near",
+      "case": "seed43_lane02",
+      "split": "unseen_layout",
+      "arm": "near",
+      "task": "lane_02_follow",
+      "spawn": [
+        3.3,
+        9.59,
+        0.055
+      ],
+      "max_v_mps": 0.4,
+      "termination": "model_stop",
+      "reference_length_m": 22.0,
+      "entered_goal_region": false,
+      "settled_at_goal": false,
+      "lock_before_entry": true,
+      "left_goal_after_entry": false,
+      "goal_radius_m": 0.4,
+      "goal_yaw_limit_deg": 180.0,
+      "success": false,
+      "duration_sim_s": 2.1333333330000004,
+      "first_stop": [
+        0.5333333329999999,
+        3.299560546875,
+        9.59041690826416,
+        -0.02725501024791106,
+        21.70102622508696
+      ],
+      "farthest_advance_m": 0.007477712631225764,
+      "final_pose": [
+        3.3074777126312256,
+        9.591361045837402,
+        0.08947956018379474
+      ],
+      "final_distance_m": 21.69310234857543,
+      "speed_max_mps": 0.03197336173147575,
+      "speed_moving_median_mps": null,
+      "cte_mean_abs_m": 0.1591029167175293,
+      "cte_max_abs_m": 0.1599740982055664,
+      "min_lidar_m": 2.639305591583252,
+      "physx_obstacle_contact": false,
+      "prediction_frames": 3,
+      "peak_stop": 0.9876143932342529,
+      "fallbacks": {
+        "goal_coordinates": false,
+        "row_follow": false,
+        "speed_override": false,
+        "fixed_distance_stop": false
+      },
+      "tracking_time_p05_p50_p95_s": [
+        5.0,
+        5.0,
+        5.0
+      ],
+      "max_abs_yaw_deg": 5.161651784973818,
+      "approach_by_project_0p30": false,
+      "held_project_terminal_s": 0.0,
+      "project_goal_heading_error_deg": 5.126801151218285,
+      "project_success": false,
+      "project_advanced_past_goal": false,
+      "selection": {
+        "samples": 6,
+        "index_p05_p50_p95": [
+          10.0,
+          10.0,
+          10.0
+        ],
+        "time_p05_p50_p95_s": [
+          5.0,
+          5.0,
+          5.0
+        ],
+        "arc_p05_p50_p95_m": [
+          0.44962296964467546,
+          0.4536625430520619,
+          0.4865516753111889
+        ],
+        "fraction_after_wp4": 1.0
+      },
+      "recording": "data/qa/control_aware_waypoints_kRfwMXEm/T1_apple_orchard_seed_43/seed43_lane02_near",
+      "layout": "apple_orchard_seed_43"
+    },
+    {
+      "checkpoint": "data/qa/control_aware_waypoints_kRfwMXEm/T1_equal/last.pt",
+      "scene_id": "agri_08eb718fc0a281541e95",
+      "instruction": "Follow the current orchard lane straight ahead and stop at the headland.",
+      "run": "seed43_lane02_equal",
+      "case": "seed43_lane02",
+      "split": "unseen_layout",
+      "arm": "equal",
+      "task": "lane_02_follow",
+      "spawn": [
+        3.3,
+        9.59,
+        0.055
+      ],
+      "max_v_mps": 0.4,
+      "termination": "model_stop",
+      "reference_length_m": 22.0,
+      "entered_goal_region": false,
+      "settled_at_goal": false,
+      "lock_before_entry": true,
+      "left_goal_after_entry": false,
+      "goal_radius_m": 0.4,
+      "goal_yaw_limit_deg": 180.0,
+      "success": false,
+      "duration_sim_s": 3.033333333,
+      "first_stop": [
+        1.4000000000000004,
+        3.5998952388763428,
+        9.618365287780762,
+        0.3582300926664326,
+        21.40050960805673
+      ],
+      "farthest_advance_m": 0.3825742721557619,
+      "final_pose": [
+        3.681795597076416,
+        9.629714012145996,
+        0.12910086309879282
+      ],
+      "final_distance_m": 21.318543751478536,
+      "speed_max_mps": 0.36025448026277657,
+      "speed_moving_median_mps": 0.29186805505826513,
+      "cte_mean_abs_m": 0.13530918792053892,
+      "cte_max_abs_m": 0.16022014617919922,
+      "min_lidar_m": 2.432774066925049,
+      "physx_obstacle_contact": false,
+      "prediction_frames": 20,
+      "peak_stop": 0.9588464498519897,
+      "fallbacks": {
+        "goal_coordinates": false,
+        "row_follow": false,
+        "speed_override": false,
+        "fixed_distance_stop": false
+      },
+      "tracking_time_p05_p50_p95_s": [
+        1.6503014502523317,
+        3.125626572610993,
+        5.0
+      ],
+      "max_abs_yaw_deg": 7.396934587057059,
+      "approach_by_project_0p30": false,
+      "held_project_terminal_s": 0.0,
+      "project_goal_heading_error_deg": 7.39693458705705,
+      "project_success": false,
+      "project_advanced_past_goal": false,
+      "selection": {
+        "samples": 43,
+        "index_p05_p50_p95": [
+          3.3006029005046633,
+          6.251253145221986,
+          10.0
+        ],
+        "time_p05_p50_p95_s": [
+          1.6503014502523317,
+          3.125626572610993,
+          5.0
+        ],
+        "arc_p05_p50_p95_m": [
+          0.5931327833004866,
+          0.7,
+          0.7
+        ],
+        "fraction_after_wp4": 0.6744186046511628
+      },
+      "recording": "data/qa/control_aware_waypoints_kRfwMXEm/T1_apple_orchard_seed_43/seed43_lane02_equal",
+      "layout": "apple_orchard_seed_43"
+    }
+  ],
+  "T3": [
+    {
+      "arm": "Aplus",
+      "task": "fresh_right",
+      "layout": "orchard_s000",
+      "split": "recheck",
+      "trace": "data/qa/control_aware_waypoints_kRfwMXEm/orchard_s000/fresh_right_Aplus.h5",
+      "frame_count": 196,
+      "started_pose": [
+        -0.6697646975517273,
+        3.3000104427337646,
+        0.04499993524503231
+      ],
+      "termination": "timeout",
+      "goal_entered": true,
+      "enter_time_s": 13.266666667000003,
+      "lock_time_s": null,
+      "lock_distance_m": null,
+      "early_lock": false,
+      "left_zone_after_entry": true,
+      "in_zone_still_final_s": 0.0,
+      "in_wrong_zone_still_final_s": 0.0,
+      "wrong_goal_stop": false,
+      "settled_1s": false,
+      "settled_2s": false,
+      "passed_historical_judge": false,
+      "success": false,
+      "terminal_tail_s": 3.2666666660000026,
+      "final_distance_m": 0.8382541948721971,
+      "min_distance_m": 0.1366749197508281,
+      "max_p_outside_before_entry": 0.0007436684682033956,
+      "tree_contacts": 0,
+      "safety_stop": false,
+      "selection": {
+        "samples": 164,
+        "index_p05_p50_p95": [
+          4.9243907681744155,
+          5.410350983885602,
+          10.0
+        ],
+        "time_p05_p50_p95_s": [
+          2.4621953840872077,
+          2.705175491942801,
+          5.0
+        ],
+        "arc_p05_p50_p95_m": [
+          0.35865938952214704,
+          0.7,
+          0.7
+        ],
+        "fraction_after_wp4": 1.0
+      },
+      "min_lidar_m": 1.5679198503494263,
+      "historical_recheck": {
+        "reason": "model_stop",
+        "final_distance_m": 0.21882722857961642,
+        "settled_1s": true,
+        "success": true,
+        "brake": {
+          "type": "model_stop",
+          "sim_s": 14.366666667000004,
+          "distance_m": 0.2066170115485297,
+          "xy": [
+            2.9341700077056885,
+            2.745485544204712
+          ],
+          "planar_speed_at_trigger_mps": 0.11926622151190092,
+          "yaw_rate_at_trigger_rad_s": -0.11668074876070023,
+          "final_planar_speed_mps": 9.74738647126866e-05,
+          "settle_delay_s": 0.4000000000000057,
+          "observed_after_trigger_s": 1.4000000000000057,
+          "displacement_after_zero_m": 0.03842334418914738,
+          "settled_correct_1s": true
+        }
+      }
+    },
+    {
+      "arm": "Bmatched",
+      "task": "fresh_right",
+      "layout": "orchard_s000",
+      "split": "recheck",
+      "trace": "data/qa/control_aware_waypoints_kRfwMXEm/orchard_s000/fresh_right_Bmatched.h5",
+      "frame_count": 167,
+      "started_pose": [
+        -0.669702410697937,
+        3.3010621070861816,
+        0.04499596635989396
+      ],
+      "termination": "model_stop",
+      "goal_entered": true,
+      "enter_time_s": 14.166666666999998,
+      "lock_time_s": 14.666666666999998,
+      "lock_distance_m": 0.36103858560382257,
+      "early_lock": false,
+      "left_zone_after_entry": false,
+      "in_zone_still_final_s": 2.8999999999999986,
+      "in_wrong_zone_still_final_s": 0.0,
+      "wrong_goal_stop": false,
+      "settled_1s": true,
+      "settled_2s": true,
+      "passed_historical_judge": true,
+      "success": true,
+      "terminal_tail_s": 3.2666666670000026,
+      "final_distance_m": 0.33389228847053487,
+      "min_distance_m": 0.33389228847053487,
+      "max_p_outside_before_entry": 0.8193912506103516,
+      "tree_contacts": 0,
+      "safety_stop": false,
+      "selection": {
+        "samples": 134,
+        "index_p05_p50_p95": [
+          5.172844335470305,
+          6.11004833016697,
+          10.0
+        ],
+        "time_p05_p50_p95_s": [
+          2.5864221677351527,
+          3.055024165083485,
+          5.0
+        ],
+        "arc_p05_p50_p95_m": [
+          0.23503582509523077,
+          0.7,
+          0.7
+        ],
+        "fraction_after_wp4": 1.0
+      },
+      "min_lidar_m": 1.6630544662475586,
+      "historical_recheck": {
+        "reason": "model_stop",
+        "final_distance_m": 0.2765522892888683,
+        "settled_1s": false,
+        "success": false,
+        "brake": {
+          "type": "model_stop",
+          "sim_s": 15.266666665999992,
+          "distance_m": 0.2992998551949551,
+          "xy": [
+            2.708913564682007,
+            2.8665525913238525
+          ],
+          "planar_speed_at_trigger_mps": 0.07806784756069438,
+          "yaw_rate_at_trigger_rad_s": 0.2158142477273941,
+          "final_planar_speed_mps": 0.00014132297869707343,
+          "settle_delay_s": 0.5999999999999943,
+          "observed_after_trigger_s": 1.3000000010000008,
+          "displacement_after_zero_m": 0.026318264179017,
+          "settled_correct_1s": false
+        }
+      }
+    },
+    {
+      "arm": "Near",
+      "task": "fresh_right",
+      "layout": "orchard_s000",
+      "split": "recheck",
+      "trace": "data/qa/control_aware_waypoints_kRfwMXEm/orchard_s000/fresh_right_Near.h5",
+      "frame_count": 120,
+      "started_pose": [
+        -0.6681651473045349,
+        3.2957282066345215,
+        0.0428254567818494
+      ],
+      "termination": "model_stop",
+      "goal_entered": true,
+      "enter_time_s": 14.133333334,
+      "lock_time_s": 13.666666667000001,
+      "lock_distance_m": 0.4112318519307939,
+      "early_lock": true,
+      "left_zone_after_entry": false,
+      "in_zone_still_final_s": 2.600000001000005,
+      "in_wrong_zone_still_final_s": 0.0,
+      "wrong_goal_stop": false,
+      "settled_1s": true,
+      "settled_2s": true,
+      "passed_historical_judge": true,
+      "success": true,
+      "terminal_tail_s": 3.2666666670000026,
+      "final_distance_m": 0.39666144777739804,
+      "min_distance_m": 0.39666144777739804,
+      "max_p_outside_before_entry": 0.9986373782157898,
+      "tree_contacts": 0,
+      "safety_stop": false,
+      "selection": {
+        "samples": 88,
+        "index_p05_p50_p95": [
+          5.59309025743956,
+          6.398517321973391,
+          10.0
+        ],
+        "time_p05_p50_p95_s": [
+          2.79654512871978,
+          3.1992586609866955,
+          5.0
+        ],
+        "arc_p05_p50_p95_m": [
+          0.2923646636409912,
+          0.7,
+          0.7
+        ],
+        "fraction_after_wp4": 1.0
+      },
+      "min_lidar_m": 0.5815214514732361
+    },
+    {
+      "arm": "Cmatched",
+      "task": "fresh_right",
+      "layout": "orchard_s000",
+      "split": "recheck",
+      "trace": "data/qa/control_aware_waypoints_kRfwMXEm/orchard_s000/fresh_right_Cmatched.h5",
+      "frame_count": 216,
+      "started_pose": [
+        -0.6700693368911743,
+        3.299992084503174,
+        0.044997118577737284
+      ],
+      "termination": "model_stop",
+      "goal_entered": true,
+      "enter_time_s": 17.766666666999996,
+      "lock_time_s": 18.733333333000004,
+      "lock_distance_m": 0.28248618884985865,
+      "early_lock": false,
+      "left_zone_after_entry": false,
+      "in_zone_still_final_s": 3.100000001000012,
+      "in_wrong_zone_still_final_s": 0.0,
+      "wrong_goal_stop": false,
+      "settled_1s": true,
+      "settled_2s": true,
+      "passed_historical_judge": true,
+      "success": true,
+      "terminal_tail_s": 3.300000001000001,
+      "final_distance_m": 0.26900866251955907,
+      "min_distance_m": 0.26848037579297407,
+      "max_p_outside_before_entry": 0.05000864341855049,
+      "tree_contacts": 0,
+      "safety_stop": false,
+      "selection": {
+        "samples": 182,
+        "index_p05_p50_p95": [
+          5.166606269652269,
+          5.809574821252678,
+          10.0
+        ],
+        "time_p05_p50_p95_s": [
+          2.5833031348261346,
+          2.904787410626339,
+          5.0
+        ],
+        "arc_p05_p50_p95_m": [
+          0.28746662282040825,
+          0.7,
+          0.7
+        ],
+        "fraction_after_wp4": 1.0
+      },
+      "min_lidar_m": 1.5749235153198242
+    },
+    {
+      "arm": "Dmatched",
+      "task": "fresh_right",
+      "layout": "orchard_s000",
+      "split": "recheck",
+      "trace": "data/qa/control_aware_waypoints_kRfwMXEm/orchard_s000/fresh_right_Dmatched.h5",
+      "frame_count": 228,
+      "started_pose": [
+        -0.669819712638855,
+        3.297213077545166,
+        0.04470814156344927
+      ],
+      "termination": "timeout",
+      "goal_entered": true,
+      "enter_time_s": 15.233333333000004,
+      "lock_time_s": null,
+      "lock_distance_m": null,
+      "early_lock": false,
+      "left_zone_after_entry": false,
+      "in_zone_still_final_s": 3.1000000000000085,
+      "in_wrong_zone_still_final_s": 0.0,
+      "wrong_goal_stop": false,
+      "settled_1s": true,
+      "settled_2s": true,
+      "passed_historical_judge": false,
+      "success": false,
+      "terminal_tail_s": 3.299999999999997,
+      "final_distance_m": 0.14152603706615333,
+      "min_distance_m": 0.1244691613398876,
+      "max_p_outside_before_entry": 0.06315392255783081,
+      "tree_contacts": 0,
+      "safety_stop": false,
+      "selection": {
+        "samples": 194,
+        "index_p05_p50_p95": [
+          4.955682770590884,
+          6.334384096798054,
+          10.0
+        ],
+        "time_p05_p50_p95_s": [
+          2.477841385295442,
+          3.167192048399027,
+          5.0
+        ],
+        "arc_p05_p50_p95_m": [
+          0.41419446475681837,
+          0.7,
+          0.7
+        ],
+        "fraction_after_wp4": 1.0
+      },
+      "min_lidar_m": 2.2030553817749023
+    },
+    {
+      "arm": "Bmatched",
+      "task": "pair03_left",
+      "layout": "orchard_s000",
+      "split": "regression",
+      "trace": "data/qa/control_aware_waypoints_kRfwMXEm/orchard_s000/pair03_left_Bmatched.h5",
+      "frame_count": 136,
+      "started_pose": [
+        -0.09961775690317154,
+        3.472332000732422,
+        -0.011988882060072918
+      ],
+      "termination": "model_stop",
+      "goal_entered": false,
+      "enter_time_s": null,
+      "lock_time_s": 11.966666666999998,
+      "lock_distance_m": 0.4850339894356878,
+      "early_lock": true,
+      "left_zone_after_entry": false,
+      "in_zone_still_final_s": 0.0,
+      "in_wrong_zone_still_final_s": 0.0,
+      "wrong_goal_stop": false,
+      "settled_1s": false,
+      "settled_2s": false,
+      "passed_historical_judge": false,
+      "success": false,
+      "terminal_tail_s": 3.266666666000006,
+      "final_distance_m": 0.45768161486142117,
+      "min_distance_m": 0.45524552399848006,
+      "max_p_outside_before_entry": 0.9903505444526672,
+      "tree_contacts": 0,
+      "safety_stop": false,
+      "selection": {
+        "samples": 103,
+        "index_p05_p50_p95": [
+          5.6117186790237,
+          7.029860465643905,
+          10.0
+        ],
+        "time_p05_p50_p95_s": [
+          2.80585933951185,
+          3.5149302328219525,
+          5.0
+        ],
+        "arc_p05_p50_p95_m": [
+          0.23205516196985418,
+          0.7,
+          0.7
+        ],
+        "fraction_after_wp4": 1.0
+      },
+      "min_lidar_m": 2.5612194538116455
+    },
+    {
+      "arm": "Near",
+      "task": "pair03_left",
+      "layout": "orchard_s000",
+      "split": "regression",
+      "trace": "data/qa/control_aware_waypoints_kRfwMXEm/orchard_s000/pair03_left_Near.h5",
+      "frame_count": 148,
+      "started_pose": [
+        -0.09770301729440689,
+        3.4668755531311035,
+        -0.016068463031753098
+      ],
+      "termination": "model_stop",
+      "goal_entered": false,
+      "enter_time_s": null,
+      "lock_time_s": 11.933333333999997,
+      "lock_distance_m": 0.4790247366993358,
+      "early_lock": true,
+      "left_zone_after_entry": false,
+      "in_zone_still_final_s": 0.0,
+      "in_wrong_zone_still_final_s": 0.0,
+      "wrong_goal_stop": false,
+      "settled_1s": false,
+      "settled_2s": false,
+      "passed_historical_judge": false,
+      "success": false,
+      "terminal_tail_s": 3.3000000000000114,
+      "final_distance_m": 0.46278789124931635,
+      "min_distance_m": 0.46278789124931635,
+      "max_p_outside_before_entry": 0.9980212450027466,
+      "tree_contacts": 0,
+      "safety_stop": false,
+      "selection": {
+        "samples": 114,
+        "index_p05_p50_p95": [
+          5.634942609668587,
+          8.245503847587145,
+          10.0
+        ],
+        "time_p05_p50_p95_s": [
+          2.8174713048342936,
+          4.122751923793572,
+          5.0
+        ],
+        "arc_p05_p50_p95_m": [
+          0.1840682742174924,
+          0.7,
+          0.7
+        ],
+        "fraction_after_wp4": 1.0
+      },
+      "min_lidar_m": 2.7391340732574463
+    },
+    {
+      "arm": "Cmatched",
+      "task": "pair03_left",
+      "layout": "orchard_s000",
+      "split": "regression",
+      "trace": "data/qa/control_aware_waypoints_kRfwMXEm/orchard_s000/pair03_left_Cmatched.h5",
+      "frame_count": 180,
+      "started_pose": [
+        -0.09987802058458328,
+        3.466223955154419,
+        -0.011993336689746037
+      ],
+      "termination": "model_stop",
+      "goal_entered": true,
+      "enter_time_s": 14.433333333000007,
+      "lock_time_s": 14.866666667000004,
+      "lock_distance_m": 0.363899157224798,
+      "early_lock": false,
+      "left_zone_after_entry": false,
+      "in_zone_still_final_s": 2.800000001000001,
+      "in_wrong_zone_still_final_s": 0.0,
+      "wrong_goal_stop": false,
+      "settled_1s": true,
+      "settled_2s": true,
+      "passed_historical_judge": true,
+      "success": true,
+      "terminal_tail_s": 3.2666666670000097,
+      "final_distance_m": 0.3340561724588452,
+      "min_distance_m": 0.3340561724588452,
+      "max_p_outside_before_entry": 0.9909654855728149,
+      "tree_contacts": 0,
+      "safety_stop": false,
+      "selection": {
+        "samples": 147,
+        "index_p05_p50_p95": [
+          5.522159118403777,
+          6.209256490494608,
+          10.0
+        ],
+        "time_p05_p50_p95_s": [
+          2.7610795592018884,
+          3.104628245247304,
+          5.0
+        ],
+        "arc_p05_p50_p95_m": [
+          0.22252477184559424,
+          0.7,
+          0.7
+        ],
+        "fraction_after_wp4": 1.0
+      },
+      "min_lidar_m": 2.3522491455078125
+    },
+    {
+      "arm": "Dmatched",
+      "task": "pair03_left",
+      "layout": "orchard_s000",
+      "split": "regression",
+      "trace": "data/qa/control_aware_waypoints_kRfwMXEm/orchard_s000/pair03_left_Dmatched.h5",
+      "frame_count": 142,
+      "started_pose": [
+        -0.1000591292977333,
+        3.460130214691162,
+        -0.011988791627857901
+      ],
+      "termination": "model_stop",
+      "goal_entered": false,
+      "enter_time_s": null,
+      "lock_time_s": 11.23333333299999,
+      "lock_distance_m": 0.8101355583422107,
+      "early_lock": true,
+      "left_zone_after_entry": false,
+      "in_zone_still_final_s": 0.0,
+      "in_wrong_zone_still_final_s": 0.0,
+      "wrong_goal_stop": false,
+      "settled_1s": false,
+      "settled_2s": false,
+      "passed_historical_judge": false,
+      "success": false,
+      "terminal_tail_s": 3.2666666670000097,
+      "final_distance_m": 0.7891971283434515,
+      "min_distance_m": 0.7882513250472619,
+      "max_p_outside_before_entry": 0.879189133644104,
+      "tree_contacts": 0,
+      "safety_stop": false,
+      "selection": {
+        "samples": 109,
+        "index_p05_p50_p95": [
+          5.19672508599502,
+          5.735643186535982,
+          10.0
+        ],
+        "time_p05_p50_p95_s": [
+          2.59836254299751,
+          2.867821593267991,
+          5.0
+        ],
+        "arc_p05_p50_p95_m": [
+          0.3131125016955358,
+          0.7,
+          0.7
+        ],
+        "fraction_after_wp4": 1.0
+      },
+      "min_lidar_m": 1.1189149618148804
+    },
+    {
+      "arm": "Bmatched",
+      "task": "layout_left",
+      "layout": "orchard_s075",
+      "split": "unseen_layout",
+      "trace": "data/qa/control_aware_waypoints_kRfwMXEm/orchard_s075/layout_left_Bmatched.h5",
+      "frame_count": 138,
+      "started_pose": [
+        -0.049747366458177567,
+        3.4410059452056885,
+        0.024999872724635736
+      ],
+      "termination": "model_stop",
+      "goal_entered": false,
+      "enter_time_s": null,
+      "lock_time_s": 10.933333334,
+      "lock_distance_m": 1.0862282543811148,
+      "early_lock": true,
+      "left_zone_after_entry": false,
+      "in_zone_still_final_s": 0.0,
+      "in_wrong_zone_still_final_s": 0.0,
+      "wrong_goal_stop": false,
+      "settled_1s": false,
+      "settled_2s": false,
+      "passed_historical_judge": false,
+      "success": false,
+      "terminal_tail_s": 3.266666666999999,
+      "final_distance_m": 1.0641105259869632,
+      "min_distance_m": 1.0628282634494395,
+      "max_p_outside_before_entry": 0.9268394708633423,
+      "tree_contacts": 0,
+      "safety_stop": false,
+      "selection": {
+        "samples": 105,
+        "index_p05_p50_p95": [
+          4.968967364492622,
+          6.194004648389964,
+          10.0
+        ],
+        "time_p05_p50_p95_s": [
+          2.484483682246311,
+          3.097002324194982,
+          5.0
+        ],
+        "arc_p05_p50_p95_m": [
+          0.3205732544755246,
+          0.7,
+          0.7
+        ],
+        "fraction_after_wp4": 1.0
+      },
+      "min_lidar_m": 3.1157970428466797
+    },
+    {
+      "arm": "Near",
+      "task": "layout_left",
+      "layout": "orchard_s075",
+      "split": "unseen_layout",
+      "trace": "data/qa/control_aware_waypoints_kRfwMXEm/orchard_s075/layout_left_Near.h5",
+      "frame_count": 135,
+      "started_pose": [
+        -0.04840334504842758,
+        3.4452645778656006,
+        0.02832817000162146
+      ],
+      "termination": "model_stop",
+      "goal_entered": false,
+      "enter_time_s": null,
+      "lock_time_s": 10.233333332999997,
+      "lock_distance_m": 1.055249959758924,
+      "early_lock": true,
+      "left_zone_after_entry": false,
+      "in_zone_still_final_s": 0.0,
+      "in_wrong_zone_still_final_s": 0.0,
+      "wrong_goal_stop": false,
+      "settled_1s": false,
+      "settled_2s": false,
+      "passed_historical_judge": false,
+      "success": false,
+      "terminal_tail_s": 3.200000000000003,
+      "final_distance_m": 1.0423244302044732,
+      "min_distance_m": 1.0421157891023687,
+      "max_p_outside_before_entry": 0.9870920181274414,
+      "tree_contacts": 0,
+      "safety_stop": false,
+      "selection": {
+        "samples": 102,
+        "index_p05_p50_p95": [
+          5.426871360725061,
+          7.346288287153222,
+          10.0
+        ],
+        "time_p05_p50_p95_s": [
+          2.7134356803625304,
+          3.673144143576611,
+          5.0
+        ],
+        "arc_p05_p50_p95_m": [
+          0.43512184016840394,
+          0.7,
+          0.7
+        ],
+        "fraction_after_wp4": 1.0
+      },
+      "min_lidar_m": 3.308964252471924
+    },
+    {
+      "arm": "Bmatched",
+      "task": "layout_right",
+      "layout": "orchard_s075",
+      "split": "unseen_layout",
+      "trace": "data/qa/control_aware_waypoints_kRfwMXEm/orchard_s075/layout_right_Bmatched.h5",
+      "frame_count": 180,
+      "started_pose": [
+        -0.05006788671016693,
+        3.447889804840088,
+        0.025373405498013663
+      ],
+      "termination": "model_stop",
+      "goal_entered": true,
+      "enter_time_s": 12.700000001,
+      "lock_time_s": 14.700000001,
+      "lock_distance_m": 0.24987442592713238,
+      "early_lock": false,
+      "left_zone_after_entry": false,
+      "in_zone_still_final_s": 2.899999999000002,
+      "in_wrong_zone_still_final_s": 0.0,
+      "wrong_goal_stop": false,
+      "settled_1s": true,
+      "settled_2s": true,
+      "passed_historical_judge": true,
+      "success": true,
+      "terminal_tail_s": 3.2999999990000006,
+      "final_distance_m": 0.24253592734350923,
+      "min_distance_m": 0.23442978389558214,
+      "max_p_outside_before_entry": 0.22554785013198853,
+      "tree_contacts": 0,
+      "safety_stop": false,
+      "selection": {
+        "samples": 146,
+        "index_p05_p50_p95": [
+          5.326384904320313,
+          10.0,
+          10.0
+        ],
+        "time_p05_p50_p95_s": [
+          2.6631924521601564,
+          5.0,
+          5.0
+        ],
+        "arc_p05_p50_p95_m": [
+          0.15441423783314787,
+          0.6470289380160495,
+          0.7
+        ],
+        "fraction_after_wp4": 1.0
+      },
+      "min_lidar_m": 2.1587185859680176
+    },
+    {
+      "arm": "Near",
+      "task": "layout_right",
+      "layout": "orchard_s075",
+      "split": "unseen_layout",
+      "trace": "data/qa/control_aware_waypoints_kRfwMXEm/orchard_s075/layout_right_Near.h5",
+      "frame_count": 154,
+      "started_pose": [
+        -0.04945772886276245,
+        3.4417686462402344,
+        0.02698736937756881
+      ],
+      "termination": "model_stop",
+      "goal_entered": false,
+      "enter_time_s": null,
+      "lock_time_s": 12.033333334000005,
+      "lock_distance_m": 0.41621346551265925,
+      "early_lock": true,
+      "left_zone_after_entry": false,
+      "in_zone_still_final_s": 0.0,
+      "in_wrong_zone_still_final_s": 0.0,
+      "wrong_goal_stop": false,
+      "settled_1s": false,
+      "settled_2s": false,
+      "passed_historical_judge": false,
+      "success": false,
+      "terminal_tail_s": 3.299999999999997,
+      "final_distance_m": 0.4081766011178839,
+      "min_distance_m": 0.40814963064547577,
+      "max_p_outside_before_entry": 0.9876108765602112,
+      "tree_contacts": 0,
+      "safety_stop": false,
+      "selection": {
+        "samples": 120,
+        "index_p05_p50_p95": [
+          5.685323339315226,
+          6.867243482699605,
+          10.0
+        ],
+        "time_p05_p50_p95_s": [
+          2.842661669657613,
+          3.4336217413498025,
+          5.0
+        ],
+        "arc_p05_p50_p95_m": [
+          0.29415543264278277,
+          0.7,
+          0.7
+        ],
+        "fraction_after_wp4": 1.0
+      },
+      "min_lidar_m": 0.7134861946105957
+    }
+  ],
+  "training": {
+    "T1": {
+      "matched": {
+        "seed": 0,
+        "optimizer_steps": 672,
+        "batch_sizes": {
+          "48": 648,
+          "33": 24
+        },
+        "initial_weights_sha256": "4e92ae90e0c7222a7f60113f4a8539b8eb4c2e40ea1d2879f2742511b315c2c9",
+        "learning_rates": [
+          0.0003,
+          0.00029871672920607153,
+          0.0002948888739433602,
+          0.000288581929876693,
+          0.0002799038105676658,
+          0.00026900300104368524,
+          0.0002560660171779821,
+          0.00024131421435130812,
+          0.00022500000000000002,
+          0.00020740251485476348,
+          0.00018882285676537813,
+          0.00016957892883300778,
+          0.00015000000000000001,
+          0.00013042107116699228,
+          0.00011117714323462191,
+          9.259748514523657e-05,
+          7.500000000000003e-05,
+          5.86857856486919e-05,
+          4.393398282201788e-05,
+          3.099699895631474e-05,
+          2.0096189432334194e-05,
+          1.1418070123306989e-05,
+          5.11112605663977e-06,
+          1.2832707939284424e-06
+        ],
+        "schedule": "cosine_per_epoch",
+        "stop_loss_weight": 0.5,
+        "stop_positive_bce_weight": 3.0
+      },
+      "train": [
+        "data/qa/refined_orchard_retrain_3xIacmjL/episodes/centered_lane02.h5",
+        "data/qa/refined_orchard_retrain_3xIacmjL/episodes/centered_live_lane01.h5",
+        "data/qa/refined_orchard_retrain_3xIacmjL/episodes/negative_lane01.h5",
+        "data/qa/refined_orchard_retrain_3xIacmjL/episodes/positive_lane01.h5",
+        "data/qa/refined_orchard_retrain_3xIacmjL/episodes/positive_lane02.h5"
+      ],
+      "val": [
+        "data/qa/refined_orchard_retrain_3xIacmjL/episodes/negative_lane02.h5"
+      ],
+      "horizon_equal": [
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        1.0
+      ],
+      "horizon_near": [
+        1.2999999523162842,
+        1.2999999523162842,
+        1.2999999523162842,
+        1.2999999523162842,
+        0.800000011920929,
+        0.800000011920929,
+        0.800000011920929,
+        0.800000011920929,
+        0.800000011920929,
+        0.800000011920929
+      ]
+    },
+    "T3": [
+      {
+        "seed": 0,
+        "shared": {
+          "optimizer_steps": 1440,
+          "batch_sizes": {
+            "48": 1440
+          },
+          "initial_weights_sha256": "65b3149078790770198a1ef03d973a751cc810f0ea235f6926bfb902483c64b0",
+          "learning_rate": 0.001,
+          "schedule": "constant",
+          "stop_loss_weight": 0.25,
+          "positive_bce_weight": 1.3153526782989502,
+          "tail_handling": "carry_to_next_batch"
+        },
+        "sampling": {
+          "Aplus": {
+            "original": {
+              "positive": 27269,
+              "negative": 41851,
+              "unique_rows": 502
+            },
+            "dynamic": {
+              "positive": 0,
+              "negative": 0,
+              "unique_rows": 0
+            },
+            "hard": {
+              "positive": 0,
+              "negative": 0,
+              "unique_rows": 0
+            }
+          },
+          "Bmatched": {
+            "original": {
+              "positive": 24521,
+              "negative": 37660,
+              "unique_rows": 502
+            },
+            "dynamic": {
+              "positive": 5328,
+              "negative": 1611,
+              "unique_rows": 56
+            },
+            "hard": {
+              "positive": 0,
+              "negative": 0,
+              "unique_rows": 0
+            }
+          },
+          "T3_near": {
+            "original": {
+              "positive": 24521,
+              "negative": 37660,
+              "unique_rows": 502
+            },
+            "dynamic": {
+              "positive": 5328,
+              "negative": 1611,
+              "unique_rows": 56
+            },
+            "hard": {
+              "positive": 0,
+              "negative": 0,
+              "unique_rows": 0
+            }
+          },
+          "Cmatched": {
+            "original": {
+              "positive": 24521,
+              "negative": 37664,
+              "unique_rows": 502
+            },
+            "dynamic": {
+              "positive": 3467,
+              "negative": 3468,
+              "unique_rows": 56
+            },
+            "hard": {
+              "positive": 0,
+              "negative": 0,
+              "unique_rows": 0
+            }
+          },
+          "Dmatched": {
+            "original": {
+              "positive": 24521,
+              "negative": 37664,
+              "unique_rows": 502
+            },
+            "dynamic": {
+              "positive": 3467,
+              "negative": 1735,
+              "unique_rows": 56
+            },
+            "hard": {
+              "positive": 0,
+              "negative": 1733,
+              "unique_rows": 53
+            }
+          }
+        }
+      },
+      {
+        "seed": 1,
+        "shared": {
+          "optimizer_steps": 1440,
+          "batch_sizes": {
+            "48": 1440
+          },
+          "initial_weights_sha256": "e93bb00aa9b26ba5c3c9399e420e3000c7f56573ab60f09b3659c114002c187a",
+          "learning_rate": 0.001,
+          "schedule": "constant",
+          "stop_loss_weight": 0.25,
+          "positive_bce_weight": 1.3153526782989502,
+          "tail_handling": "carry_to_next_batch"
+        },
+        "sampling": {
+          "Aplus": {
+            "original": {
+              "positive": 27253,
+              "negative": 41867,
+              "unique_rows": 502
+            },
+            "dynamic": {
+              "positive": 0,
+              "negative": 0,
+              "unique_rows": 0
+            },
+            "hard": {
+              "positive": 0,
+              "negative": 0,
+              "unique_rows": 0
+            }
+          },
+          "Bmatched": {
+            "original": {
+              "positive": 24536,
+              "negative": 37650,
+              "unique_rows": 502
+            },
+            "dynamic": {
+              "positive": 5323,
+              "negative": 1611,
+              "unique_rows": 56
+            },
+            "hard": {
+              "positive": 0,
+              "negative": 0,
+              "unique_rows": 0
+            }
+          },
+          "T3_near": {
+            "original": {
+              "positive": 24536,
+              "negative": 37650,
+              "unique_rows": 502
+            },
+            "dynamic": {
+              "positive": 5323,
+              "negative": 1611,
+              "unique_rows": 56
+            },
+            "hard": {
+              "positive": 0,
+              "negative": 0,
+              "unique_rows": 0
+            }
+          },
+          "Cmatched": {
+            "original": {
+              "positive": 24520,
+              "negative": 37662,
+              "unique_rows": 502
+            },
+            "dynamic": {
+              "positive": 3470,
+              "negative": 3468,
+              "unique_rows": 56
+            },
+            "hard": {
+              "positive": 0,
+              "negative": 0,
+              "unique_rows": 0
+            }
+          },
+          "Dmatched": {
+            "original": {
+              "positive": 24520,
+              "negative": 37662,
+              "unique_rows": 502
+            },
+            "dynamic": {
+              "positive": 3470,
+              "negative": 1733,
+              "unique_rows": 56
+            },
+            "hard": {
+              "positive": 0,
+              "negative": 1735,
+              "unique_rows": 53
+            }
+          }
+        }
+      },
+      {
+        "seed": 2,
+        "shared": {
+          "optimizer_steps": 1440,
+          "batch_sizes": {
+            "48": 1440
+          },
+          "initial_weights_sha256": "e3f4dfe4854d64ff4785e9cf6e73ad01000caa77810f59951b4c20cd9e43703c",
+          "learning_rate": 0.001,
+          "schedule": "constant",
+          "stop_loss_weight": 0.25,
+          "positive_bce_weight": 1.3153526782989502,
+          "tail_handling": "carry_to_next_batch"
+        },
+        "sampling": {
+          "Aplus": {
+            "original": {
+              "positive": 27268,
+              "negative": 41852,
+              "unique_rows": 502
+            },
+            "dynamic": {
+              "positive": 0,
+              "negative": 0,
+              "unique_rows": 0
+            },
+            "hard": {
+              "positive": 0,
+              "negative": 0,
+              "unique_rows": 0
+            }
+          },
+          "Bmatched": {
+            "original": {
+              "positive": 24525,
+              "negative": 37662,
+              "unique_rows": 502
+            },
+            "dynamic": {
+              "positive": 5324,
+              "negative": 1609,
+              "unique_rows": 56
+            },
+            "hard": {
+              "positive": 0,
+              "negative": 0,
+              "unique_rows": 0
+            }
+          },
+          "T3_near": {
+            "original": {
+              "positive": 24525,
+              "negative": 37662,
+              "unique_rows": 502
+            },
+            "dynamic": {
+              "positive": 5324,
+              "negative": 1609,
+              "unique_rows": 56
+            },
+            "hard": {
+              "positive": 0,
+              "negative": 0,
+              "unique_rows": 0
+            }
+          },
+          "Cmatched": {
+            "original": {
+              "positive": 24526,
+              "negative": 37659,
+              "unique_rows": 502
+            },
+            "dynamic": {
+              "positive": 3470,
+              "negative": 3465,
+              "unique_rows": 56
+            },
+            "hard": {
+              "positive": 0,
+              "negative": 0,
+              "unique_rows": 0
+            }
+          },
+          "Dmatched": {
+            "original": {
+              "positive": 24526,
+              "negative": 37659,
+              "unique_rows": 502
+            },
+            "dynamic": {
+              "positive": 3470,
+              "negative": 1734,
+              "unique_rows": 56
+            },
+            "hard": {
+              "positive": 0,
+              "negative": 1731,
+              "unique_rows": 53
+            }
+          }
+        }
+      }
+    ]
+  }
+}

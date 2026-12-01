@@ -16,10 +16,10 @@ from geometry_msgs.msg import Twist
 from PIL import Image
 
 from capture_field_diagnostics import Capture, pose, stamp
-from fit_orchard_stop_pilot import PROMPTS, observation, side, tracked_point
+from fit_orchard_stop_pilot import PROMPTS, observation, side
 from orchard_condition_head import Head, tensors
 from vla.backbones.qwen3vl import Qwen3VLBackbone
-from vla_policy_qwen import QwenPolicy
+from vla_policy_qwen import QwenPolicy, waypoint_lookahead
 
 
 class Recorder:
@@ -60,7 +60,14 @@ def speed(odom):
     return t.linear.x, t.linear.y, t.angular.z
 
 
-def trial(node, model, backbone, group, task, other, phase, path):
+def trial(node, model, backbone, group, task, other, phase, path, *,
+          bypass_stop_slowdown=False, oracle_latch=False, eval_tail_s=1.3):
+    if phase != "eval" and (bypass_stop_slowdown or oracle_latch):
+        raise ValueError("停车干预只用于评测，不参与示范采集")
+    if not math.isfinite(eval_tail_s) or eval_tail_s < 1.3 or eval_tail_s > 4.0:
+        raise ValueError("停车评测记录窗口须为 1.3 至 4.0 秒")
+    if phase != "eval" and eval_tail_s != 1.3:
+        raise ValueError("只在评测阶段允许延长记录窗口")
     if node.count_publishers("/cmd_vel"):
         raise RuntimeError("已有 /cmd_vel 发布者")
     node.place(task["spawn"])
@@ -96,6 +103,9 @@ def trial(node, model, backbone, group, task, other, phase, path):
             archive.attrs["instruction"] = PROMPTS[task_side]
             archive.attrs["task_config"] = json.dumps(task)
             archive.attrs["other_task_config"] = json.dumps(other)
+            archive.attrs["bypass_stop_slowdown"] = bypass_stop_slowdown
+            archive.attrs["oracle_latch"] = oracle_latch
+            archive.attrs["eval_tail_s"] = eval_tail_s
             recorder = Recorder(archive)
             while time.monotonic() < deadline and stamp(node.odom)-start < 25:
                 try:
@@ -118,7 +128,8 @@ def trial(node, model, backbone, group, task, other, phase, path):
                 front_min = float(front.min()) if len(front) else None
                 image = np.frombuffer(rgb.data, dtype=np.uint8).reshape(rgb.height, rgb.step)
                 image = image[:, :rgb.width*3].reshape(rgb.height, rgb.width, 3)
-                wps = logit = probability = target = track_index = None
+                wps = logit = probability = target = track_index = track_arc = None
+                used_probability = model_would_lock = oracle_would_lock = None
                 compute_start = time.monotonic()
                 if end_at is None and (not valid.any() or (front_min is not None and front_min < .38)):
                     owner, stop_reason, end_at = "safety", "safety_scan", sim
@@ -147,10 +158,14 @@ def trial(node, model, backbone, group, task, other, phase, path):
                     if not np.isfinite(wps).all() or not math.isfinite(logit):
                         stop_reason = "invalid_model_output"
                         break
-                    target, track_index = tracked_point(wps)
-                    tracker = SimpleNamespace(wps=wps, stop_prob=probability, use_goal=False,
+                    target, track_index, track_arc = waypoint_lookahead(wps, policy_args.lookahead)
+                    used_probability = 0.0 if bypass_stop_slowdown else probability
+                    tracker = SimpleNamespace(wps=wps, stop_prob=used_probability, use_goal=False,
                                               _goal_dist=lambda: None, args=policy_args)
                     stop_count = stop_count+1 if probability >= .5 and sim >= .5 else 0
+                    model_would_lock = stop_count >= 3
+                    oracle_would_lock = (sim >= .5 and math.dist(p[:2], goal) < .35) if oracle_latch else None
+                    should_lock = oracle_would_lock if oracle_latch else model_would_lock
                     hard_trigger = {"hard_pre": 1, "hard": 3}.get(phase)
                     if (hard_trigger is not None and stop_count >= hard_trigger and history
                             and math.dist(p[:2], goal) > radius + .03):
@@ -158,8 +173,8 @@ def trial(node, model, backbone, group, task, other, phase, path):
                         cmd, braking = expert_command(p, goal, previous, False)
                         if braking:
                             brake_at = sim
-                    elif stop_count >= 3:
-                        end_at, stop_reason = sim, "model_stop"
+                    elif should_lock:
+                        end_at, stop_reason = sim, "oracle_stop" if oracle_latch else "model_stop"
                         cmd = (0.0, 0.0)
                     else:
                         cmd = QwenPolicy._waypoint_cmd(tracker)
@@ -174,7 +189,11 @@ def trial(node, model, backbone, group, task, other, phase, path):
                     "waypoints_xy": wps.tolist() if wps is not None else None,
                     "lookahead_xy": target.tolist() if target is not None else None,
                     "lookahead_index": float(track_index) if track_index is not None else None,
+                    "lookahead_arc_m": track_arc,
+                    "lookahead_time_s": .5 * track_index if track_index is not None else None,
                     "stop_logit": logit, "stop_probability": probability, "front_min_m": front_min,
+                    "stop_probability_used_for_speed": used_probability,
+                    "model_would_lock": model_would_lock, "oracle_would_lock": oracle_would_lock,
                     "consecutive_stop_predictions": stop_count if probability is not None else None,
                     "scan_angle_min": scan.angle_min, "scan_angle_increment": scan.angle_increment,
                     "scan_range_min": scan.range_min, "scan_range_max": scan.range_max,
@@ -185,7 +204,7 @@ def trial(node, model, backbone, group, task, other, phase, path):
                 recorder.add(image, ranges, metadata)
                 history.append(metadata)
                 previous = cmd
-                if end_at is not None and sim-end_at >= (0.0 if stop_reason == "expert_stop" else 1.3):
+                if end_at is not None and sim-end_at >= (0.0 if stop_reason == "expert_stop" else eval_tail_s):
                     break
             if not history:
                 raise RuntimeError("未采到控制记录")
@@ -203,6 +222,9 @@ def trial(node, model, backbone, group, task, other, phase, path):
                     "previous_policy": history[handoff-1] if handoff is not None else None,
                     "first_expert": history[handoff] if handoff is not None else None,
                     "next_motion": history[handoff+1]["vx_vy_w"] if handoff is not None and handoff+1 < len(history) else None}
+            if bypass_stop_slowdown or oracle_latch:
+                meta["diagnostic_intervention"] = {"bypass_stop_slowdown": bypass_stop_slowdown,
+                                                   "oracle_latch": oracle_latch}
             if handoff is not None:
                 a, b = history[handoff-1:handoff+1]
                 meta["handoff_gap_sim_s"] = b["sim_s"]-a["sim_s"]

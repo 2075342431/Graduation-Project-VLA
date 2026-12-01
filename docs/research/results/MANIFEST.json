@@ -356,6 +356,17 @@
           "sha256": "2bd746df9a34a6bfc04d8cb29d201ba72ff4a0b96cde48a06b08b67712f13c13"
         }
       ]
+    },
+    {
+      "local_root": "data/qa/control_aware_waypoints_kRfwMXEm",
+      "published_results": {
+        "closed_loop.json": "docs/research/results/control_aware_waypoints/closed_loop.json",
+        "t1_waypoint_errors.png": "docs/research/results/control_aware_waypoints/t1_waypoint_errors.png",
+        "t1_closed_loop.png": "docs/research/results/control_aware_waypoints/t1_closed_loop.png",
+        "t3_closed_loop.png": "docs/research/results/control_aware_waypoints/t3_closed_loop.png",
+        "t3_same_observations.json": "docs/research/results/control_aware_waypoints/stop_probability_bands.json",
+        "REPRODUCE.txt": "docs/research/results/control_aware_waypoints/REPRODUCE.txt"
+      }
     }
   ],
   "task_configs": {

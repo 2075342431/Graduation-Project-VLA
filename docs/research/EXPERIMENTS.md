@@ -37,6 +37,13 @@ B 的 Stop 正类 BCE 权重为 `317/241`，加权后的名义正负样本总量
 
 控制器使用 0.50 阈值、连续三个新预测与 0.7 m 前视。成功要求模型主动锁停并在正确区内达到停稳标准。四组都没有错误目标停靠。D 的三次失败分别发生在区内无过阈、区内仅连续两帧过阈后出区、以及区内成功锁停但未在规定窗口内停稳。两个独立起点均属于 `orchard_s000`，每起点每侧各一次，C/D 各一个训练种子。本轮证据支持困难负样本改善过早锁停，完整停车及跨布局结论仍待验证。
 
+## 果园闭环干预与控制感知监督
+
+- 上一轮闭环干预保存在本机 `data/qa/lawanle_interventions_uBvmYvwT`。用同一跟踪器替换精修果园第三通道模型路点，空干预、全专家路径和前四点替换分别推进 4.53、21.17、21.07 m，最大横偏分别为 1.91、0.16、0.16 m。两条替换回合都在地头前被模型锁停。在 s000 左侧停靠的交叉对照中，提前锁停随 B 的 Stop 输出出现。两条真值辅助制动回合均区内停稳，单列为诊断。
+- 同位姿复算 2,369 帧的十个路点。第三通道推进约 0.46 m 时，模型仍给出左侧前视点，专家参考已改为右侧收角。推进 2 m 后的 112 帧，在横偏 ±0.10 m、航向 ±3°、速度 ±0.10 m/s 的联合邻域内均无训练帧。[逐路点分阶段误差图](results/control_aware_waypoints/t1_waypoint_errors.png)
+- 固定近段权重为前四点 1.3、后六点 0.8，平均权重与等权组相同。T1 的 6 个闭环回合两组均为 0/3。精修果园未见起点两组均碰撞，未见苹果园布局两组均在入口锁停。T3 未见布局 s075 的左右任务，等权 Bmatched 通过 1/2，Near 通过 0/2。[T1 轨迹](results/control_aware_waypoints/t1_closed_loop.png) · [T3 轨迹](results/control_aware_waypoints/t3_closed_loop.png)
+- Stop 严格对照每种子使用 1,440 次更新、48 条完整批次和相同正类权重 1.31535。延长零速后的记录，右侧复测 Bmatched 区内连续静止 2.90 s，距目标 0.334 m。两个旧起点上，Bmatched、平衡采样 Cmatched、困难负样本 Dmatched 的自主停靠分别为 1/2、2/2、0/2。Dmatched 降低旧观测的高 Stop 概率帧数，仍出现提前锁停及进区后超时。C/D 的闭环结果仅覆盖旧起点。[闭环与训练统计](results/control_aware_waypoints/closed_loop.json) · [Stop 同观测分段](results/control_aware_waypoints/stop_probability_bands.json) · [复现命令](results/control_aware_waypoints/REPRODUCE.txt)
+
 ## AgriGen 工程验收
 
 - V0.1 的 seed 42 果园完成三条中心线专家任务，共 478 帧。PhysX 接触探针捕获主动触树，旧果园 VLA checkpoint 的单条冒烟提前停车，终点距任务目标 4.39 m。[导航结果](results/agrigen_v01/navigation.json) · [触树](results/agrigen_v01/contact_probe.json) · [VLA 失败记录](results/agrigen_v01/vla_checkpoint_smoke.json)

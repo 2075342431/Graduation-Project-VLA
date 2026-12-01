@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import argparse
+import hashlib
 import json
 import sys
 import time
@@ -121,6 +122,8 @@ def main():
                     help="waypoint 横向归一化尺度 m；越小横向损失权重越大")
     ap.add_argument("--ideal-waypoints", action="store_true",
                     help="按中心线重算前视 waypoint（示范自身回正太慢时使用）")
+    ap.add_argument("--waypoint-horizon", choices=("legacy", "equal", "near"), default="legacy",
+                    help="路点时域权重，equal 与 near 的平均权重均为 1")
     ap.add_argument("--seed", type=int, default=0)
     args = ap.parse_args()
     if args.experiment_manifest and (args.use_goal or args.ideal_waypoints or args.limit
@@ -199,6 +202,16 @@ def main():
     wp_scale = torch.tensor([WP_SCALE[0].item(), args.wp_scale_y], device=device)
     cmd_scale = CMD_SCALE.to(device)
     horizon_w = torch.linspace(1.0, 0.6, HORIZON, device=device)
+    if args.waypoint_horizon == "equal":
+        horizon_w.fill_(1.0)
+    elif args.waypoint_horizon == "near":
+        horizon_w[:4] = 1.3
+        horizon_w[4:] = 0.8
+    initial_hash = hashlib.sha256()
+    for name, parameter in model.state_dict().items():
+        initial_hash.update(name.encode())
+        initial_hash.update(parameter.cpu().numpy().tobytes())
+    batch_sizes = {}
     best_ade = float("inf")
     config = {
         "arch": args.arch,
@@ -228,7 +241,10 @@ def main():
         },
     }
 
+    config["waypoint_horizon_weights"] = horizon_w.tolist()
+    learning_rates = []
     for epoch in range(1, args.epochs + 1):
+        learning_rates.append(opt.param_groups[0]["lr"])
         model.train()
         t0 = time.time()
         run_loss = run_wp = run_stop = run_cmd = run_cte = run_head = run_smooth = 0.0
@@ -293,6 +309,8 @@ def main():
             loss.backward()
             torch.nn.utils.clip_grad_norm_(model.parameters(), 5.0)
             opt.step()
+            size = len(feature)
+            batch_sizes[size] = batch_sizes.get(size, 0) + 1
 
             run_loss += loss.item()
             run_wp += loss_wp.item()
@@ -350,6 +368,10 @@ def main():
     (out / "summary.json").write_text(json.dumps({
         "episodes": paths, "train": train_paths, "val": val_paths,
         "best_ade": best_ade, "config": config,
+        "training": {"seed": args.seed, "optimizer_steps": sum(batch_sizes.values()),
+                     "batch_sizes": batch_sizes, "initial_weights_sha256": initial_hash.hexdigest(),
+                     "learning_rates": learning_rates, "schedule": "cosine_per_epoch",
+                     "stop_loss_weight": .5, "stop_positive_bce_weight": 3.0},
     }, indent=2))
     print(f"done -> {out}", flush=True)
 

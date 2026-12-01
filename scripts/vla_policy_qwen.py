@@ -52,6 +52,17 @@ def image_to_pil(msg):
     return Image.fromarray(np.ascontiguousarray(rgb))
 
 
+def waypoint_lookahead(waypoints, distance):
+    """Return the interpolated point, zero-origin route index, and arc length."""
+    points = np.vstack([[0.0, 0.0], waypoints])
+    arc = np.r_[0.0, np.linalg.norm(np.diff(points, axis=0), axis=1).cumsum()]
+    if arc[-1] <= distance:
+        return points[-1], float(len(waypoints)), float(arc[-1])
+    j = int(np.searchsorted(arc, distance))
+    alpha = (distance - arc[j - 1]) / max(arc[j] - arc[j - 1], 1e-6)
+    return points[j - 1] + alpha * (points[j] - points[j - 1]), float(j - 1 + alpha), float(distance)
+
+
 class QwenPolicy(Node):
     def __init__(self, args):
         super().__init__("vla_policy_qwen")
@@ -332,16 +343,7 @@ class QwenPolicy(Node):
     def _waypoint_cmd(self):
         if self.wps is None or len(self.wps) == 0:
             return 0.0, 0.0
-        pts = np.vstack([[0.0, 0.0], self.wps])
-        seg = np.linalg.norm(np.diff(pts, axis=0), axis=1)
-        cum = np.concatenate([[0.0], np.cumsum(seg)])
-        target = self.args.lookahead
-        if cum[-1] <= target:
-            tx, ty = pts[-1]
-        else:
-            j = int(np.searchsorted(cum, target))
-            a = (target - cum[j - 1]) / max(cum[j] - cum[j - 1], 1e-6)
-            tx, ty = pts[j - 1] + a * (pts[j] - pts[j - 1])
+        (tx, ty), _, _ = waypoint_lookahead(self.wps, self.args.lookahead)
         ld = max(math.hypot(tx, ty), 1e-3)
         alpha = math.atan2(ty, tx)
 

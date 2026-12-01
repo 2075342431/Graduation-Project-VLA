@@ -1,0 +1,43 @@
+果园控制感知监督小试复现
+
+从 /workspace/nav-platform 根目录运行。需要本机 Isaac Sim、ROS 2、冻结的
+Qwen3-VL 权重缓存、既有果园场景和历史 HDF5。实验使用以下 checkout 的
+脚本版本。使用新目录以保留历史回合。仿真域 161 和 162 需空闲。
+
+    prior="$PWD/scripts/research/control_aware_waypoints"
+    out=$(realpath "$(mktemp -d data/qa/control_aware_waypoints_repro_XXXXXXXX)")
+    cp "$prior"/{train_t1.sh,train_t3.sh,run_t1.sh,run_t3.sh,eval_t1.py,eval_t3.py,audit_t1.py,probe_geometry.py,audit_t3.sh,summarize.py,render_recheck.py,make_report.py} "$out/"
+
+    bash "$out/train_t1.sh" "$out"
+    bash "$out/train_t3.sh" "$out"
+    bash "$out/run_t1.sh" "$out" modern_orchard_refined_seed_42_final
+    bash "$out/run_t1.sh" "$out" apple_orchard_seed_43
+    bash "$out/run_t3.sh" "$out" orchard_s000
+    bash "$out/run_t3.sh" "$out" orchard_s075
+    bash "$out/audit_t3.sh" "$out"
+
+上述方式依次运行，可降低显存争用。原实验的 T1 和 T3 仿真在各自的隔离
+ROS 域内部分并行。模型输出可能因传感器时序与物理仿真重复波动而变化。
+T1 使用预先固定的第 24 轮 last.pt。T3 使用三个种子的同观测结果，
+闭环统一用 seed 0。T3 固定使用原控制参数与判定阈值。末次连续零速度
+记录从 1.3 秒延至 3.2 秒，报告另用时间戳计算完整静止时长。
+--monitor-layout-contacts 只记录现有树干碰撞体的接触。
+
+    source /isaac-sim/setup_ros_env.sh
+    export PYTHONPATH="$PWD/scripts:$PWD:/isaac-sim/exts/isaacsim.ros2.core/jazzy/rclpy:${PYTHONPATH:-}"
+    /isaac-sim/python.sh "$out/audit_t1.py" "$out"
+    /isaac-sim/python.sh "$out/probe_geometry.py" "$out"
+    /isaac-sim/python.sh "$out/summarize.py" "$out"
+    /isaac-sim/python.sh "$out/render_recheck.py" "$out"
+    python3 "$out/make_report.py" "$out"
+
+T1 原始数据在 T1_场景名/回合名 下，含每次推理、跟踪调度和里程计。
+t1_waypoint_errors.csv 按帧、点、实际同一车身状态展开，t1_paired_frames.jsonl
+保留全量模型、专家、中心线参考和最近时刻的已记录跟踪点及指令。
+T3 原始轨迹在 orchard_s000 和 orchard_s075 下。每条 HDF5 保存 RGB、scan
+以及逐帧控制、位姿、预测和 Stop 信息。单独的 physics.json 保存 PhysX
+接触与仿真时间，protocol.json 保存冻结的起点、目标和模型矩阵。
+
+原始运行目录为 data/qa/control_aware_waypoints_kRfwMXEm。
+A+、Bmatched 与 T1 历史诊断依赖本机 data/qa/lawanle_interventions_uBvmYvwT。
+T1 专家参考使用 data/datasets/refined_orchard_baseline 的快照 4a9ec22173f8f2e8。

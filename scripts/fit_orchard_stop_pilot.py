@@ -134,7 +134,18 @@ def main():
     parser.add_argument("--balance-dynamic", action="store_true")
     parser.add_argument("--hard-negatives", type=Path)
     parser.add_argument("--feature-cache", type=Path)
+    parser.add_argument("--waypoint-horizon", choices=("equal", "near"), default="equal",
+                        help="near 将前四点设为 1.3，后六点设为 0.8，平均权重为 1")
+    parser.add_argument("--optimizer-steps", type=int,
+                        help="固定更新次数，每批 48 条，排列余量接入下一批")
+    parser.add_argument("--stop-positive-weight", type=float,
+                        help="显式设置正类 BCE 权重")
     args = parser.parse_args()
+    if args.optimizer_steps is not None and args.optimizer_steps < 1:
+        parser.error("--optimizer-steps 必须为正数")
+    if args.stop_positive_weight is not None and (
+            not np.isfinite(args.stop_positive_weight) or args.stop_positive_weight <= 0):
+        parser.error("--stop-positive-weight 必须为有限正数")
     if args.balance_dynamic and args.dynamic is None:
         parser.error("--balance-dynamic 需要 --dynamic")
     if args.hard_negatives is not None and not args.balance_dynamic:
@@ -245,6 +256,8 @@ def main():
         raise ValueError("Stop 标签缺类")
     reference_prevalence = y_stop[:reference_rows].mean()
     weight = (1-reference_prevalence) / reference_prevalence
+    if args.stop_positive_weight is not None:
+        weight = torch.tensor(args.stop_positive_weight, device=device)
     pos_idx = torch.tensor([i for i in range(old_row_count, reference_rows) if rows[i][4] == 1])
     neg_idx = torch.tensor([i for i in range(old_row_count, reference_rows) if rows[i][4] == 0])
     hard_idx = torch.arange(reference_rows, len(rows))
@@ -265,6 +278,24 @@ def main():
         pool = torch.cat(subset)
         return pool[torch.randperm(len(pool), generator=generator)]
 
+    def training_batches(generator):
+        batch_size = 48
+        if args.optimizer_steps is None:
+            for _ in range(args.epochs):
+                yield from sample_epoch(generator).split(batch_size)
+            return
+        draws = []
+        remaining = args.optimizer_steps * batch_size
+        while remaining:
+            epoch = sample_epoch(generator)[:remaining]
+            draws.append(epoch)
+            remaining -= len(epoch)
+        yield from torch.cat(draws).split(batch_size)
+
+    horizon_weights = torch.ones(10, device=device)
+    if args.waypoint_horizon == "near":
+        horizon_weights[:4] = 1.3
+        horizon_weights[4:] = 0.8
     results = {}
     for group in args.groups:
         arrays = tensors(x, ids, group)
@@ -276,19 +307,48 @@ def main():
             generator = torch.Generator().manual_seed(seed)
             model = Head().cuda()
             opt = torch.optim.AdamW(model.parameters(), lr=0.001)
-            for _ in range(args.epochs):
-                for indices in sample_epoch(generator).split(48):
-                    out = model(*(v[indices] for v in arrays))
-                    m = wp_mask[indices]
-                    rel = F.smooth_l1_loss(out[:, :20] / 0.25, y_wp[indices] / 0.25, reduction="none").mean(dim=1)
-                    wloss = (rel * m).sum() / m.sum().clamp(min=1)
-                    sloss = F.binary_cross_entropy_with_logits(out[:, 20], y_stop[indices], pos_weight=weight)
-                    opt.zero_grad(set_to_none=True)
-                    (wloss + 0.25 * sloss).backward()
-                    opt.step()
+            initial_hash = hashlib.sha256()
+            for name, parameter in model.state_dict().items():
+                initial_hash.update(name.encode())
+                initial_hash.update(parameter.cpu().numpy().tobytes())
+            seen_batches = []
+            for indices in training_batches(generator):
+                seen_batches.append(indices)
+                out = model(*(v[indices] for v in arrays))
+                m = wp_mask[indices]
+                rel = F.smooth_l1_loss(out[:, :20] / 0.25, y_wp[indices] / 0.25, reduction="none")
+                if args.waypoint_horizon == "near":
+                    rel = (rel.reshape(-1, 10, 2).mean(dim=-1) * horizon_weights).mean(dim=1)
+                else:
+                    rel = rel.mean(dim=1)
+                wloss = (rel * m).sum() / m.sum().clamp(min=1)
+                sloss = F.binary_cross_entropy_with_logits(out[:, 20], y_stop[indices], pos_weight=weight)
+                opt.zero_grad(set_to_none=True)
+                (wloss + 0.25 * sloss).backward()
+                opt.step()
+            sizes = {}
+            for indices in seen_batches:
+                sizes[len(indices)] = sizes.get(len(indices), 0) + 1
+            counts = torch.bincount(torch.cat(seen_batches), minlength=len(rows))
+            targets = y_stop.cpu().bool()
+            sampling = {}
+            for name, start, end in (("original", 0, old_row_count),
+                                     ("dynamic", old_row_count, reference_rows),
+                                     ("hard", reference_rows, len(rows))):
+                values = counts[start:end]
+                positive = int(values[targets[start:end]].sum())
+                sampling[name] = {"positive": positive, "negative": int(values.sum()) - positive,
+                                  "unique_rows": int((values > 0).sum())}
+            training = {"optimizer_steps": len(seen_batches), "batch_sizes": sizes,
+                        "initial_weights_sha256": initial_hash.hexdigest(),
+                        "sampling": sampling, "learning_rate": 0.001, "schedule": "constant",
+                        "waypoint_horizon_weights": horizon_weights.tolist(),
+                        "stop_loss_weight": 0.25, "positive_bce_weight": float(weight),
+                        "tail_handling": ("carry_to_next_batch" if args.optimizer_steps
+                                          else "partial_batch_each_epoch")}
             model.eval()
-            if seed == 0:
-                with (weights / f"{group}_seed0.pt").open("xb") as file:
+            if seed == 0 or args.optimizer_steps is not None:
+                with (weights / f"{group}_seed{seed}.pt").open("xb") as file:
                     torch.save({"state_dict": model.state_dict(), "group": group}, file)
             with torch.inference_mode():
                 pred = model(*arrays)
@@ -314,7 +374,7 @@ def main():
                                        "track_nominal_index": [j for _, j in tracks],
                                        "label_track_xy": [xy.tolist() for xy, _ in labels]})
                 record = {"seed": seed, "train_wp_mae_m": float((pred[wp_mask, :20] - y_wp[wp_mask]).abs().mean()),
-                          "directions": directions, "stop": audits}
+                          "directions": directions, "stop": audits, "training": training}
                 results[group].append(record)
                 print(group, seed, record["train_wp_mae_m"], flush=True)
     json_save(args.out, {"extra_attempts": attempts, "braking_labels": brake_audit, "prompts": PROMPTS,

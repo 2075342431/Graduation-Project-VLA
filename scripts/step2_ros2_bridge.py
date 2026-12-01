@@ -48,6 +48,8 @@ parser.add_argument("--robot", choices=["nova_carter", "ranger"], default="nova_
 parser.add_argument("--layout", default="", help="configs/scenes/*.json（果园/田间参数化场景）")
 parser.add_argument("--scene-dir", type=Path, help="AgriGen 导出的场景目录")
 parser.add_argument("--ranger-usd", type=Path, help="Ranger Mini USD，可指向本机解包资源")
+parser.add_argument("--monitor-layout-contacts", action="store_true",
+                    help="为 --layout 果园记录 PhysX 树干接触，仅评测遥测")
 parser.add_argument("--lighting", default="", help="光照预设，覆盖 layout.lighting_id")
 AppLauncher.add_app_launcher_args(parser)
 args_cli = parser.parse_args()
@@ -256,11 +258,15 @@ def main():
         robot_mark = ROBOT_PRIM_MARK
         wheel_r, wheel_base = C.WHEEL_RADIUS, C.WHEEL_BASE
         scan_offset, cam_pos, cam_rot = R.SCAN_OFFSET, C.CAM_POS, C.CAM_ROT
+    if args_cli.monitor_layout_contacts and (not args_cli.layout or layout.get("family") != "orchard"):
+        raise SystemExit("--monitor-layout-contacts 需要使用 --layout 的果园场景")
+    monitor_layout = args_cli.monitor_layout_contacts
+    contact_scene_id = agri["scene_id"] if agri else (layout["layout_id"] if monitor_layout else None)
     contact_count = 0
     contact_active = False
     contact_view = None
     reporters = []
-    if agri:
+    if agri or monitor_layout:
         import omni.usd
         from pxr import PhysxSchema, Usd, UsdPhysics
 
@@ -272,22 +278,26 @@ def main():
         if not reporters:
             raise RuntimeError("Ranger USD 缺少可报告接触的刚体")
 
-    elif ranger:
+    if ranger and not agri:
         if layout is not None:
             log(f"layout colliders added: {add_layout_colliders(layout)}")
         else:
             log(f"trunk colliders added: {P.add_trunk_colliders()}")
     sim.reset()
-    if agri and agri["obstacles"]:
+    obstacles = []
+    if agri:
+        obstacles = [f"/World/envs/env_0/Orchard/Obstacles/{entry['id']}" for entry in agri["obstacles"]]
+    elif monitor_layout:
+        obstacles = [f"/World/envs/env_0/Orchard/LayoutTrunkColliders/{tree['id']}" for tree in layout["trees"]]
+    if obstacles:
         import omni.physics.tensors as physics_tensors
 
         sensors = [str(prim.GetPath()) for prim in reporters]
-        obstacles = [f"/World/envs/env_0/Orchard/Obstacles/{entry['id']}" for entry in agri["obstacles"]]
         tensor_sim = physics_tensors.create_simulation_view("torch")
         contact_view = tensor_sim.create_rigid_contact_view(sensors, [obstacles] * len(sensors))
         if (contact_view.sensor_count, contact_view.filter_count) != (len(sensors), len(obstacles)):
-            raise RuntimeError("PhysX 接触视图与 AgriGen 车体及障碍物不匹配")
-        log(f"AgriGen PhysX contact monitoring on {len(sensors)} rigid bodies × {len(obstacles)} obstacles")
+            raise RuntimeError("PhysX 接触视图与车体及障碍物不匹配")
+        log(f"PhysX contact monitoring on {len(sensors)} rigid bodies × {len(obstacles)} obstacles")
     log("sim reset done")
 
     lighting = args_cli.lighting or (layout.get("lighting_id") if layout else "")
@@ -522,7 +532,7 @@ def main():
     pub_depth = node.create_publisher(Image, R.TOPIC_DEPTH, qos_profile_sensor_data)
     pub_cam_info = node.create_publisher(CameraInfo, R.TOPIC_CAM_INFO, qos_default)
     pub_depth_info = node.create_publisher(CameraInfo, R.TOPIC_DEPTH_INFO, qos_default)
-    pub_agri = node.create_publisher(String, "/agri/physics", qos_default) if agri else None
+    pub_agri = node.create_publisher(String, "/agri/physics", qos_default) if contact_scene_id else None
 
     cmd = {"v": 0.0, "w": 0.0, "t": -1e9}
 
@@ -747,7 +757,7 @@ def main():
             pub_odom.publish(odom)
             if pub_agri is not None:
                 pub_agri.publish(String(data=json.dumps({
-                    "scene_id": agri["scene_id"], "stamp": t_sim, "obstacle_contacts": contact_count,
+                    "scene_id": contact_scene_id, "stamp": t_sim, "obstacle_contacts": contact_count,
                 })))
             counts["odom"] += 1
 
