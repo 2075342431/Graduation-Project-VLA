@@ -40,7 +40,8 @@ from sensor_msgs.msg import CameraInfo, Image, LaserScan
 from std_msgs.msg import Float64MultiArray, String
 from std_srvs.srv import Trigger
 
-from agri_task_runtime import PhysicsMonitor, TaskScore, agri_tasks
+from agri_task_runtime import REFINED_V2, PhysicsMonitor, TaskScore, agri_tasks
+from episode_start import EpisodeStart, offset_spawn
 
 STATUS_NAMES = {
     GoalStatus.STATUS_SUCCEEDED: "succeeded",
@@ -248,6 +249,9 @@ class Episode:
             a["offset_blend"] = float(self.task.get("offset_blend", 0.0))
             a["success"] = int(bool(success))
             a["status"] = status
+            for key in ("task_protocol", "baseline_task", "supervision_end_sim", "termination_reason"):
+                if key in self.task:
+                    a[key] = self.task[key]
             a["fps"] = self.fps
             a["sim_start"] = float(ts[0])
             a["sim_end"] = float(ts[-1])
@@ -337,6 +341,25 @@ class Collector(Node):
         self.out_dir = Path(args.out)
         self.out_dir.mkdir(parents=True, exist_ok=True)
         self.summary_path = self.out_dir / "summary.json"
+        self.episode_start = None
+
+    def confirm_start(self, task, lateral, yaw_offset):
+        if self.episode_start is None:
+            self.episode_start = EpisodeStart(self)
+        self.rec = self.goal = None
+        self._cmd_v = self._cmd_w = 0.0
+        self.cmd_pub.publish(Twist())
+        return self.episode_start.confirm(task, offset_spawn(task["spawn"], lateral, yaw_offset),
+                                          lambda: self.latest_odom)
+
+    def record_initialization_failure(self, task, reason):
+        summary = json.loads(self.summary_path.read_text()) if self.summary_path.exists() else {"episodes": []}
+        summary.setdefault("initialization_failures", []).append({
+            "task": task["name"], "task_protocol": task["task_protocol"], "reason": reason,
+            "lateral_offset": task["lateral_offset"], "yaw_offset": task["yaw_offset"],
+        })
+        self.summary_path.write_text(json.dumps(summary, indent=2, ensure_ascii=False))
+        print(f"collect: 初始化失败 {task['name']}: {reason}", flush=True)
 
     # ---------- callbacks ----------
     def on_odom(self, m):
@@ -551,6 +574,9 @@ class Collector(Node):
                     self.cmd_pub.publish(Twist())
                     return True, "succeeded"
                 if dist_goal < arrive_r or (stopped_at is not None and dist_goal <= score.radius):
+                    if task.get("task_protocol") == REFINED_V2 and task.get("baseline_task") == "T2":
+                        task.setdefault("supervision_end_sim", now)
+                        task["termination_reason"] = "recording_boundary"
                     stopped_at = now
                     command = Twist()
                     if score.goal_yaw is not None:
@@ -817,6 +843,10 @@ def main():
 
     if not node.spin_until(lambda: node.latest_odom is not None, 10.0, wall_guard=30.0):
         print("collect: 没有 /odom（桥接在跑吗？）", flush=True)
+        for task in tasks:
+            if task.get("task_protocol") == REFINED_V2:
+                node.record_initialization_failure(dict(task, lateral_offset=args.lateral_offset,
+                                                        yaw_offset=args.yaw_offset), "no_initial_odom")
         node.destroy_node()
         rclpy.shutdown()
         return 2
@@ -858,7 +888,13 @@ def main():
         timeout = args.timeout or task["timeout_sim"]
         print(f"\ncollect: ==== {task['name']} -> {task['goal']} "
               f"(timeout {timeout:.0f} 仿真秒) ====", flush=True)
-        if task_i == 0 or not args.continuous:
+        versioned = task.get("task_protocol") == REFINED_V2
+        if versioned:
+            reason = node.confirm_start(task, spawn_lat, args.yaw_offset)
+            if reason:
+                node.record_initialization_failure(task, reason)
+                continue
+        elif task_i == 0 or not args.continuous:
             if not node.reset_and_seed(task["spawn"], spawn_lat, args.yaw_offset,
                                        strict=bool(task.get("scene_id"))):
                 print("collect: reset 失败，跳过", flush=True)
@@ -872,6 +908,9 @@ def main():
             ready = node.spin_until(lambda: node.physics.count(task["scene_id"], node.sim_now()) is not None,
                                     2.0, wall_guard=5.0)
             if not ready:
+                if versioned:
+                    node.record_initialization_failure(task, "physics_scene_mismatch")
+                    continue
                 raise SystemExit(f"collect: /agri/physics 缺失或仿真场景与任务不匹配 {task['scene_id']}")
             contact_start = node.physics.count(task["scene_id"], node.sim_now())
         node.start(task, task["goal"][:2])
@@ -902,7 +941,7 @@ def main():
             path = node.stop(success, status_name)
             if path is not None:
                 saved += 1
-            if not success:
+            if not success and not versioned:
                 node.reset_and_seed(task["spawn"], spawn_lat, args.yaw_offset)
             continue
 

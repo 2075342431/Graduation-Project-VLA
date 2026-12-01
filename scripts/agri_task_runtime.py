@@ -2,7 +2,12 @@
 
 import json
 import math
+import sys
 from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+
+from vla.task_protocol import REFINED_V2, BranchProgress, ParkingHold
 
 
 def agri_tasks(path, document):
@@ -73,6 +78,17 @@ class TaskScore:
         self.last_odom = None
         self.success = False
         self.error = math.inf
+        self.parking = None
+        self.progress = None
+        if task.get("task_protocol") == REFINED_V2:
+            if task.get("baseline_task") == "T3":
+                # The protocol targets the parking reference pose stored in goal.
+                self.center = task["goal"][:2]
+                self.parking = ParkingHold(self.center, self.goal_yaw, self.radius, self.heading_limit,
+                                           self.speed_limit, self.yaw_rate_limit, self.hold_s)
+            if self.branch:
+                self.progress = BranchProgress(self.branch["entry_xy"], self.branch["center_band_m"],
+                                               task["goal"][2])
 
     def update(self, odom):
         stamp, x, y, yaw, speed, yaw_rate = odom
@@ -88,6 +104,17 @@ class TaskScore:
                 self.hold_start.clear()
         self.last_odom = odom
         self.error = math.dist(xy, self.center)
+        if self.parking is not None:
+            self.parking.update(odom)
+            if self.parking.first_success is not None:
+                self.success = True
+                self.stopped_plant_id = self.task.get("plant_id")
+                return True
+        if self.progress is not None:
+            self.progress.update(odom)
+            self.branch_progress = self.progress.progress
+            self.success = self.branch_progress >= self.branch["min_progress_m"]
+            return self.success
         if self.branch:
             entry_x, entry_y = self.branch["entry_xy"]
             self.seen_headland |= x > entry_x
@@ -96,7 +123,7 @@ class TaskScore:
                 self.branch_progress = max(self.branch_progress, entry_x - x)
             self.success = self.branch_progress >= self.branch["min_progress_m"]
             return self.success
-        zones = [(None, self.error, self.radius)]
+        zones = [] if self.parking is not None else [(None, self.error, self.radius)]
         zones.extend((z["plant_id"], math.dist(xy, z["center"]), z["radius"])
                      for z in self.task.get("other_zones", ()))
         aligned = self.goal_yaw is None or abs(math.remainder(yaw - self.goal_yaw, math.tau)) <= self.heading_limit

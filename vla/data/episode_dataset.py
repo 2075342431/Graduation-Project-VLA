@@ -12,11 +12,14 @@ import numpy as np
 import torch
 from torch.utils.data import Dataset
 
+from vla.task_protocol import REFINED_V2, continuing_labels
+
 IMG_H, IMG_W = 128, 224
 HORIZON = 10
 DT = 0.5
 IMAGENET_MEAN = np.array([0.485, 0.456, 0.406], dtype=np.float32)
 IMAGENET_STD = np.array([0.229, 0.224, 0.225], dtype=np.float32)
+
 GOAL_SCALE = 5.0
 
 
@@ -110,7 +113,7 @@ def _project_arclength(centerline, x, y):
 
 
 def _centerline_waypoints(centerline, x, y, yaw, horizon, dt, speed,
-                          min_speed=0.2):
+                          min_speed=0.2, return_valid=False):
     """Ideal look-ahead path along the centerline from the current pose.
 
     The recorded expert corrects slowly, so its future odom gives tiny lateral
@@ -118,10 +121,14 @@ def _centerline_waypoints(centerline, x, y, yaw, horizon, dt, speed,
     """
     _, s0 = _project_arclength(centerline, x, y)
     step = max(float(speed), min_speed) * dt
-    pts = _sample_centerline(centerline, s0 + step * np.arange(1, horizon + 1))
+    query = s0 + step * np.arange(1, horizon + 1)
+    pts = _sample_centerline(centerline, query)
     out = np.empty((horizon, 2), dtype=np.float32)
     for k, (px, py) in enumerate(pts):
         out[k] = _to_ego(x, y, yaw, px, py)
+    if return_valid:
+        length = np.linalg.norm(np.diff(centerline, axis=0), axis=1).sum()
+        return out, query <= length
     return out
 
 
@@ -158,6 +165,7 @@ class EpisodeDataset(Dataset):
         self.ideal_waypoints = bool(ideal_waypoints)
         self.episodes = []
         self.samples = []
+        self.supervision_masks = []
         self._files = {}
 
         for ep_i, path in enumerate(self.paths):
@@ -174,6 +182,11 @@ class EpisodeDataset(Dataset):
                 goal_global = np.asarray(f.attrs.get("goal_global", [np.nan, np.nan]),
                                          dtype=np.float64)
                 success = int(f.attrs.get("success", 0))
+                protocol = str(f.attrs.get("task_protocol", "legacy"))
+                continuing = protocol == REFINED_V2 and f.attrs.get("baseline_task") == "T2"
+                cutoff = float(f.attrs.get("supervision_end_sim", float("nan")))
+                if continuing and not (len(t) and len(odom) and t[0] < cutoff <= odom[-1, 0]):
+                    raise ValueError(f"invalid T2 supervision cutoff: {path}")
                 stop_zone = json.loads(f.attrs["stop_zone"]) if (
                     "scene_id" in f.attrs and "stop_zone" in f.attrs) else None
                 centerline = None
@@ -194,6 +207,7 @@ class EpisodeDataset(Dataset):
                 "path": path,
                 "instruction": instruction,
                 "success": success,
+                "task_protocol": protocol,
             })
             ep_idx = len(self.episodes) - 1
 
@@ -210,9 +224,14 @@ class EpisodeDataset(Dataset):
                 dist_goal = math.hypot(g_dx, g_dy)
 
                 wps = np.zeros((self.horizon, 2), dtype=np.float32)
+                wp_mask = np.ones(self.horizon, dtype=bool)
+                future_times = t[i] + self.dt * np.arange(1, self.horizon + 1)
                 if centerline is not None:
-                    wps = _centerline_waypoints(centerline, x, y, yaw, self.horizon,
-                                                self.dt, float(v))
+                    if continuing:
+                        wps, wp_mask = _centerline_waypoints(centerline, x, y, yaw, self.horizon,
+                                                            self.dt, float(v), return_valid=True)
+                    else:
+                        wps = _centerline_waypoints(centerline, x, y, yaw, self.horizon, self.dt, float(v))
                 else:
                     for k in range(1, self.horizon + 1):
                         xk, yk, _, _ = _interp_pose(odom, yaw_unwrapped, t[i] + self.dt * k)
@@ -223,6 +242,12 @@ class EpisodeDataset(Dataset):
                     stop = 1.0
                 if stop_zone is not None:
                     stop = float(dist_goal <= stop_zone["radius"] and abs(v) <= stop_zone["stop_speed_mps"])
+
+                stop_mask = True
+                if continuing:
+                    stop = 0.0
+                    stop_mask, wp_mask = continuing_labels(t[i], future_times, cutoff, wp_mask)
+                    wps[~wp_mask] = 0.0
 
                 # Drop idle frames where the expert has not started moving yet;
                 # keeping them teaches the policy to freeze while far from the goal.
@@ -235,6 +260,7 @@ class EpisodeDataset(Dataset):
                 heading = (np.float32(heading_all[i])
                            if heading_all is not None and i < len(heading_all)
                            else np.float32("nan"))
+                self.supervision_masks.append((stop_mask, wp_mask))
                 self.samples.append((
                     ep_idx, i,
                     np.array([g_dx / GOAL_SCALE, g_dy / GOAL_SCALE, dist_goal / GOAL_SCALE],
@@ -268,6 +294,10 @@ class EpisodeDataset(Dataset):
     def __len__(self):
         return len(self.samples)
 
+    def label_masks(self, idx):
+        stop, wp = self.supervision_masks[idx]
+        return {"stop_mask": torch.tensor(stop, dtype=torch.bool), "waypoint_mask": torch.from_numpy(wp)}
+
     def __getitem__(self, idx):
         ep_idx, i, goal, speed, cmd, wps, stop, cte, heading = self.samples[idx]
         ep = self.episodes[ep_idx]
@@ -291,6 +321,7 @@ class EpisodeDataset(Dataset):
             "cmd": torch.from_numpy(cmd),
             "waypoints": torch.from_numpy(wps),
             "stop": torch.tensor(stop, dtype=torch.float32),
+            **self.label_masks(idx),
             "cte": torch.tensor(cte, dtype=torch.float32),
             "heading": torch.tensor(heading, dtype=torch.float32),
         }

@@ -7,6 +7,8 @@
 - [实验过程与结果](docs/research/EXPERIMENTS.md)覆盖田间视觉、Qwen 池化和果园停靠。数据字段、落盘位置和 Git 归档规则见[实验数据](docs/research/DATA.md)。
 - [精修果园基线](docs/research/ORCHARD_BASELINE.md)定义通道跟随、地头转向与目标停靠，并提供增量采集、数据快照和评测任务导出入口。
 
+精修果园 V2 的任务与标签口径、严格产物清单以及复现步骤见[精修果园 V2 协议](docs/research/REFINED_ORCHARD_V2.md)。使用历史 Qwen 缓存训练或加载历史 checkpoint 时，分别在训练与策略命令加 `--legacy-artifacts`。
+
 ## 近期结果
 
 - **田间视觉。** 在 `field_s101` 的 54 张联合采样图上，原始 8×14 Qwen 网格与 8×8 池化网格的横向偏差 MAE 分别为 0.1447 m 和 0.1460 m，零预测为 0.1334 m。两个扰动同时非零的 24 张另有统计。

@@ -157,6 +157,9 @@ class Dataset:
                     file.attrs["baseline_task"] = row["task"]
                     file.attrs["baseline_slot"] = row["slot"]
                     file.attrs["dataset_snapshot"] = digest
+                    if record["protocol"]["schema_version"] == 2:
+                        file.attrs["task_protocol"] = record["protocol"]["name"]
+                        file.attrs["source_episode_sha256"] = row["sha256"]
             atomic_json(output_root / "manifest.json", dict(record, snapshot_id=digest))
             output_root.rename(destination)
 
@@ -231,7 +234,7 @@ def verify_bridge(scene_id):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--config", type=Path, default=ROOT / "configs/tasks/research/refined_orchard_baseline.json")
-    parser.add_argument("--root", type=Path, default=ROOT / "data/datasets/refined_orchard_baseline")
+    parser.add_argument("--root", type=Path, default=None)
     commands = parser.add_subparsers(dest="command", required=True)
     commands.add_parser("status")
     commands.add_parser("plan")
@@ -254,7 +257,9 @@ def main():
     if args.command == "_verify":
         verify_bridge(plan.config["scene_id"])
         return
-    dataset = Dataset(args.root.resolve(), plan)
+    root = args.root or ROOT / ("data/datasets/refined_orchard_baseline"
+                               if plan.config["schema_version"] == 1 else "data/datasets/refined_orchard_v2")
+    dataset = Dataset(root.resolve(), plan)
     if args.command == "ingest":
         dataset.ingest(args.inputs)
     elif args.command == "snapshot":
@@ -280,6 +285,10 @@ def main():
                         if not coverage[key]:
                             print(f"  {key}")
             print(f"未验收回合 {sum(r['status'] == 'rejected' for r in records.values())}")
+            if plan.config["schema_version"] == 2:
+                failures = sum(len(load_json(path).get("initialization_failures", []))
+                               for path in dataset.root.glob("acquisitions/*/summary.json"))
+                print(f"初始化失败 {failures}")
 
 
 if __name__ == "__main__":

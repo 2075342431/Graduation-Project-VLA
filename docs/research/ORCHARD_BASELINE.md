@@ -1,5 +1,7 @@
 # 精修果园基线与增量数据集
 
+本文记录 V1 的数据与实验口径。V2 的实现、兼容性与独立复现见[精修果园 V2 协议](REFINED_ORCHARD_V2.md)。
+
 基线固定为 `modern_orchard_refined_seed_42_final`，使用 Ranger Mini 与原相机、雷达和 PhysX 碰撞体。协议、场景 ID、速度和覆盖条件保存在[基线配置](../../configs/tasks/research/refined_orchard_baseline.json)。
 
 | 任务 | 指令和场景安排 | 验收 |

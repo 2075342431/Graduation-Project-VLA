@@ -27,7 +27,9 @@ from sensor_msgs.msg import LaserScan
 from std_msgs.msg import Float64MultiArray, String
 from std_srvs.srv import Trigger
 
-from agri_task_runtime import PhysicsMonitor, TaskScore, agri_tasks
+from agri_task_runtime import REFINED_V2, PhysicsMonitor, TaskScore, agri_tasks
+from episode_start import EpisodeStart, POLICY_IDLE, POLICY_SAFETY_STOP, offset_spawn
+from vla.data.artifacts import file_sha256
 
 
 def yaw_from_quat(q):
@@ -135,6 +137,7 @@ class EvalVLA(Node):
         self.physics = PhysicsMonitor()
         self.run_score = None
         self.front_emergency = False
+        self.terminal_parking = None
         self.create_subscription(String, "/agri/physics", self.physics.receive, 20)
 
         self.create_subscription(Odometry, "/odom", self.on_odom, 50)
@@ -147,6 +150,47 @@ class EvalVLA(Node):
             QoSProfile(depth=1, durability=DurabilityPolicy.TRANSIENT_LOCAL,
                        reliability=ReliabilityPolicy.RELIABLE))
         self.goal_pub = self.create_publisher(PoseStamped, "/vla/goal", 10)
+        self.episode_start = None
+        self.policy_idle = None
+        self.policy_safety = None
+        self.create_subscription(String, POLICY_SAFETY_STOP, self.on_policy_safety, 10)
+
+    def on_policy_safety(self, message):
+        event = json.loads(message.data)
+        if self.episode_start is not None:
+            if event["token"] == self.episode_start.token:
+                self.policy_safety = event
+
+    def idle_policy(self):
+        self.clear_instruction()
+        if self.policy_idle is None:
+            self.policy_idle = self.create_client(Trigger, POLICY_IDLE)
+        if not self.policy_idle.wait_for_service(timeout_sec=6):
+            return None
+        result = self.policy_idle.call_async(Trigger.Request())
+        if not self.spin_until(result.done, 4, wall_guard=12) or not result.result().success:
+            return None
+        return json.loads(result.result().message)
+
+    def confirm_start(self, task):
+        if self.episode_start is None:
+            self.episode_start = EpisodeStart(self)
+        self.run_centerline = []
+        self.run_score = None
+        self.rec = []
+        self.rec_traveled = 0.0
+        artifact = self.idle_policy()
+        if artifact is None:
+            return "policy_idle_not_confirmed", None
+        if artifact["mode"] != "vla" and not self.args.allow_rule_policy:
+            return "not_a_vla_policy", artifact
+        if artifact.get("legacy") and not self.args.legacy_artifacts:
+            return "legacy_checkpoint_requires_opt_in", artifact
+        if (self.args.checkpoint_manifest_sha256
+                and artifact.get("manifest_sha256") != self.args.checkpoint_manifest_sha256):
+            return "checkpoint_manifest_mismatch", artifact
+        target = offset_spawn(task["spawn"], self.args.lateral_offset, self.args.yaw_offset)
+        return self.episode_start.confirm(task, target, lambda: self.odom), artifact
 
     def on_odom(self, m):
         p, q = m.pose.pose.position, m.pose.pose.orientation
@@ -155,6 +199,8 @@ class EvalVLA(Node):
         self.traj.append(self.odom)
         if self.run_score is not None:
             self.run_score.update(self.odom)
+        if self.terminal_parking is not None:
+            self.terminal_parking.update(self.odom)
         if self.run_centerline:
             if len(self.traj) >= 2:
                 prev = self.traj[-2]
@@ -295,6 +341,9 @@ def main():
     ap.add_argument("--collision-dist", type=float, default=0.30)
     ap.add_argument("--stop-speed", type=float, default=0.05,
                     help="判定停稳的最大线速度 m/s")
+    ap.add_argument("--legacy-artifacts", action="store_true", help="显式评测历史 checkpoint")
+    ap.add_argument("--checkpoint-manifest-sha256", help="指定本次评测期望的训练清单摘要")
+    ap.add_argument("--allow-rule-policy", action="store_true", help="允许 V2 规则闭环，仅作集成测试")
     ap.add_argument("--oracle-goal", action="store_true",
                     help="上界消融：向策略发布 /vla/goal（主实验默认关闭）")
     ap.add_argument("--split", default="", help="只评测指定 split")
@@ -335,20 +384,30 @@ def main():
 
     rclpy.init()
     node = EvalVLA(args)
-    if not node.spin_until(lambda: node.odom is not None, 10.0, wall_guard=30.0):
+    results = []
+    has_odom = node.spin_until(lambda: node.odom is not None, 10.0, wall_guard=30.0)
+    if not has_odom and not any(t.get("task_protocol") == REFINED_V2 for t in tasks):
         print("eval: 没有 /odom（桥接在跑吗？）", flush=True)
         return 2
 
-    results = []
     for task in tasks:
         timeout = args.timeout or task["timeout_sim"]
         print(f"\neval: ==== {task['name']} -> {task['goal'][:2]} "
               f"(timeout {timeout:.0f} 仿真秒) ====", flush=True)
-        if not node.reset_and_seed(task["spawn"], strict=bool(task.get("scene_id"))):
+        versioned = task.get("task_protocol") == REFINED_V2
+        artifact = None
+        if versioned:
+            reason, artifact = node.confirm_start(task) if has_odom else ("no_initial_odom", None)
+            if reason:
+                results.append({"task": task["name"], "success": False, "task_protocol": REFINED_V2,
+                                "initialization_failed": True, "error": reason, "policy_artifact": artifact})
+                continue
+        elif not node.reset_and_seed(task["spawn"], strict=bool(task.get("scene_id"))):
             results.append({"task": task["name"], "success": False, "error": "reset_failed"})
             continue
         node.min_scan = float("inf")
         node.front_emergency = False
+        node.policy_safety = None
         node.traj = []
         score = TaskScore(task) if task.get("scene_id") else None
         contact_start = None
@@ -356,18 +415,23 @@ def main():
             ready = node.spin_until(lambda: node.physics.count(task["scene_id"], node.sim_now()) is not None,
                                     2.0, wall_guard=5.0)
             if not ready:
-                results.append({"task": task["name"], "success": False, "error": "physics_scene_mismatch"})
+                failure = {"task": task["name"], "success": False, "error": "physics_scene_mismatch"}
+                if versioned:
+                    failure.update(task_protocol=REFINED_V2, initialization_failed=True,
+                                   policy_artifact=artifact)
+                results.append(failure)
                 continue
             contact_start = node.physics.count(task["scene_id"], node.sim_now())
             node.run_score = score
             node.run_centerline = task.get("centerline", [])
+        start_stamp = node.sim_now()
         node.publish_task(task)
         if not score:
             node.rec = []
             node.rec_traveled = 0.0
             node.run_centerline = task.get("centerline", [])
 
-        t0 = node.sim_now()
+        t0 = start_stamp if versioned else node.sim_now()
         w0 = time.time()
         final_dist = None
         final_speed = None
@@ -378,7 +442,7 @@ def main():
             final_speed = abs(node.odom[4])
             # 停稳才算成功：到点但高速冲过不算
             contacts = node.physics.count(task["scene_id"], node.sim_now()) if score else None
-            if score and (score.success or node.front_emergency or
+            if score and (score.success or node.front_emergency or node.policy_safety is not None or
                           (contacts is not None and contacts != contact_start)):
                 break
             if not score and final_dist < args.success_dist and final_speed < args.stop_speed:
@@ -388,6 +452,12 @@ def main():
             if time.time() - w0 > timeout * 5.0 + 60.0:
                 break
         dur = (node.sim_now() or 0.0) - (t0 or 0.0)
+        end_stamp = node.sim_now()
+        park_task = versioned and task.get("baseline_task") == "T3"
+        if versioned:
+            node.run_score = None
+            node.terminal_parking = score.parking if park_task else None
+            idle_confirmed = node.idle_policy() is not None
         stopped = final_speed is not None and final_speed < args.stop_speed
         success = (final_dist is not None and final_dist < args.success_dist
                    and stopped)
@@ -396,7 +466,6 @@ def main():
         score_details = {}
         if score:
             # 接触与里程计来自不同 ROS 话题，等到当前物理步的接触计数。
-            end_stamp = node.sim_now()
             node.run_score = None
             node.spin_until(lambda: node.physics.sample is not None
                             and node.physics.sample["stamp"] >= end_stamp, 0.5, wall_guard=2.0)
@@ -414,6 +483,31 @@ def main():
                 "cte_mean_abs": (float(np.mean([abs(row[1]) for row in node.rec]))
                                  if node.rec else None),
             }
+            if versioned:
+                task_reached = score.success
+                parking_maintained = None
+                if park_task and task_reached and idle_confirmed:
+                    hold_until = end_stamp + 0.5
+                    node.spin_until(lambda: node.sim_now() is not None and node.sim_now() >= hold_until,
+                                    1.5, wall_guard=6)
+                    parking_maintained = (node.sim_now() >= hold_until
+                                          and score.parking.duration > 0
+                                          and score.parking.start <= end_stamp)
+                    success = success and parking_maintained
+                safety_stop = node.front_emergency or node.policy_safety is not None or collision is True
+                success = success and idle_confirmed and not safety_stop
+                score_details.update(task_protocol=REFINED_V2, policy_artifact=artifact,
+                                     task_reached=task_reached, safety_stop=safety_stop,
+                                     policy_safety_event=node.policy_safety,
+                                     stop_intent=task.get("baseline_task") != "T2",
+                                     idle_confirmed=idle_confirmed, parking_maintained=parking_maintained,
+                                     termination_reason=("safety_stop" if safety_stop else
+                                         "idle_confirmation_failed" if not idle_confirmed else
+                                         "parking_hold_failed" if park_task and task_reached and not parking_maintained else
+                                         "contact_stream_missing" if collision is None else
+                                         "task_completed" if task_reached else "timeout"))
+                if park_task:
+                    score_details["first_parked_sim"] = score.parking.first_success
             if score.branch:
                 score_details["branch_progress_m"] = score.branch_progress
             if "safety_front_m" in task.get("acceptance", {}):
@@ -455,14 +549,22 @@ def main():
             "stop_zone": task.get("stop_zone", {}),
             "traj": [[round(float(v), 4) for v in row] for row in node.traj],
         })
-        if not success:
+        node.terminal_parking = None
+        if not success and not versioned:
             node.stop_by_goal_here()
         node.clear_instruction()
         node.spin_until(lambda: False, 1.0, wall_guard=10.0)
 
     stamp = dt.datetime.now().strftime("%Y%m%d_%H%M%S")
     path = out / f"eval_{stamp}.json"
-    path.write_text(json.dumps({"results": results}, indent=2, ensure_ascii=False))
+    report = {"results": results}
+    if any(t.get("task_protocol") == REFINED_V2 for t in tasks):
+        init_failures = sum(bool(r.get("initialization_failed")) for r in results)
+        report.update(task_protocol=REFINED_V2, initialization_failures=init_failures,
+                      completed_initialization=len(results) - init_failures,
+                      tasks_sha256=file_sha256(args.tasks),
+                      metadata_sha256=file_sha256(Path(args.tasks).with_name("metadata.json")))
+    path.write_text(json.dumps(report, indent=2, ensure_ascii=False))
     n_ok = sum(r.get("success", False) for r in results)
     print(f"\neval: {n_ok}/{len(results)} succeeded -> {path}", flush=True)
     node.destroy_node()

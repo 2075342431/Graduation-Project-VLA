@@ -18,7 +18,8 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 
 from vla.data.episode_dataset import HORIZON, filter_success, list_episodes, split_paths  # noqa: E402
-from vla.data.experiment_manifest import load_experiment_split  # noqa: E402
+from vla.data.artifacts import ARTIFACT_VERSION, encoder_metadata, file_sha256, manifest_sha256, state_sha256
+from vla.data.experiment_manifest import load_experiment_split, load_orchard_split  # noqa: E402
 from vla.data.feature_dataset import FeatureEpisodeDataset  # noqa: E402
 from vla.model_qwen import (  # noqa: E402
     QwenFusionHead, QwenGeomFusionHead, QwenSpatialHead, QwenVLAHead)
@@ -41,9 +42,13 @@ def model_inputs(model, b, device):
     return kw
 
 
+def masked_mean(loss, mask):
+    return (loss * mask).sum() / mask.sum().clamp_min(1)
+
+
 def evaluate(model, loader, device):
     model.eval()
-    ade_sum = fde_sum = stop_ok = n = 0
+    ade_sum = fde_sum = stop_ok = n_wp = n_stop = 0
     cte_sum = cte_n = head_sum = head_n = 0
     cte_preds, cte_gts = [], []
     with torch.no_grad():
@@ -56,9 +61,16 @@ def evaluate(model, loader, device):
             head_pred = aux[4] if len(aux) > 4 else None
             wp_gt = b["waypoints"].to(device)
             err = torch.norm(wp - wp_gt, dim=-1)
-            ade_sum += err.mean(dim=1).sum().item()
-            fde_sum += err[:, -1].sum().item()
-            stop_ok += ((stop_logit > 0) == (b["stop"].to(device) > 0.5)).sum().item()
+            wp_mask = b["waypoint_mask"].to(device)
+            count = wp_mask.sum(1)
+            valid = count > 0
+            ade_sum += ((err * wp_mask).sum(1)[valid] / count[valid]).sum().item()
+            last = (wp_mask * torch.arange(1, err.shape[1] + 1, device=device)).amax(1)
+            fde_sum += err[valid, last[valid] - 1].sum().item()
+            n_wp += int(valid.sum().item())
+            stop_mask = b["stop_mask"].to(device)
+            stop_ok += (((stop_logit > 0) == (b["stop"].to(device) > 0.5)) & stop_mask).sum().item()
+            n_stop += int(stop_mask.sum().item())
             cte_gt = b["cte"].to(device)
             mask = torch.isfinite(cte_gt)
             cte_sum += (cte_pred[mask] - cte_gt[mask]).abs().sum().item()
@@ -70,7 +82,6 @@ def evaluate(model, loader, device):
                 hmask = torch.isfinite(hgt)
                 head_sum += (head_pred[hmask] - hgt[hmask]).abs().sum().item()
                 head_n += int(hmask.sum().item())
-            n += feature.shape[0]
     cte_mae = cte_sum / cte_n if cte_n else float("nan")
     corr = float("nan")
     if cte_preds:
@@ -79,7 +90,9 @@ def evaluate(model, loader, device):
         if p.numel() > 2 and p.std() > 1e-6 and g.std() > 1e-6:
             corr = float(torch.corrcoef(torch.stack([p, g]))[0, 1])
     head_mae = head_sum / head_n if head_n else float("nan")
-    return ade_sum / n, fde_sum / n, stop_ok / n, cte_mae, corr, head_mae
+    if not n_wp:
+        raise ValueError("验证集没有有效路点监督")
+    return ade_sum / n_wp, fde_sum / n_wp, stop_ok / n_stop if n_stop else float("nan"), cte_mae, corr, head_mae
 
 
 def main():
@@ -88,6 +101,8 @@ def main():
                     help="episode 根目录，可用逗号分隔多个（如 field_v2 + coverage_v1）")
     ap.add_argument("--episodes-root", default="", help="特征路径映射根，默认同 --data")
     ap.add_argument("--experiment-manifest", help="按显式场景和 episode 清单训练与验证")
+    ap.add_argument("--orchard-manifest", help="精修果园 V2 导出的固定快照清单")
+    ap.add_argument("--legacy-artifacts", action="store_true", help="显式兼容历史缺项")
     ap.add_argument("--features", default="data/vlm_features/qwen3vl2b",
                     help="特征根目录；多个 --data 时用逗号一一对应，或给一个公共根")
     ap.add_argument("--backbone-config", default="configs/vlm_qwen3vl_2b.json")
@@ -126,6 +141,8 @@ def main():
                     help="路点时域权重，equal 与 near 的平均权重均为 1")
     ap.add_argument("--seed", type=int, default=0)
     args = ap.parse_args()
+    if args.orchard_manifest and (args.experiment_manifest or args.limit):
+        ap.error("果园快照需要使用完整的固定划分")
     if args.experiment_manifest and (args.use_goal or args.ideal_waypoints or args.limit
                                      or args.arch in ("fusion", "geomfusion")):
         ap.error("清单训练使用 RGB、语言和车速输入，路点来自专家实际轨迹")
@@ -133,13 +150,18 @@ def main():
     torch.manual_seed(args.seed)
     out = Path(args.out)
     out.mkdir(parents=True, exist_ok=True)
+    if any(out.iterdir()):
+        ap.error(f"输出目录必须为空，避免覆盖已有实验：{out}")
     backbone = json.loads(Path(args.backbone_config).read_text())
 
     data_roots = [d.strip() for d in args.data.split(",") if d.strip()]
     paths = []
     for d in data_roots:
         paths.extend(list_episodes(d))
-    if args.experiment_manifest:
+    if args.orchard_manifest:
+        train_paths, val_paths = load_orchard_split(args.orchard_manifest, paths)
+        paths = train_paths + val_paths
+    elif args.experiment_manifest:
         try:
             train_paths, val_paths = load_experiment_split(args.experiment_manifest, paths)
             if not args.include_failed:
@@ -157,7 +179,7 @@ def main():
         raise SystemExit(f"no episodes under {args.data}")
     if args.limit:
         paths = paths[:args.limit]
-    if not args.experiment_manifest:
+    if not (args.experiment_manifest or args.orchard_manifest):
         train_paths, val_paths = split_paths(paths, args.val_frac, args.seed)
         if not val_paths:
             val_paths = train_paths
@@ -166,16 +188,29 @@ def main():
           flush=True)
 
     use_lidar = args.arch in ("fusion", "geomfusion")
+    pooling = "last_token" if args.arch == "mlp" else "spatial"
+    encoder = encoder_metadata(model=backbone["model"], revision=backbone.get("revision"),
+                               max_edge=backbone.get("max_edge", 448), pooling=pooling,
+                               pool_grid=backbone.get("pool_grid", 8), attn=backbone.get("attn", "sdpa"),
+                               feature_dim=backbone["feature_dim"])
     train_ds = FeatureEpisodeDataset(train_paths, args.features,
                                      episodes_root=episodes_root,
                                      train=True, max_frames=args.max_frames,
                                      use_lidar=use_lidar,
-                                     ideal_waypoints=args.ideal_waypoints)
+                                     ideal_waypoints=args.ideal_waypoints, encoder=encoder,
+                                     legacy_artifacts=args.legacy_artifacts)
     val_ds = FeatureEpisodeDataset(val_paths, args.features,
                                    episodes_root=episodes_root,
                                    train=False, max_frames=args.max_frames,
                                    use_lidar=use_lidar,
-                                   ideal_waypoints=args.ideal_waypoints)
+                                   ideal_waypoints=args.ideal_waypoints, encoder=encoder,
+                                     legacy_artifacts=args.legacy_artifacts)
+    if (train_ds.feature_dim, train_ds.num_tokens) != (val_ds.feature_dim, val_ds.num_tokens):
+        raise ValueError("训练和验证缓存形状冲突")
+    if not args.orchard_manifest and any(
+        item["task_protocol"] == "refined_orchard_v2" for item in train_ds.artifacts + val_ds.artifacts
+    ):
+        ap.error("精修果园 V2 必须提供 --orchard-manifest，避免随机切分破坏研究划分")
     print(f"frames: {len(train_ds)} train / {len(val_ds)} val, "
           f"feature_dim={train_ds.feature_dim}", flush=True)
 
@@ -229,19 +264,20 @@ def main():
         "ideal_waypoints": bool(args.ideal_waypoints),
         "features_dir": args.features,
         "episodes_root": episodes_root,
-        "backbone": {
-            "model": backbone["model"],
-            "revision": backbone.get("revision"),
-            "max_edge": int(backbone.get("max_edge", 448)),
-            "pooling": ("spatial" if args.arch in ("spatial", "fusion", "geomfusion")
-                        else backbone.get("pooling", "last_token")),
-            "pool_grid": int(round((train_ds.num_tokens - 1) ** 0.5)),
-            "attn": backbone.get("attn", "sdpa"),
-            "feature_dim": int(train_ds.feature_dim),
-        },
+        "backbone": encoder,
     }
 
     config["waypoint_horizon_weights"] = horizon_w.tolist()
+    config["label_protocols"] = sorted({item["task_protocol"] for item in train_ds.artifacts + val_ds.artifacts})
+    manifest = {key: config[key] for key in
+                ("backbone", "arch", "num_tokens", "num_waypoints", "use_goal", "lidar_dim", "label_protocols")}
+    split_manifest = args.orchard_manifest or args.experiment_manifest
+    manifest.update(artifact_version=ARTIFACT_VERSION, train=train_ds.artifacts, val=val_ds.artifacts,
+                    split_manifest_sha256=file_sha256(split_manifest) if split_manifest else None,
+                    legacy_artifacts=any(not item["cache_verified"]
+                                         for item in train_ds.artifacts + val_ds.artifacts))
+    manifest_digest = manifest_sha256(manifest)
+    (out / "artifact_manifest.json").write_text(json.dumps(manifest, indent=2, ensure_ascii=False))
     learning_rates = []
     for epoch in range(1, args.epochs + 1):
         learning_rates.append(opt.param_groups[0]["lr"])
@@ -267,13 +303,15 @@ def main():
                     rec,
                     torch.nan_to_num(head_gt.abs() / 0.12, nan=0.0).clamp(0.0, 1.0))
                 sample_w = 1.0 + args.recovery_weight * rec
-            loss_wp = (loss_wp.mean(-1) * horizon_w).mean(-1)
-            loss_wp = (loss_wp * sample_w).sum() / sample_w.sum()
-            loss_stop = F.binary_cross_entropy_with_logits(
-                stop_logit, b["stop"].to(device),
-                pos_weight=torch.tensor([3.0], device=device))
-            loss_cmd = F.smooth_l1_loss(cmd / cmd_scale, b["cmd"].to(device) / cmd_scale,
-                                        beta=0.05)
+            wp_mask = b["waypoint_mask"].to(device)
+            stop_mask = b["stop_mask"].to(device)
+            loss_wp = masked_mean(loss_wp.mean(-1) * horizon_w, wp_mask * sample_w[:, None])
+            loss_stop = masked_mean(F.binary_cross_entropy_with_logits(
+                stop_logit, b["stop"].to(device), reduction="none",
+                pos_weight=torch.tensor([3.0], device=device)), stop_mask)
+            loss_cmd = masked_mean(F.smooth_l1_loss(
+                cmd / cmd_scale, b["cmd"].to(device) / cmd_scale,
+                beta=0.05, reduction="none").mean(-1), stop_mask)
             cte_mask = torch.isfinite(cte_gt)
             if cte_mask.any() and args.cte_weight > 0:
                 loss_cte = F.smooth_l1_loss(
@@ -288,15 +326,16 @@ def main():
                 loss_head = torch.zeros((), device=device)
             if args.smooth_weight > 0:
                 d2 = wp[:, 2:] - 2 * wp[:, 1:-1] + wp[:, :-2]
-                loss_smooth = F.smooth_l1_loss(d2 / wp_scale, torch.zeros_like(d2),
-                                               beta=0.05)
+                loss_smooth = masked_mean(F.smooth_l1_loss(
+                    d2 / wp_scale, torch.zeros_like(d2), beta=0.05, reduction="none").mean(-1),
+                    wp_mask[:, 2:] & wp_mask[:, 1:-1] & wp_mask[:, :-2])
             else:
                 loss_smooth = torch.zeros((), device=device)
             if len(aux) > 5 and args.geom_wp_weight > 0:
                 wg = aux[5]
-                loss_geom = F.smooth_l1_loss(
+                loss_geom = masked_mean(F.smooth_l1_loss(
                     wg[:, :, 1] / wp_scale[1], wp_gt[:, :, 1] / wp_scale[1],
-                    beta=0.05)
+                    beta=0.05, reduction="none"), wp_mask)
             else:
                 loss_geom = torch.zeros((), device=device)
             loss = (loss_wp + 0.5 * loss_stop + 0.2 * loss_cmd
@@ -350,9 +389,12 @@ def main():
               f"cte {cte_mae:.3f} m corr {cte_corr:.2f} head {head_mae:.3f} rad",
               flush=True)
 
+        state = model.state_dict()
         ckpt = {
-            "state_dict": model.state_dict(),
+            "state_dict": state,
             "config": config,
+            "provenance": {"manifest": manifest, "manifest_sha256": manifest_digest,
+                           "state_sha256": state_sha256(state)},
             "val": {"ade": ade, "fde": fde, "stop_acc": stop_acc,
                     "cte_mae": cte_mae, "cte_corr": cte_corr,
                     "heading_mae": head_mae},

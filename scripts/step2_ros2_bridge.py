@@ -39,6 +39,7 @@ sys.path.insert(0, PROJECT_ROOT)
 
 import configs.step1_config as C
 import configs.step2_config as R
+from episode_start import RESET_APPLIED, RESET_REQUEST
 
 parser = argparse.ArgumentParser(description="Stage2/5 ROS2 bridge")
 parser.add_argument("--duration", type=float, default=0.0, help="仿真运行秒数，0 表示一直跑")
@@ -543,11 +544,14 @@ def main():
 
     node.create_subscription(Twist, R.TOPIC_CMD_VEL, on_cmd_vel, qos_profile_sensor_data)
 
-    reset_req = {"flag": False, "pose": None}
+    reset_req = {"flag": False, "pose": None, "token": None}
+    reset_ack = None
+    reset_applied_pub = None
 
     def on_reset(_req, resp):
         reset_req["flag"] = True
         reset_req["pose"] = None
+        reset_req["token"] = None
         resp.success = True
         resp.message = f"reset to spawn {spawn_pos[:2]}"
         return resp
@@ -557,8 +561,22 @@ def main():
         if len(vals) < 2:
             return
         yaw = float(vals[2]) if len(vals) >= 3 else 0.0
-        reset_req["pose"] = (float(vals[0]), float(vals[1]), yaw)
-        reset_req["flag"] = True
+        reset_req.update(pose=(float(vals[0]), float(vals[1]), yaw), token=None, flag=True)
+
+    if contact_scene_id:
+        reset_applied_pub = node.create_publisher(String, RESET_APPLIED, 10)
+
+        def on_episode_reset(message):
+            try:
+                request = json.loads(message.data)
+                token, pose = request["token"], tuple(float(x) for x in request["pose"])
+                if not isinstance(token, str) or len(pose) != 3 or not all(map(math.isfinite, pose)):
+                    return
+            except (KeyError, ValueError, TypeError):
+                return
+            reset_req.update(pose=pose, token=token, flag=True)
+
+        node.create_subscription(String, RESET_REQUEST, on_episode_reset, 10)
 
     node.create_service(Trigger, R.SRV_RESET, on_reset)
     node.create_subscription(Float64MultiArray, "/reset_pose", on_reset_pose, 10)
@@ -659,6 +677,7 @@ def main():
         if reset_req["flag"]:
             reset_req["flag"] = False
             target_pose = reset_req["pose"]
+            reset_ack, reset_req["token"] = reset_req["token"], None
             if target_pose is None:
                 px, py, pz = float(spawn_pos[0]), float(spawn_pos[1]), float(spawn_pos[2])
                 quat_xyzw = tuple(float(v) for v in spawn_rot)
@@ -702,6 +721,11 @@ def main():
         follow_camera()
         sim_step += 1
         t_sim = sim_step * sim_dt
+        if reset_ack is not None:
+            reset_applied_pub.publish(String(data=json.dumps({
+                "token": reset_ack, "scene_id": contact_scene_id, "stamp": t_sim,
+            })))
+            reset_ack = None
 
         rclpy.spin_once(node, timeout_sec=0.0)
 

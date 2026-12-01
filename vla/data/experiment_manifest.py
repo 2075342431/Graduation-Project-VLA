@@ -80,3 +80,36 @@ def load_experiment_split(manifest_path, discovered):
     if not all(result):
         raise ValueError("显式清单需要独立且非空的训练集和验证集")
     return result
+
+
+def load_orchard_split(path, discovered):
+    """Use the split frozen in a refined-orchard dataset export."""
+    import hashlib
+    from vla.data.orchard_baseline import json_bytes
+    from vla.task_protocol import REFINED_V2
+
+    record = json.loads(Path(path).read_text())
+    snapshot = record.pop("snapshot_id")
+    if (record["protocol"]["name"] != REFINED_V2
+            or hashlib.sha256(json_bytes(record)).hexdigest() != snapshot):
+        raise ValueError(f"{path}: 果园 V2 快照清单无效")
+    expected = {row["sha256"]: row for row in record["episodes"]}
+    splits = {"train": [], "val": []}
+    seen = set()
+    for episode in discovered:
+        with h5py.File(episode, "r") as handle:
+            a = handle.attrs
+            source = str(a.get("source_episode_sha256", ""))
+            row = expected.get(source)
+            if (row is None or source in seen or a.get("dataset_snapshot") != snapshot
+                    or a.get("task_protocol") != REFINED_V2
+                    or (a.get("split"), a.get("instruction"), a.get("baseline_slot"), a.get("baseline_task"))
+                    != (row["split"], row["instruction"], row["slot"], row["task"])):
+                raise ValueError(f"{episode}: 回合身份或划分与果园快照冲突")
+            seen.add(source)
+            if row["split"] in splits:
+                splits[row["split"]].append(episode)
+    needed = {key for key, row in expected.items() if row["split"] in splits}
+    if needed - seen or not all(splits.values()):
+        raise ValueError(f"{path}: 训练与验证必须包含快照内的完整独立划分")
+    return splits["train"], splits["val"]

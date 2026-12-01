@@ -93,3 +93,5 @@ agrigen_v02_additional_assets: tevy Caged Tomato Plant v1 LOD1 CC0 / Apple Tree 
 # 精修果园基线数据协议 v1 2026-12-01
 refined_orchard_protocol: seed 42 / agri_e41e3aae6f22d1811661 / T1 通道跟随、T2 地头左右转向、T3 第三棵树参考位姿停靠
 refined_orchard_dataset: 增量采集和 SHA-256 快照 / v1 首版 4a9ec22173f8f2e8 / 20 条专家轨迹、4201 帧 / 12 train、1 val、7 test
+
+2026-12-01  新增精修果园 V2 回合与标签协议、Qwen 产物清单 V1。Isaac Sim / ROS 2 / 模型架构版本沿用。

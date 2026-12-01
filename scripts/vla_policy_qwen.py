@@ -11,10 +11,12 @@ predicted 10 local waypoints into (v, w); the front lidar sector is a hard stop.
 from __future__ import annotations
 
 import argparse
+import json
 import math
 import statistics
 import sys
 import time
+import importlib.metadata
 from pathlib import Path
 
 import numpy as np
@@ -27,11 +29,15 @@ from rclpy.node import Node
 from rclpy.qos import DurabilityPolicy, QoSProfile, ReliabilityPolicy, qos_profile_sensor_data
 from sensor_msgs.msg import Image as RosImage, LaserScan
 from std_msgs.msg import String
+from std_srvs.srv import Trigger
+
+from episode_start import POLICY_IDLE, POLICY_SAFETY_STOP, RESET_APPLIED, stamp_s
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 
 from vla.backbones.qwen3vl import Qwen3VLBackbone  # noqa: E402
+from vla.data.artifacts import file_sha256, model_identity, verify_checkpoint, verify_fields
 from vla.data.lidar_features import LIDAR_DIM, scan_geometry  # noqa: E402
 from vla.model_qwen import (  # noqa: E402
     QwenFusionHead, QwenGeomFusionHead, QwenSpatialHead, QwenVLAHead)
@@ -72,12 +78,19 @@ class QwenPolicy(Node):
         self.use_goal = False
         self.backbone = None
         self.model = None
+        self.artifact = {"mode": "rule_only"}
         if args.no_vla:
             # 纯规则消融：不加载 VLM，避免任何隐式贡献；固定前进 + 雷达纠偏。
             print(f"policy: rule-only (v={args.rule_v:.2f}, row_follow={args.row_follow}, "
                   f"stop_travel={args.stop_travel:.1f})", flush=True)
         else:
             ckpt = torch.load(args.ckpt, map_location="cpu", weights_only=True)
+            allow_legacy = getattr(args, "legacy_artifacts", False)
+            verify_checkpoint(ckpt, allow_legacy)
+            provenance = ckpt.get("provenance")
+            self.artifact = {"mode": "vla", "checkpoint_sha256": file_sha256(args.ckpt),
+                             "manifest_sha256": provenance["manifest_sha256"] if provenance else None,
+                             "legacy": not provenance or provenance["manifest"].get("legacy_artifacts", False)}
             self.config = ckpt["config"]
             bb = self.config["backbone"]
             self.use_goal = bool(self.config.get("use_goal", False))
@@ -90,6 +103,18 @@ class QwenPolicy(Node):
                 pool_grid=int(bb.get("pool_grid", 8)), device=self.device,
                 revision=bb.get("revision"), attn=bb.get("attn", "sdpa"),
             )
+            strict = bool(provenance)
+            observed = {"feature_dim": self.backbone.feature_dim,
+                        "num_tokens": self.backbone.num_tokens}
+            verify_fields(bb, observed, "checkpoint 主干", legacy=not strict)
+            if strict or "model_sha256" in bb:
+                verify_fields(bb, {"model_sha256": model_identity(bb["model"], bb.get("revision")),
+                                   "transformers": importlib.metadata.version("transformers")},
+                              "checkpoint 编码器", legacy=not strict)
+            verify_fields(self.config, {"num_tokens": self.backbone.num_tokens},
+                          "checkpoint 动作头", legacy=not strict)
+            if arch not in ("mlp", "spatial", "fusion", "geomfusion"):
+                raise ValueError(f"未知 checkpoint 动作头 {arch}")
             if arch in ("fusion", "geomfusion"):
                 head_cls = (QwenGeomFusionHead if arch == "geomfusion"
                             else QwenFusionHead)
@@ -117,8 +142,11 @@ class QwenPolicy(Node):
                     num_waypoints=int(self.config["num_waypoints"]),
                     use_goal=self.use_goal,
                 )
-            # 旧 checkpoint 没有 cte_aux 头；推理不依赖它，允许缺省。
-            self.model.load_state_dict(ckpt["state_dict"], strict=False)
+            missing, unexpected = self.model.load_state_dict(ckpt["state_dict"], strict=False)
+            optional = {"cte_head.weight", "cte_head.bias"} if (
+                not strict and allow_legacy and arch == "mlp" and not args.vision_cte) else set()
+            if set(missing) - optional or unexpected:
+                raise ValueError(f"checkpoint 权重冲突: missing={missing}, unexpected={unexpected}")
             self.model.to(self.device).eval()
             print(f"policy: loaded {args.ckpt} (VLM max_edge={bb.get('max_edge')}, "
                   f"feature_dim={bb['feature_dim']}, arch={self.config.get('arch', 'mlp')}, "
@@ -147,6 +175,10 @@ class QwenPolicy(Node):
         self.start_xy = None
         self.travel = 0.0
         self._last_stop_why = None
+        self.observe_after = -math.inf
+        self.confirmed_episode = False
+        self.episode_token = None
+        self.safety_reported = False
 
         self.create_subscription(RosImage, "/camera/color/image_raw",
                                  self.on_image, qos_profile_sensor_data)
@@ -159,6 +191,9 @@ class QwenPolicy(Node):
         if not args.agri_observations:
             self.create_subscription(PoseStamped, "/vla/goal", self.on_goal, 10)
         self.cmd_pub = self.create_publisher(Twist, args.topic, 10)
+        self.safety_pub = self.create_publisher(String, POLICY_SAFETY_STOP, 10)
+        self.create_service(Trigger, POLICY_IDLE, self.idle_for_episode)
+        self.create_subscription(String, RESET_APPLIED, self.on_episode_reset, 10)
         self.create_timer(1.0 / args.rate, self.control_tick)
         # 仿真 RTF 可低至 0.25，桥接 0.5s 仿真时间无指令即停车；VLM 推理会阻塞
         # 控制循环 100–150ms，必须用独立高频定时器重复最近指令喂看门狗。
@@ -171,6 +206,39 @@ class QwenPolicy(Node):
                 print("policy: --goal 被忽略（checkpoint 是 goal-free 主方法）", flush=True)
             else:
                 self.goal = (float(args.goal[0]), float(args.goal[1]))
+
+    def clear_history(self):
+        self.wps = None
+        self.stop_prob = self.cte_pred = self.head_pred = 0.0
+        self.last_infer_wall = 0.0
+        self.stop_ticks = 0
+        self.reached = False
+        self.prev_odom = self.latest_odom = None
+        self.latest_image = self.latest_scan = None
+        self.latest_image_stamp = self.latest_image_wall = self.last_image_stamp = None
+        self.instruction_sim = self.start_xy = None
+        self.travel = 0.0
+        self.last_pub = (0.0, 0.0)
+
+    def idle_for_episode(self, _request, response):
+        self.confirmed_episode = True
+        self.episode_token = None
+        self.safety_reported = False
+        self.set_instruction("")
+        self.goal = None
+        self.clear_history()
+        if not self.args.dry_run:
+            self.cmd_pub.publish(Twist())
+        response.success = True
+        response.message = json.dumps(self.artifact)
+        return response
+
+    def on_episode_reset(self, message):
+        reset = json.loads(message.data)
+        self.observe_after = float(reset["stamp"])
+        self.episode_token = reset["token"]
+        self.safety_reported = False
+        self.clear_history()
 
     def set_instruction(self, text):
         text = (text or "").strip()
@@ -200,6 +268,8 @@ class QwenPolicy(Node):
     def on_odom(self, m):
         p, q = m.pose.pose.position, m.pose.pose.orientation
         t = m.header.stamp.sec + m.header.stamp.nanosec * 1e-9
+        if t <= self.observe_after:
+            return
         cur = (t, p.x, p.y, yaw_from_quat(q), m.twist.twist.linear.x,
                m.twist.twist.angular.z)
         if self.prev_odom is not None:
@@ -223,9 +293,12 @@ class QwenPolicy(Node):
         self.latest_odom = cur
 
     def on_scan(self, m):
-        self.latest_scan = m
+        if stamp_s(m) > self.observe_after:
+            self.latest_scan = m
 
     def on_image(self, msg):
+        if stamp_s(msg) <= self.observe_after:
+            return
         self.latest_image = msg
         self.latest_image_stamp = (msg.header.stamp.sec, msg.header.stamp.nanosec)
         self.latest_image_wall = time.time()
@@ -384,13 +457,19 @@ class QwenPolicy(Node):
                 self.reached = True
                 print(f"policy: stopped by stop head (p={self.stop_prob:.2f})", flush=True)
 
-        idle = self.instruction is None
+        idle = self.instruction is None or (self.confirmed_episode and
+                any(sample is None for sample in (self.latest_odom, self.latest_image, self.latest_scan)))
         # 推理先于 stale 判断：否则任何一次 >1s 的暂停都会把 stale 永久锁死，
         # 之后再也不会尝试推理。stale 只用于抑制输出，不阻塞恢复。
         if not (idle or self.reached or front < self.args.min_range):
             self._infer()
         stale = self.last_infer_wall > 0 and now - self.last_infer_wall > self.args.stale_s
         hard_stop = idle or stale or self.reached or front < self.args.min_range
+        if (not idle and self.episode_token and not self.safety_reported
+                and front < self.args.min_range):
+            self.safety_pub.publish(String(data=json.dumps({"token": self.episode_token,
+                                                           "front_m": front, "stamp": sim_now})))
+            self.safety_reported = True
         if self.args.verbose:
             why = "+".join(n for n, c in (("idle", idle), ("stale", stale),
                                           ("reached", self.reached),
@@ -474,6 +553,7 @@ class QwenPolicy(Node):
 
 def main():
     ap = argparse.ArgumentParser()
+    ap.add_argument("--legacy-artifacts", action="store_true", help="显式运行旧 checkpoint")
     ap.add_argument("--ckpt", default="runs/vla_qwen/best.pt")
     ap.add_argument("--instruction", default="")
     ap.add_argument("--goal", type=float, nargs=2, default=None)

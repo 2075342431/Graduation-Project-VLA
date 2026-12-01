@@ -9,6 +9,9 @@ from pathlib import Path
 import h5py
 import numpy as np
 
+from vla.data.artifacts import file_sha256 as fingerprint
+from vla.task_protocol import REFINED_V2, BranchProgress, ParkingHold
+
 
 def load_json(path):
     return json.loads(Path(path).read_text(encoding="utf-8"))
@@ -16,14 +19,6 @@ def load_json(path):
 
 def json_bytes(value):
     return (json.dumps(value, ensure_ascii=False, indent=2, sort_keys=True, allow_nan=False) + "\n").encode()
-
-
-def fingerprint(path):
-    with Path(path).open("rb") as source:
-        digest = hashlib.sha256()
-        for chunk in iter(lambda: source.read(1024 * 1024), b""):
-            digest.update(chunk)
-        return digest.hexdigest()
 
 
 @dataclass(frozen=True)
@@ -50,7 +45,7 @@ class OrchardPlan:
         self.scene_dir = Path(workspace) / cfg["scene_dir"]
         self.metadata = load_json(self.scene_dir / "metadata.json")
         self.document = load_json(self.scene_dir / "tasks.json")
-        if cfg["schema_version"] != 1 or any(
+        if (cfg["schema_version"], cfg["name"]) not in ((1, "refined_orchard_v1"), (2, REFINED_V2)) or any(
             cfg[key] != source[key]
             for key in ("scene_id", "base_layout_id")
             for source in (self.metadata, self.document)
@@ -106,11 +101,14 @@ class OrchardPlan:
 
     def collection_documents(self, slots, evaluate=False):
         tasks = {slot.task["name"]: slot.task for slot in slots}
+        if self.config["name"] == REFINED_V2:
+            tasks = {slot.task["name"]: dict(slot.task, task_protocol=REFINED_V2, baseline_task=slot.kind)
+                     for slot in slots}
         if evaluate:
             for slot in slots:
                 if slot.kind == "T2":
                     profile = self.config["T2"]
-                    tasks[slot.task["name"]] = dict(slot.task, acceptance={"branch": {
+                    tasks[slot.task["name"]] = dict(tasks[slot.task["name"]], acceptance={"branch": {
                         "entry_xy": list(slot.branch_entry), "center_band_m": profile["branch_center_band_m"],
                         "min_progress_m": profile["min_branch_progress_m"],
                     }})
@@ -123,6 +121,8 @@ class OrchardPlan:
     def matching_slot(self, source):
         with h5py.File(source, "r") as file:
             a = file.attrs
+            if self.config["name"] == REFINED_V2 and a.get("task_protocol") != REFINED_V2:
+                return None
             if (a.get("scene_id"), a.get("base_layout_id")) != (
                 self.config["scene_id"], self.config["base_layout_id"],
             ):
@@ -152,6 +152,10 @@ class OrchardPlan:
                     or not np.isfinite(t).all() or not np.isfinite(odom).all()
                     or np.any(np.diff(t) <= 0) or np.any(np.diff(odom[:, 0]) < 0)):
                 raise ValueError(f"观测或里程计时序不完整 {source}")
+            if self.config["name"] == REFINED_V2 and slot.kind == "T2":
+                cutoff = float(a.get("supervision_end_sim", float("nan")))
+                if not (len(t) and t[0] < cutoff <= odom[-1, 0]):
+                    raise ValueError(f"缺少 T2 录制截止时间 {source}")
             metrics = {
                 "frames": frames, "duration_sim_s": float(t[-1] - t[0]),
                 "recorded_instruction": str(a.get("instruction", "")),
@@ -173,6 +177,12 @@ class OrchardPlan:
         elif slot.kind == "T2":
             cfg = self.config["T2"]
             x, y = slot.branch_entry
+            if self.config["name"] == REFINED_V2:
+                branch = BranchProgress((x, y), cfg["branch_center_band_m"], goal[2])
+                for row in odom:
+                    branch.update(row)
+                metrics.update(branch_entry_xy=[x, y], branch_progress_m=branch.progress)
+                return bool(clean and branch.progress >= cfg["min_branch_progress_m"]), metrics
             returned = np.maximum.accumulate(position[:, 0] > x)
             in_branch = returned & (np.abs(position[:, 1] - y) <= cfg["branch_center_band_m"]) & (yaw <= math.pi / 2)
             progress = float((x - position[in_branch, 0]).max(initial=0.0))
@@ -180,6 +190,16 @@ class OrchardPlan:
             accepted = clean and progress >= cfg["min_branch_progress_m"]
         else:
             cfg = self.config["T3"]
+            if self.config["name"] == REFINED_V2:
+                hold = ParkingHold(goal[:2], goal[2], cfg["goal_radius_m"], math.radians(cfg["yaw_deg"]),
+                                   cfg["stop_speed_mps"], cfg["stop_yaw_rate_rad_s"], cfg["hold_s"])
+                for row in odom:
+                    hold.update(row)
+                metrics.update(stationary_correct_s=hold.duration,
+                               first_parked_sim=hold.first_success,
+                               final_trunk_distance_m=math.dist(position[-1], slot.trunk_xy),
+                               plant_id=task["plant_id"])
+                return bool(clean and not score.get("wrong_object", False) and hold.duration >= cfg["hold_s"]), metrics
             speeds = np.abs(odom[:, 4])
             dt = np.diff(odom[:, 0])
             measured = np.zeros(len(dt))
