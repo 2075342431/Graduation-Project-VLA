@@ -1,0 +1,299 @@
+{
+  "neutral": {
+    "stop": {
+      "heldout_episode:correct_terminal": {
+        "n": 18,
+        "min": 0.7853067517280579,
+        "median": 0.8802616894245148,
+        "max": 0.9044443368911743,
+        "mean": 0.8686683509084914,
+        "at_or_above": {
+          "0.3": 18,
+          "0.5": 18,
+          "0.7": 18,
+          "0.9": 2
+        }
+      },
+      "heldout_episode:wrong_terminal_counterfactual": {
+        "n": 18,
+        "min": 0.7853067517280579,
+        "median": 0.8802616894245148,
+        "max": 0.9044443368911743,
+        "mean": 0.8686683509084914,
+        "at_or_above": {
+          "0.3": 18,
+          "0.5": 18,
+          "0.7": 18,
+          "0.9": 2
+        }
+      },
+      "train_episode:correct_terminal": {
+        "n": 72,
+        "min": 0.667113721370697,
+        "median": 0.8280710875988007,
+        "max": 0.8944166898727417,
+        "mean": 0.8126621900333298,
+        "at_or_above": {
+          "0.3": 72,
+          "0.5": 72,
+          "0.7": 67,
+          "0.9": 0
+        }
+      },
+      "train_episode:mid_low_speed": {
+        "n": 18,
+        "min": 0.0011266795918345451,
+        "median": 0.006644563050940633,
+        "max": 0.04537041112780571,
+        "mean": 0.012282505728459606,
+        "at_or_above": {
+          "0.3": 0,
+          "0.5": 0,
+          "0.7": 0,
+          "0.9": 0
+        }
+      },
+      "train_episode:wrong_side_recovery": {
+        "n": 18,
+        "min": 0.007414649240672588,
+        "median": 0.027778273448348045,
+        "max": 0.09315323084592819,
+        "mean": 0.03496813479190072,
+        "at_or_above": {
+          "0.3": 0,
+          "0.5": 0,
+          "0.7": 0,
+          "0.9": 0
+        }
+      },
+      "train_episode:wrong_terminal_counterfactual": {
+        "n": 72,
+        "min": 0.667113721370697,
+        "median": 0.8280710875988007,
+        "max": 0.8944166898727417,
+        "mean": 0.8126621900333298,
+        "at_or_above": {
+          "0.3": 72,
+          "0.5": 72,
+          "0.7": 67,
+          "0.9": 0
+        }
+      }
+    },
+    "waypoints": {
+      "train_anchor": {
+        "n": 36,
+        "late_sign_correct": 0,
+        "track_sign_correct": 0,
+        "late_gap": 0.0,
+        "track_gap": 0.0
+      },
+      "heldout_episode": {
+        "n": 15,
+        "late_sign_correct": 0,
+        "track_sign_correct": 0,
+        "late_gap": 0.0,
+        "track_gap": 0.0
+      }
+    },
+    "train_wp_mae_m": 0.031504874428113304
+  },
+  "task_id": {
+    "stop": {
+      "heldout_episode:correct_terminal": {
+        "n": 18,
+        "min": 0.9948575496673584,
+        "median": 0.9998909831047058,
+        "max": 0.9999881982803345,
+        "mean": 0.9993733763694763,
+        "at_or_above": {
+          "0.3": 18,
+          "0.5": 18,
+          "0.7": 18,
+          "0.9": 18
+        }
+      },
+      "heldout_episode:wrong_terminal_counterfactual": {
+        "n": 18,
+        "min": 3.861375262204092e-06,
+        "median": 3.8582786146434955e-05,
+        "max": 0.0003420805442146957,
+        "mean": 7.687440347581287e-05,
+        "at_or_above": {
+          "0.3": 0,
+          "0.5": 0,
+          "0.7": 0,
+          "0.9": 0
+        }
+      },
+      "train_episode:correct_terminal": {
+        "n": 72,
+        "min": 0.9907495379447937,
+        "median": 0.9998343288898468,
+        "max": 0.9999973773956299,
+        "mean": 0.999118120306068,
+        "at_or_above": {
+          "0.3": 72,
+          "0.5": 72,
+          "0.7": 72,
+          "0.9": 72
+        }
+      },
+      "train_episode:mid_low_speed": {
+        "n": 18,
+        "min": 4.9207296797249e-06,
+        "median": 4.0445002014166676e-05,
+        "max": 0.0002519132394809276,
+        "mean": 7.723705930907777e-05,
+        "at_or_above": {
+          "0.3": 0,
+          "0.5": 0,
+          "0.7": 0,
+          "0.9": 0
+        }
+      },
+      "train_episode:wrong_side_recovery": {
+        "n": 18,
+        "min": 8.230284947785549e-06,
+        "median": 9.31880986172473e-05,
+        "max": 0.0010404682252556086,
+        "mean": 0.000247798614812685,
+        "at_or_above": {
+          "0.3": 0,
+          "0.5": 0,
+          "0.7": 0,
+          "0.9": 0
+        }
+      },
+      "train_episode:wrong_terminal_counterfactual": {
+        "n": 72,
+        "min": 1.8374159935774514e-06,
+        "median": 4.671498936659191e-05,
+        "max": 0.0008143895538523793,
+        "mean": 0.00013252882436947603,
+        "at_or_above": {
+          "0.3": 0,
+          "0.5": 0,
+          "0.7": 0,
+          "0.9": 0
+        }
+      }
+    },
+    "waypoints": {
+      "train_anchor": {
+        "n": 36,
+        "late_sign_correct": 36,
+        "track_sign_correct": 36,
+        "late_gap": 0.18312845384288165,
+        "track_gap": 0.0994770184192971
+      },
+      "heldout_episode": {
+        "n": 15,
+        "late_sign_correct": 15,
+        "track_sign_correct": 15,
+        "late_gap": 0.1541635725647211,
+        "track_gap": 0.08665384879759162
+      }
+    },
+    "train_wp_mae_m": 0.02129693205157916
+  },
+  "language": {
+    "stop": {
+      "heldout_episode:correct_terminal": {
+        "n": 18,
+        "min": 0.6436960101127625,
+        "median": 0.9978160560131073,
+        "max": 0.9999748468399048,
+        "mean": 0.9717116554578146,
+        "at_or_above": {
+          "0.3": 18,
+          "0.5": 18,
+          "0.7": 17,
+          "0.9": 17
+        }
+      },
+      "heldout_episode:wrong_terminal_counterfactual": {
+        "n": 18,
+        "min": 1.0336152627132833e-06,
+        "median": 0.0004990522284060717,
+        "max": 0.19091537594795227,
+        "mean": 0.022520316941406944,
+        "at_or_above": {
+          "0.3": 0,
+          "0.5": 0,
+          "0.7": 0,
+          "0.9": 0
+        }
+      },
+      "train_episode:correct_terminal": {
+        "n": 72,
+        "min": 0.9768365025520325,
+        "median": 0.9998648166656494,
+        "max": 0.9999963045120239,
+        "mean": 0.9993286612961028,
+        "at_or_above": {
+          "0.3": 72,
+          "0.5": 72,
+          "0.7": 72,
+          "0.9": 72
+        }
+      },
+      "train_episode:mid_low_speed": {
+        "n": 18,
+        "min": 2.1593502879113657e-06,
+        "median": 0.00013092844528728165,
+        "max": 0.002312038792297244,
+        "mean": 0.000470231199680408,
+        "at_or_above": {
+          "0.3": 0,
+          "0.5": 0,
+          "0.7": 0,
+          "0.9": 0
+        }
+      },
+      "train_episode:wrong_side_recovery": {
+        "n": 18,
+        "min": 2.1422783902380615e-06,
+        "median": 0.00011375147551007103,
+        "max": 0.1407945156097412,
+        "mean": 0.009751606173975032,
+        "at_or_above": {
+          "0.3": 0,
+          "0.5": 0,
+          "0.7": 0,
+          "0.9": 0
+        }
+      },
+      "train_episode:wrong_terminal_counterfactual": {
+        "n": 72,
+        "min": 9.490497276942733e-09,
+        "median": 4.6129902329994366e-05,
+        "max": 0.33776968717575073,
+        "mean": 0.01007862262822311,
+        "at_or_above": {
+          "0.3": 1,
+          "0.5": 0,
+          "0.7": 0,
+          "0.9": 0
+        }
+      }
+    },
+    "waypoints": {
+      "train_anchor": {
+        "n": 36,
+        "late_sign_correct": 36,
+        "track_sign_correct": 36,
+        "late_gap": 0.16796682081702682,
+        "track_gap": 0.0904317624112409
+      },
+      "heldout_episode": {
+        "n": 15,
+        "late_sign_correct": 15,
+        "track_sign_correct": 15,
+        "late_gap": 0.14455509210626286,
+        "track_gap": 0.07814583467542788
+      }
+    },
+    "train_wp_mae_m": 0.019503687818845112
+  }
+}

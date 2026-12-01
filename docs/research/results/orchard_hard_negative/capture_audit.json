@@ -1,0 +1,38 @@
+[
+  {
+    "archive": "data/qa/orchard_hard_negative_20261130/episodes/pair03_left_hard.h5",
+    "frames": 191,
+    "expert_handoff_index": 111,
+    "first_brake_index": 127,
+    "distance_at_handoff_m": 0.6567502255622346,
+    "stop_probability_at_handoff": 0.9378867149353027,
+    "max_sensor_skew_s": 0.03333333400000171
+  },
+  {
+    "archive": "data/qa/orchard_hard_negative_20261130/episodes/pair03_left_hard_pre.h5",
+    "frames": 186,
+    "expert_handoff_index": 101,
+    "first_brake_index": 122,
+    "distance_at_handoff_m": 0.8118874262103036,
+    "stop_probability_at_handoff": 0.8355440497398376,
+    "max_sensor_skew_s": 0.033333334000005266
+  },
+  {
+    "archive": "data/qa/orchard_hard_negative_20261130/episodes/pair03_right_hard.h5",
+    "frames": 187,
+    "expert_handoff_index": 106,
+    "first_brake_index": 122,
+    "distance_at_handoff_m": 0.5404523927154726,
+    "stop_probability_at_handoff": 0.9938457608222961,
+    "max_sensor_skew_s": 0.033333334000005266
+  },
+  {
+    "archive": "data/qa/orchard_hard_negative_20261130/episodes/pair03_right_hard_pre.h5",
+    "frames": 139,
+    "expert_handoff_index": null,
+    "first_brake_index": null,
+    "distance_at_handoff_m": null,
+    "stop_probability_at_handoff": null,
+    "max_sensor_skew_s": 0.033333334000005266
+  }
+]

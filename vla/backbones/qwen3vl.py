@@ -61,6 +61,20 @@ class Qwen3VLBackbone:
 
     @torch.inference_mode()
     def encode(self, image, instruction):
+        hidden, inputs = self._forward(image, instruction)
+        if self.pooling == "last_token":
+            return hidden[:, -1, :].float().cpu()[0]
+        return self._spatial_tokens(hidden, inputs)
+
+    @torch.inference_mode()
+    def encode_spatial_pair(self, image, instruction):
+        """Return raw and deployed pooled image grids from a single forward."""
+        hidden, inputs = self._forward(image, instruction)
+        grid = self._image_grid(hidden, inputs)
+        return (grid[0].permute(1, 2, 0).float().cpu(),
+                self._pool_image_grid(grid).float().cpu())
+
+    def _forward(self, image, instruction):
         image = load_image(image, self.max_edge)
         messages = [{
             "role": "user",
@@ -75,14 +89,9 @@ class Qwen3VLBackbone:
         ).to(self.device)
         self.last_tokens = int(inputs["input_ids"].shape[1])
         out = self.model.model(**inputs, use_cache=False, return_dict=True)
-        if self.pooling == "last_token":
-            return out.last_hidden_state[:, -1, :].float().cpu()[0]
-        return self._spatial_tokens(out.last_hidden_state, inputs)
+        return out.last_hidden_state, inputs
 
-    def _spatial_tokens(self, hidden, inputs):
-        """Pool the image-token grid to pool_grid^2 cells; append the text token."""
-        import torch.nn.functional as F
-
+    def _image_grid(self, hidden, inputs):
         grid = inputs["image_grid_thw"][0].tolist()
         merge = int(self.model.config.vision_config.spatial_merge_size)
         gh, gw = grid[1] // merge, grid[2] // merge
@@ -90,10 +99,17 @@ class Qwen3VLBackbone:
         pos = (ids == int(self.model.config.image_token_id)).nonzero().flatten()
         if pos.numel() != gh * gw:
             raise RuntimeError(f"image tokens {pos.numel()} != grid {gh}x{gw}")
-        feat = hidden[0, pos, :]
-        feat = feat.view(gh, gw, -1).permute(2, 0, 1).unsqueeze(0)
-        pooled = F.adaptive_avg_pool2d(feat, (self.pool_grid, self.pool_grid))
-        pooled = pooled[0].permute(1, 2, 0).reshape(self.pool_grid ** 2, -1)
+        return hidden[0, pos, :].view(gh, gw, -1).permute(2, 0, 1).unsqueeze(0)
+
+    def _pool_image_grid(self, grid):
+        import torch.nn.functional as F
+
+        pooled = F.adaptive_avg_pool2d(grid, (self.pool_grid, self.pool_grid))
+        return pooled[0].permute(1, 2, 0)
+
+    def _spatial_tokens(self, hidden, inputs):
+        """Pool the image-token grid to pool_grid^2 cells; append the text token."""
+        pooled = self._pool_image_grid(self._image_grid(hidden, inputs)).reshape(self.pool_grid ** 2, -1)
         last = hidden[0, -1, :].unsqueeze(0)
         return torch.cat([pooled, last], 0).float().cpu()
 

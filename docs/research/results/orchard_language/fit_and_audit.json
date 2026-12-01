@@ -1,0 +1,3362 @@
+{
+  "pairs": {
+    "pair01": {
+      "pair01_left": [
+        {
+          "file": "data/qa/orchard_language_visible_20261130/episodes/pair01_left_20261130_171218.h5",
+          "collector_status": "succeeded",
+          "frames": 124,
+          "first_pose": [
+            -0.3582410514354706,
+            3.4121005535125732,
+            -3.1550593350345236e-08
+          ],
+          "final_pose": [
+            2.669390916824341,
+            3.776514768600464,
+            0.22706657143871672
+          ],
+          "first_frame_target_projections": {
+            "pair01_left": {
+              "tree": "tree_r1_c0",
+              "nominal_pixel_x": 70.47115055224313,
+              "within_horizontal_fov": true
+            },
+            "pair01_right": {
+              "tree": "tree_r0_c0",
+              "nominal_pixel_x": 566.4380424344197,
+              "within_horizontal_fov": true
+            }
+          },
+          "final_distance_m": 0.3143303416274351,
+          "wrong_target_distance_m": 0.8972888973820438,
+          "closest_scan_return_m": 0.9522618055343628,
+          "valid_scan_frames": 123,
+          "first_scan_valid_beams": 0,
+          "stable_stop_in_target_1s": true,
+          "stop_positive_frames": 29,
+          "legacy_stop_positive_frames": 30,
+          "legacy_stop_positive_without_terminal_stop": 1,
+          "terminal_stop_time_s": 12.666666666
+        }
+      ],
+      "pair01_right": [
+        {
+          "file": "data/qa/orchard_language_visible_20261130/episodes/pair01_right_20261130_171306.h5",
+          "collector_status": "succeeded",
+          "frames": 120,
+          "first_pose": [
+            -0.35626348853111267,
+            3.410362482070923,
+            -0.0005998378582557675
+          ],
+          "final_pose": [
+            2.6795008182525635,
+            2.949058771133423,
+            -0.12038592763872911
+          ],
+          "first_frame_target_projections": {
+            "pair01_right": {
+              "tree": "tree_r0_c0",
+              "nominal_pixel_x": 565.8566075369592,
+              "within_horizontal_fov": true
+            },
+            "pair01_left": {
+              "tree": "tree_r1_c0",
+              "nominal_pixel_x": 69.56070832154305,
+              "within_horizontal_fov": true
+            }
+          },
+          "final_distance_m": 0.3191817312288581,
+          "wrong_target_distance_m": 0.9776644062230655,
+          "closest_scan_return_m": 0.8620955348014832,
+          "valid_scan_frames": 119,
+          "first_scan_valid_beams": 0,
+          "stable_stop_in_target_1s": true,
+          "stop_positive_frames": 28,
+          "legacy_stop_positive_frames": 30,
+          "legacy_stop_positive_without_terminal_stop": 2,
+          "terminal_stop_time_s": 12.266666665999999
+        }
+      ],
+      "paired_metrics": {
+        "first_xy_diff_m": 0.002632802191007361,
+        "first_yaw_diff_rad": 0.0005998063076624172,
+        "first_rgb_mae_u8": 8.771359953703703,
+        "first_scan_mae_m": null,
+        "first_scan_common_valid_beams": 0,
+        "first_scan_valid_count_mismatch": 0,
+        "first_time_matched_valid_scan": {
+          "left_frame": 1,
+          "right_frame": 1,
+          "valid_beams": 20,
+          "mae_m": 0.008423936553299427
+        },
+        "trajectory_divergence": {
+          "time_from_motion_s": 3.066666667,
+          "xy": [
+            0.384382426738739,
+            3.4465219974517822
+          ],
+          "separation_m": 0.10481876870015666
+        },
+        "first_label_divergence": {
+          "time_from_motion_s": -0.40000000000000036,
+          "frame": 0,
+          "anchor_xy": [
+            -0.3582410514354706,
+            3.4121005535125732
+          ],
+          "first_different_waypoint": 8,
+          "max_lateral_difference_m": 0.21769309043884277
+        },
+        "time_matched_frames": 120,
+        "pose_matched_frames": 12,
+        "decision_frames": 11,
+        "train_identical_anchors": 6
+      }
+    },
+    "pair02": {
+      "pair02_left": [
+        {
+          "file": "data/qa/orchard_language_visible_20261130/episodes/pair02_left_20261130_171440.h5",
+          "collector_status": "succeeded",
+          "frames": 120,
+          "first_pose": [
+            -0.21548672020435333,
+            3.353287696838379,
+            0.011934283771755459
+          ],
+          "final_pose": [
+            2.674931764602661,
+            3.770124912261963,
+            0.24765048210675242
+          ],
+          "first_frame_target_projections": {
+            "pair02_left": {
+              "tree": "tree_r1_c0",
+              "nominal_pixel_x": 55.68752097006353,
+              "within_horizontal_fov": true
+            },
+            "pair02_right": {
+              "tree": "tree_r0_c0",
+              "nominal_pixel_x": 576.0290286447084,
+              "within_horizontal_fov": true
+            }
+          },
+          "final_distance_m": 0.3114141228135431,
+          "wrong_target_distance_m": 0.8893161906088383,
+          "closest_scan_return_m": 0.9577857255935669,
+          "valid_scan_frames": 120,
+          "first_scan_valid_beams": 22,
+          "stable_stop_in_target_1s": true,
+          "stop_positive_frames": 28,
+          "legacy_stop_positive_frames": 30,
+          "legacy_stop_positive_without_terminal_stop": 2,
+          "terminal_stop_time_s": 12.26666666700001
+        }
+      ],
+      "pair02_right": [
+        {
+          "file": "data/qa/orchard_language_visible_20261130/episodes/pair02_right_20261130_171352.h5",
+          "collector_status": "succeeded",
+          "frames": 116,
+          "first_pose": [
+            -0.22048522531986237,
+            3.356417179107666,
+            0.01566815199360065
+          ],
+          "final_pose": [
+            2.684474468231201,
+            2.948099136352539,
+            -0.11816486664425936
+          ],
+          "first_frame_target_projections": {
+            "pair02_right": {
+              "tree": "tree_r0_c0",
+              "nominal_pixel_x": 578.9109251145308,
+              "within_horizontal_fov": true
+            },
+            "pair02_left": {
+              "tree": "tree_r1_c0",
+              "nominal_pixel_x": 59.473995325522935,
+              "within_horizontal_fov": true
+            }
+          },
+          "final_distance_m": 0.31418868348146883,
+          "wrong_target_distance_m": 0.9771443985290138,
+          "closest_scan_return_m": 0.8592411875724792,
+          "valid_scan_frames": 116,
+          "first_scan_valid_beams": 19,
+          "stable_stop_in_target_1s": true,
+          "stop_positive_frames": 29,
+          "legacy_stop_positive_frames": 30,
+          "legacy_stop_positive_without_terminal_stop": 1,
+          "terminal_stop_time_s": 11.600000000000001
+        }
+      ],
+      "paired_metrics": {
+        "first_xy_diff_m": 0.0058973479347544325,
+        "first_yaw_diff_rad": 0.003733868221845193,
+        "first_rgb_mae_u8": 11.338990162037037,
+        "first_scan_mae_m": 0.01574467122554779,
+        "first_scan_common_valid_beams": 16,
+        "first_scan_valid_count_mismatch": 9,
+        "first_time_matched_valid_scan": {
+          "left_frame": 0,
+          "right_frame": 0,
+          "valid_beams": 16,
+          "mae_m": 0.01574467122554779
+        },
+        "trajectory_divergence": {
+          "time_from_motion_s": 2.933333332999993,
+          "xy": [
+            0.48765096068382263,
+            3.399568796157837
+          ],
+          "separation_m": 0.10244389767314988
+        },
+        "first_label_divergence": {
+          "time_from_motion_s": -0.4000000010000093,
+          "frame": 0,
+          "anchor_xy": [
+            -0.21548672020435333,
+            3.353287696838379
+          ],
+          "first_different_waypoint": 8,
+          "max_lateral_difference_m": 0.2238697111606598
+        },
+        "time_matched_frames": 116,
+        "pose_matched_frames": 12,
+        "decision_frames": 12,
+        "train_identical_anchors": 6
+      }
+    },
+    "pair03": {
+      "pair03_left": [
+        {
+          "file": "data/qa/orchard_language_visible_20261130/episodes/pair03_left_20261130_171526.h5",
+          "collector_status": "succeeded",
+          "frames": 116,
+          "first_pose": [
+            -0.0945354625582695,
+            3.463815450668335,
+            -0.011971278941914769
+          ],
+          "final_pose": [
+            2.668729543685913,
+            3.7776341438293457,
+            0.2147102861338105
+          ],
+          "first_frame_target_projections": {
+            "pair03_left": {
+              "tree": "tree_r1_c0",
+              "nominal_pixel_x": 48.06978938303638,
+              "within_horizontal_fov": true
+            },
+            "pair03_right": {
+              "tree": "tree_r0_c0",
+              "nominal_pixel_x": 590.9456507714098,
+              "within_horizontal_fov": true
+            }
+          },
+          "final_distance_m": 0.31457080715182945,
+          "wrong_target_distance_m": 0.8985728873829875,
+          "closest_scan_return_m": 0.9540343880653381,
+          "valid_scan_frames": 115,
+          "first_scan_valid_beams": 0,
+          "stable_stop_in_target_1s": true,
+          "stop_positive_frames": 29,
+          "legacy_stop_positive_frames": 30,
+          "legacy_stop_positive_without_terminal_stop": 1,
+          "terminal_stop_time_s": 11.599999999999994
+        }
+      ],
+      "pair03_right": [
+        {
+          "file": "data/qa/orchard_language_visible_20261130/episodes/pair03_right_20261130_171611.h5",
+          "collector_status": "succeeded",
+          "frames": 113,
+          "first_pose": [
+            -0.0966595858335495,
+            3.4627976417541504,
+            -0.013872476546148245
+          ],
+          "final_pose": [
+            2.68955659866333,
+            2.9565489292144775,
+            -0.1622678492750611
+          ],
+          "first_frame_target_projections": {
+            "pair03_right": {
+              "tree": "tree_r0_c0",
+              "nominal_pixel_x": 589.1298056748143,
+              "within_horizontal_fov": true
+            },
+            "pair03_left": {
+              "tree": "tree_r1_c0",
+              "nominal_pixel_x": 46.65356218226947,
+              "within_horizontal_fov": true
+            }
+          },
+          "final_distance_m": 0.3093951435021432,
+          "wrong_target_distance_m": 0.967595163500024,
+          "closest_scan_return_m": 0.8622720837593079,
+          "valid_scan_frames": 113,
+          "first_scan_valid_beams": 18,
+          "stable_stop_in_target_1s": true,
+          "stop_positive_frames": 28,
+          "legacy_stop_positive_frames": 30,
+          "legacy_stop_positive_without_terminal_stop": 2,
+          "terminal_stop_time_s": 11.333333332999999
+        }
+      ],
+      "paired_metrics": {
+        "first_xy_diff_m": 0.0023553841882758327,
+        "first_yaw_diff_rad": 0.001901197604233476,
+        "first_rgb_mae_u8": 9.22394675925926,
+        "first_scan_mae_m": null,
+        "first_scan_common_valid_beams": 0,
+        "first_scan_valid_count_mismatch": 18,
+        "first_time_matched_valid_scan": {
+          "left_frame": 1,
+          "right_frame": 1,
+          "valid_beams": 17,
+          "mae_m": 0.01061142235994339
+        },
+        "trajectory_divergence": {
+          "time_from_motion_s": 2.799999999999997,
+          "xy": [
+            0.5769953727722168,
+            3.4901204109191895
+          ],
+          "separation_m": 0.10068572421812526
+        },
+        "first_label_divergence": {
+          "time_from_motion_s": -0.3999999999999915,
+          "frame": 0,
+          "anchor_xy": [
+            -0.0945354625582695,
+            3.463815450668335
+          ],
+          "first_different_waypoint": 8,
+          "max_lateral_difference_m": 0.23755383491516113
+        },
+        "time_matched_frames": 113,
+        "pose_matched_frames": 11,
+        "decision_frames": 10,
+        "train_identical_anchors": 5
+      }
+    }
+  },
+  "complete_pairs": 3,
+  "in_sample_fit": {
+    "paired_train_anchors": 17,
+    "native_train_rows": 295,
+    "train_stop_positive": 114,
+    "unique_observations": 310,
+    "head_parameters": 303125,
+    "prompts": [
+      "Stop beside the nearest tree on your left.",
+      "Stop beside the nearest tree on your right.",
+      "Navigate in the orchard."
+    ],
+    "epochs": 120,
+    "group_results": {
+      "neutral": {
+        "0": {
+          "training_waypoint_MAE_m": 0.02826896496117115,
+          "training_stop_BCE": 0.042708609253168106,
+          "training_stop_recall": 1.0,
+          "training_continue_recall": 0.9813953638076782,
+          "both_lateral_signs_correct": 0.0,
+          "mean_left_minus_right_m": 0.0,
+          "counterfactual": [
+            {
+              "task_source": "pair01_left",
+              "frame": 1,
+              "label_y_m": [
+                0.05362328886985779,
+                -0.09928779304027557
+              ],
+              "prediction_y_m": [
+                0.023177653551101685,
+                0.023177653551101685
+              ],
+              "stop_probability": [
+                1.9029453142138664e-06,
+                1.9029453142138664e-06
+              ]
+            },
+            {
+              "task_source": "pair01_left",
+              "frame": 3,
+              "label_y_m": [
+                0.05911381170153618,
+                -0.1132906824350357
+              ],
+              "prediction_y_m": [
+                0.016375496983528137,
+                0.016375496983528137
+              ],
+              "stop_probability": [
+                4.219158199703088e-06,
+                4.219158199703088e-06
+              ]
+            },
+            {
+              "task_source": "pair01_left",
+              "frame": 5,
+              "label_y_m": [
+                0.055029869079589844,
+                -0.13855063915252686
+              ],
+              "prediction_y_m": [
+                0.013378076255321503,
+                0.013378076255321503
+              ],
+              "stop_probability": [
+                6.156908511911752e-06,
+                6.156908511911752e-06
+              ]
+            },
+            {
+              "task_source": "pair01_left",
+              "frame": 7,
+              "label_y_m": [
+                0.05299859493970871,
+                -0.16245698928833008
+              ],
+              "prediction_y_m": [
+                0.0103446114808321,
+                0.0103446114808321
+              ],
+              "stop_probability": [
+                1.910876926558558e-05,
+                1.910876926558558e-05
+              ]
+            },
+            {
+              "task_source": "pair01_left",
+              "frame": 9,
+              "label_y_m": [
+                0.05188019946217537,
+                -0.18599697947502136
+              ],
+              "prediction_y_m": [
+                0.0021840089466422796,
+                0.0021840089466422796
+              ],
+              "stop_probability": [
+                8.785055979387835e-05,
+                8.785055979387835e-05
+              ]
+            },
+            {
+              "task_source": "pair01_left",
+              "frame": 11,
+              "label_y_m": [
+                0.05047013610601425,
+                -0.21002180874347687
+              ],
+              "prediction_y_m": [
+                0.001869700150564313,
+                0.001869700150564313
+              ],
+              "stop_probability": [
+                9.692407911643386e-05,
+                9.692407911643386e-05
+              ]
+            },
+            {
+              "task_source": "pair02_left",
+              "frame": 0,
+              "label_y_m": [
+                0.05827353522181511,
+                -0.08911817520856857
+              ],
+              "prediction_y_m": [
+                -0.013474948704242706,
+                -0.013474948704242706
+              ],
+              "stop_probability": [
+                0.0002175230474676937,
+                0.0002175230474676937
+              ]
+            },
+            {
+              "task_source": "pair02_left",
+              "frame": 2,
+              "label_y_m": [
+                0.06619195640087128,
+                -0.1008889302611351
+              ],
+              "prediction_y_m": [
+                -0.010579783469438553,
+                -0.010579783469438553
+              ],
+              "stop_probability": [
+                0.000188039310160093,
+                0.000188039310160093
+              ]
+            },
+            {
+              "task_source": "pair02_left",
+              "frame": 4,
+              "label_y_m": [
+                0.06290636956691742,
+                -0.1255679428577423
+              ],
+              "prediction_y_m": [
+                0.013496476225554943,
+                0.013496476225554943
+              ],
+              "stop_probability": [
+                7.0418523137050215e-06,
+                7.0418523137050215e-06
+              ]
+            },
+            {
+              "task_source": "pair02_left",
+              "frame": 6,
+              "label_y_m": [
+                0.05871361494064331,
+                -0.15204891562461853
+              ],
+              "prediction_y_m": [
+                0.016571857035160065,
+                0.016571857035160065
+              ],
+              "stop_probability": [
+                1.6817664800328203e-05,
+                1.6817664800328203e-05
+              ]
+            },
+            {
+              "task_source": "pair02_left",
+              "frame": 8,
+              "label_y_m": [
+                0.05672421306371689,
+                -0.17694734036922455
+              ],
+              "prediction_y_m": [
+                0.02201109565794468,
+                0.02201109565794468
+              ],
+              "stop_probability": [
+                2.6318089112464804e-06,
+                2.6318089112464804e-06
+              ]
+            },
+            {
+              "task_source": "pair02_left",
+              "frame": 10,
+              "label_y_m": [
+                0.05491286516189575,
+                -0.20223717391490936
+              ],
+              "prediction_y_m": [
+                0.016753701493144035,
+                0.016753701493144035
+              ],
+              "stop_probability": [
+                8.093451469903812e-06,
+                8.093451469903812e-06
+              ]
+            },
+            {
+              "task_source": "pair03_left",
+              "frame": 1,
+              "label_y_m": [
+                0.06126878410577774,
+                -0.10640652477741241
+              ],
+              "prediction_y_m": [
+                -0.022977305576205254,
+                -0.022977305576205254
+              ],
+              "stop_probability": [
+                0.018219713121652603,
+                0.018219713121652603
+              ]
+            },
+            {
+              "task_source": "pair03_left",
+              "frame": 3,
+              "label_y_m": [
+                0.06645078212022781,
+                -0.12226085364818573
+              ],
+              "prediction_y_m": [
+                0.015049266628921032,
+                0.015049266628921032
+              ],
+              "stop_probability": [
+                1.574861198605504e-05,
+                1.574861198605504e-05
+              ]
+            },
+            {
+              "task_source": "pair03_left",
+              "frame": 5,
+              "label_y_m": [
+                0.0620543472468853,
+                -0.1492694467306137
+              ],
+              "prediction_y_m": [
+                0.010570500046014786,
+                0.010570500046014786
+              ],
+              "stop_probability": [
+                1.4522148376272526e-05,
+                1.4522148376272526e-05
+              ]
+            },
+            {
+              "task_source": "pair03_left",
+              "frame": 7,
+              "label_y_m": [
+                0.05765349417924881,
+                -0.17707277834415436
+              ],
+              "prediction_y_m": [
+                0.007382730487734079,
+                0.007382730487734079
+              ],
+              "stop_probability": [
+                6.437752745114267e-05,
+                6.437752745114267e-05
+              ]
+            },
+            {
+              "task_source": "pair03_left",
+              "frame": 9,
+              "label_y_m": [
+                0.053340326994657516,
+                -0.2058207243680954
+              ],
+              "prediction_y_m": [
+                0.007314540445804596,
+                0.007314540445804596
+              ],
+              "stop_probability": [
+                4.355220153229311e-05,
+                4.355220153229311e-05
+              ]
+            }
+          ],
+          "terminal_same_observation": [
+            {
+              "source_task": "pair01_left",
+              "matching_side": 0,
+              "stop_probability": [
+                0.9995414018630981,
+                0.9995414018630981
+              ]
+            },
+            {
+              "source_task": "pair01_right",
+              "matching_side": 1,
+              "stop_probability": [
+                0.9998464584350586,
+                0.9998464584350586
+              ]
+            },
+            {
+              "source_task": "pair02_left",
+              "matching_side": 0,
+              "stop_probability": [
+                0.9995474219322205,
+                0.9995474219322205
+              ]
+            },
+            {
+              "source_task": "pair02_right",
+              "matching_side": 1,
+              "stop_probability": [
+                0.9998120665550232,
+                0.9998120665550232
+              ]
+            },
+            {
+              "source_task": "pair03_left",
+              "matching_side": 0,
+              "stop_probability": [
+                0.9994766116142273,
+                0.9994766116142273
+              ]
+            },
+            {
+              "source_task": "pair03_right",
+              "matching_side": 1,
+              "stop_probability": [
+                0.9994882345199585,
+                0.9994882345199585
+              ]
+            }
+          ]
+        },
+        "1": {
+          "training_waypoint_MAE_m": 0.03174735605716705,
+          "training_stop_BCE": 0.028710661455988884,
+          "training_stop_recall": 0.9736841917037964,
+          "training_continue_recall": 1.0,
+          "both_lateral_signs_correct": 0.0,
+          "mean_left_minus_right_m": 0.0,
+          "counterfactual": [
+            {
+              "task_source": "pair01_left",
+              "frame": 1,
+              "label_y_m": [
+                0.05362328886985779,
+                -0.09928779304027557
+              ],
+              "prediction_y_m": [
+                -0.014732778072357178,
+                -0.014732778072357178
+              ],
+              "stop_probability": [
+                1.308280297962483e-05,
+                1.308280297962483e-05
+              ]
+            },
+            {
+              "task_source": "pair01_left",
+              "frame": 3,
+              "label_y_m": [
+                0.05911381170153618,
+                -0.1132906824350357
+              ],
+              "prediction_y_m": [
+                -0.0103302001953125,
+                -0.0103302001953125
+              ],
+              "stop_probability": [
+                1.6382251487812027e-05,
+                1.6382251487812027e-05
+              ]
+            },
+            {
+              "task_source": "pair01_left",
+              "frame": 5,
+              "label_y_m": [
+                0.055029869079589844,
+                -0.13855063915252686
+              ],
+              "prediction_y_m": [
+                -0.0012754378840327263,
+                -0.0012754378840327263
+              ],
+              "stop_probability": [
+                1.569686719449237e-05,
+                1.569686719449237e-05
+              ]
+            },
+            {
+              "task_source": "pair01_left",
+              "frame": 7,
+              "label_y_m": [
+                0.05299859493970871,
+                -0.16245698928833008
+              ],
+              "prediction_y_m": [
+                0.0025491041596978903,
+                0.0025491041596978903
+              ],
+              "stop_probability": [
+                3.3758882636902854e-05,
+                3.3758882636902854e-05
+              ]
+            },
+            {
+              "task_source": "pair01_left",
+              "frame": 9,
+              "label_y_m": [
+                0.05188019946217537,
+                -0.18599697947502136
+              ],
+              "prediction_y_m": [
+                0.006660745944827795,
+                0.006660745944827795
+              ],
+              "stop_probability": [
+                5.553799928748049e-05,
+                5.553799928748049e-05
+              ]
+            },
+            {
+              "task_source": "pair01_left",
+              "frame": 11,
+              "label_y_m": [
+                0.05047013610601425,
+                -0.21002180874347687
+              ],
+              "prediction_y_m": [
+                0.0061488766223192215,
+                0.0061488766223192215
+              ],
+              "stop_probability": [
+                5.27931479155086e-05,
+                5.27931479155086e-05
+              ]
+            },
+            {
+              "task_source": "pair02_left",
+              "frame": 0,
+              "label_y_m": [
+                0.05827353522181511,
+                -0.08911817520856857
+              ],
+              "prediction_y_m": [
+                -0.012633146718144417,
+                -0.012633146718144417
+              ],
+              "stop_probability": [
+                0.00011803192319348454,
+                0.00011803192319348454
+              ]
+            },
+            {
+              "task_source": "pair02_left",
+              "frame": 2,
+              "label_y_m": [
+                0.06619195640087128,
+                -0.1008889302611351
+              ],
+              "prediction_y_m": [
+                -0.009301546029746532,
+                -0.009301546029746532
+              ],
+              "stop_probability": [
+                0.00010825860954355448,
+                0.00010825860954355448
+              ]
+            },
+            {
+              "task_source": "pair02_left",
+              "frame": 4,
+              "label_y_m": [
+                0.06290636956691742,
+                -0.1255679428577423
+              ],
+              "prediction_y_m": [
+                -0.0032262594904750586,
+                -0.0032262594904750586
+              ],
+              "stop_probability": [
+                1.6706453607184812e-05,
+                1.6706453607184812e-05
+              ]
+            },
+            {
+              "task_source": "pair02_left",
+              "frame": 6,
+              "label_y_m": [
+                0.05871361494064331,
+                -0.15204891562461853
+              ],
+              "prediction_y_m": [
+                0.008589771576225758,
+                0.008589771576225758
+              ],
+              "stop_probability": [
+                2.3078211597749032e-05,
+                2.3078211597749032e-05
+              ]
+            },
+            {
+              "task_source": "pair02_left",
+              "frame": 8,
+              "label_y_m": [
+                0.05672421306371689,
+                -0.17694734036922455
+              ],
+              "prediction_y_m": [
+                -0.002389794448390603,
+                -0.002389794448390603
+              ],
+              "stop_probability": [
+                1.4169334463076666e-05,
+                1.4169334463076666e-05
+              ]
+            },
+            {
+              "task_source": "pair02_left",
+              "frame": 10,
+              "label_y_m": [
+                0.05491286516189575,
+                -0.20223717391490936
+              ],
+              "prediction_y_m": [
+                0.003243817714974284,
+                0.003243817714974284
+              ],
+              "stop_probability": [
+                1.962875649041962e-05,
+                1.962875649041962e-05
+              ]
+            },
+            {
+              "task_source": "pair03_left",
+              "frame": 1,
+              "label_y_m": [
+                0.06126878410577774,
+                -0.10640652477741241
+              ],
+              "prediction_y_m": [
+                -0.004506660159677267,
+                -0.004506660159677267
+              ],
+              "stop_probability": [
+                0.0007594957132823765,
+                0.0007594957132823765
+              ]
+            },
+            {
+              "task_source": "pair03_left",
+              "frame": 3,
+              "label_y_m": [
+                0.06645078212022781,
+                -0.12226085364818573
+              ],
+              "prediction_y_m": [
+                0.009618435986340046,
+                0.009618435986340046
+              ],
+              "stop_probability": [
+                2.5225204808521084e-05,
+                2.5225204808521084e-05
+              ]
+            },
+            {
+              "task_source": "pair03_left",
+              "frame": 5,
+              "label_y_m": [
+                0.0620543472468853,
+                -0.1492694467306137
+              ],
+              "prediction_y_m": [
+                0.0032669331412762403,
+                0.0032669331412762403
+              ],
+              "stop_probability": [
+                2.843603397195693e-05,
+                2.843603397195693e-05
+              ]
+            },
+            {
+              "task_source": "pair03_left",
+              "frame": 7,
+              "label_y_m": [
+                0.05765349417924881,
+                -0.17707277834415436
+              ],
+              "prediction_y_m": [
+                0.005849842447787523,
+                0.005849842447787523
+              ],
+              "stop_probability": [
+                4.392907430883497e-05,
+                4.392907430883497e-05
+              ]
+            },
+            {
+              "task_source": "pair03_left",
+              "frame": 9,
+              "label_y_m": [
+                0.053340326994657516,
+                -0.2058207243680954
+              ],
+              "prediction_y_m": [
+                0.0062375906854867935,
+                0.0062375906854867935
+              ],
+              "stop_probability": [
+                3.7980560591677204e-05,
+                3.7980560591677204e-05
+              ]
+            }
+          ],
+          "terminal_same_observation": [
+            {
+              "source_task": "pair01_left",
+              "matching_side": 0,
+              "stop_probability": [
+                0.9867320656776428,
+                0.9867320656776428
+              ]
+            },
+            {
+              "source_task": "pair01_right",
+              "matching_side": 1,
+              "stop_probability": [
+                0.9991924166679382,
+                0.9991924166679382
+              ]
+            },
+            {
+              "source_task": "pair02_left",
+              "matching_side": 0,
+              "stop_probability": [
+                0.9806607365608215,
+                0.9806607365608215
+              ]
+            },
+            {
+              "source_task": "pair02_right",
+              "matching_side": 1,
+              "stop_probability": [
+                0.9987083673477173,
+                0.9987083673477173
+              ]
+            },
+            {
+              "source_task": "pair03_left",
+              "matching_side": 0,
+              "stop_probability": [
+                0.9861510396003723,
+                0.9861510396003723
+              ]
+            },
+            {
+              "source_task": "pair03_right",
+              "matching_side": 1,
+              "stop_probability": [
+                0.976049542427063,
+                0.976049542427063
+              ]
+            }
+          ]
+        },
+        "2": {
+          "training_waypoint_MAE_m": 0.028718771412968636,
+          "training_stop_BCE": 0.011456571519374847,
+          "training_stop_recall": 1.0,
+          "training_continue_recall": 0.9906976819038391,
+          "both_lateral_signs_correct": 0.0,
+          "mean_left_minus_right_m": 0.0,
+          "counterfactual": [
+            {
+              "task_source": "pair01_left",
+              "frame": 1,
+              "label_y_m": [
+                0.05362328886985779,
+                -0.09928779304027557
+              ],
+              "prediction_y_m": [
+                -0.019281601533293724,
+                -0.019281601533293724
+              ],
+              "stop_probability": [
+                6.552803824888542e-05,
+                6.552803824888542e-05
+              ]
+            },
+            {
+              "task_source": "pair01_left",
+              "frame": 3,
+              "label_y_m": [
+                0.05911381170153618,
+                -0.1132906824350357
+              ],
+              "prediction_y_m": [
+                -0.015199598856270313,
+                -0.015199598856270313
+              ],
+              "stop_probability": [
+                5.2306113502709195e-05,
+                5.2306113502709195e-05
+              ]
+            },
+            {
+              "task_source": "pair01_left",
+              "frame": 5,
+              "label_y_m": [
+                0.055029869079589844,
+                -0.13855063915252686
+              ],
+              "prediction_y_m": [
+                -0.012956720776855946,
+                -0.012956720776855946
+              ],
+              "stop_probability": [
+                3.163627479807474e-05,
+                3.163627479807474e-05
+              ]
+            },
+            {
+              "task_source": "pair01_left",
+              "frame": 7,
+              "label_y_m": [
+                0.05299859493970871,
+                -0.16245698928833008
+              ],
+              "prediction_y_m": [
+                -0.01240386813879013,
+                -0.01240386813879013
+              ],
+              "stop_probability": [
+                5.7497039961162955e-05,
+                5.7497039961162955e-05
+              ]
+            },
+            {
+              "task_source": "pair01_left",
+              "frame": 9,
+              "label_y_m": [
+                0.05188019946217537,
+                -0.18599697947502136
+              ],
+              "prediction_y_m": [
+                -0.011413882486522198,
+                -0.011413882486522198
+              ],
+              "stop_probability": [
+                8.55067337397486e-05,
+                8.55067337397486e-05
+              ]
+            },
+            {
+              "task_source": "pair01_left",
+              "frame": 11,
+              "label_y_m": [
+                0.05047013610601425,
+                -0.21002180874347687
+              ],
+              "prediction_y_m": [
+                -0.009056623093783855,
+                -0.009056623093783855
+              ],
+              "stop_probability": [
+                7.439919863827527e-05,
+                7.439919863827527e-05
+              ]
+            },
+            {
+              "task_source": "pair02_left",
+              "frame": 0,
+              "label_y_m": [
+                0.05827353522181511,
+                -0.08911817520856857
+              ],
+              "prediction_y_m": [
+                -0.026412373408675194,
+                -0.026412373408675194
+              ],
+              "stop_probability": [
+                0.00022619117225985974,
+                0.00022619117225985974
+              ]
+            },
+            {
+              "task_source": "pair02_left",
+              "frame": 2,
+              "label_y_m": [
+                0.06619195640087128,
+                -0.1008889302611351
+              ],
+              "prediction_y_m": [
+                -0.02417384646832943,
+                -0.02417384646832943
+              ],
+              "stop_probability": [
+                0.00021197993191890419,
+                0.00021197993191890419
+              ]
+            },
+            {
+              "task_source": "pair02_left",
+              "frame": 4,
+              "label_y_m": [
+                0.06290636956691742,
+                -0.1255679428577423
+              ],
+              "prediction_y_m": [
+                -0.014031176455318928,
+                -0.014031176455318928
+              ],
+              "stop_probability": [
+                3.4561173379188403e-05,
+                3.4561173379188403e-05
+              ]
+            },
+            {
+              "task_source": "pair02_left",
+              "frame": 6,
+              "label_y_m": [
+                0.05871361494064331,
+                -0.15204891562461853
+              ],
+              "prediction_y_m": [
+                -0.003056724090129137,
+                -0.003056724090129137
+              ],
+              "stop_probability": [
+                4.013994839624502e-05,
+                4.013994839624502e-05
+              ]
+            },
+            {
+              "task_source": "pair02_left",
+              "frame": 8,
+              "label_y_m": [
+                0.05672421306371689,
+                -0.17694734036922455
+              ],
+              "prediction_y_m": [
+                -0.014321371912956238,
+                -0.014321371912956238
+              ],
+              "stop_probability": [
+                4.679405901697464e-05,
+                4.679405901697464e-05
+              ]
+            },
+            {
+              "task_source": "pair02_left",
+              "frame": 10,
+              "label_y_m": [
+                0.05491286516189575,
+                -0.20223717391490936
+              ],
+              "prediction_y_m": [
+                -0.008075244724750519,
+                -0.008075244724750519
+              ],
+              "stop_probability": [
+                4.2526931792963296e-05,
+                4.2526931792963296e-05
+              ]
+            },
+            {
+              "task_source": "pair03_left",
+              "frame": 1,
+              "label_y_m": [
+                0.06126878410577774,
+                -0.10640652477741241
+              ],
+              "prediction_y_m": [
+                -0.023240137845277786,
+                -0.023240137845277786
+              ],
+              "stop_probability": [
+                0.0013786762719973922,
+                0.0013786762719973922
+              ]
+            },
+            {
+              "task_source": "pair03_left",
+              "frame": 3,
+              "label_y_m": [
+                0.06645078212022781,
+                -0.12226085364818573
+              ],
+              "prediction_y_m": [
+                -0.007164387498050928,
+                -0.007164387498050928
+              ],
+              "stop_probability": [
+                5.7211535022361204e-05,
+                5.7211535022361204e-05
+              ]
+            },
+            {
+              "task_source": "pair03_left",
+              "frame": 5,
+              "label_y_m": [
+                0.0620543472468853,
+                -0.1492694467306137
+              ],
+              "prediction_y_m": [
+                -0.010060608386993408,
+                -0.010060608386993408
+              ],
+              "stop_probability": [
+                5.748108378611505e-05,
+                5.748108378611505e-05
+              ]
+            },
+            {
+              "task_source": "pair03_left",
+              "frame": 7,
+              "label_y_m": [
+                0.05765349417924881,
+                -0.17707277834415436
+              ],
+              "prediction_y_m": [
+                -0.00412407424300909,
+                -0.00412407424300909
+              ],
+              "stop_probability": [
+                5.535869422601536e-05,
+                5.535869422601536e-05
+              ]
+            },
+            {
+              "task_source": "pair03_left",
+              "frame": 9,
+              "label_y_m": [
+                0.053340326994657516,
+                -0.2058207243680954
+              ],
+              "prediction_y_m": [
+                -0.006952609401196241,
+                -0.006952609401196241
+              ],
+              "stop_probability": [
+                5.93833792663645e-05,
+                5.93833792663645e-05
+              ]
+            }
+          ],
+          "terminal_same_observation": [
+            {
+              "source_task": "pair01_left",
+              "matching_side": 0,
+              "stop_probability": [
+                0.9981520771980286,
+                0.9981520771980286
+              ]
+            },
+            {
+              "source_task": "pair01_right",
+              "matching_side": 1,
+              "stop_probability": [
+                0.999832272529602,
+                0.999832272529602
+              ]
+            },
+            {
+              "source_task": "pair02_left",
+              "matching_side": 0,
+              "stop_probability": [
+                0.9974591135978699,
+                0.9974591135978699
+              ]
+            },
+            {
+              "source_task": "pair02_right",
+              "matching_side": 1,
+              "stop_probability": [
+                0.9997069239616394,
+                0.9997069239616394
+              ]
+            },
+            {
+              "source_task": "pair03_left",
+              "matching_side": 0,
+              "stop_probability": [
+                0.9981508851051331,
+                0.9981508851051331
+              ]
+            },
+            {
+              "source_task": "pair03_right",
+              "matching_side": 1,
+              "stop_probability": [
+                0.9961822628974915,
+                0.9961822628974915
+              ]
+            }
+          ]
+        }
+      },
+      "task_id": {
+        "0": {
+          "training_waypoint_MAE_m": 0.02545720338821411,
+          "training_stop_BCE": 0.031082844361662865,
+          "training_stop_recall": 1.0,
+          "training_continue_recall": 0.9813953638076782,
+          "both_lateral_signs_correct": 1.0,
+          "mean_left_minus_right_m": 0.14626297486179016,
+          "counterfactual": [
+            {
+              "task_source": "pair01_left",
+              "frame": 1,
+              "label_y_m": [
+                0.05362328886985779,
+                -0.09928779304027557
+              ],
+              "prediction_y_m": [
+                0.07338305562734604,
+                -0.08516231179237366
+              ],
+              "stop_probability": [
+                1.6020392195059685e-06,
+                1.7647221284278203e-07
+              ]
+            },
+            {
+              "task_source": "pair01_left",
+              "frame": 3,
+              "label_y_m": [
+                0.05911381170153618,
+                -0.1132906824350357
+              ],
+              "prediction_y_m": [
+                0.06454366445541382,
+                -0.08839456737041473
+              ],
+              "stop_probability": [
+                3.8890261748747434e-06,
+                4.263539494786528e-07
+              ]
+            },
+            {
+              "task_source": "pair01_left",
+              "frame": 5,
+              "label_y_m": [
+                0.055029869079589844,
+                -0.13855063915252686
+              ],
+              "prediction_y_m": [
+                0.0590592697262764,
+                -0.08571396768093109
+              ],
+              "stop_probability": [
+                7.632315828232095e-06,
+                8.14542431726295e-07
+              ]
+            },
+            {
+              "task_source": "pair01_left",
+              "frame": 7,
+              "label_y_m": [
+                0.05299859493970871,
+                -0.16245698928833008
+              ],
+              "prediction_y_m": [
+                0.05965686962008476,
+                -0.09948425740003586
+              ],
+              "stop_probability": [
+                1.7543901776662096e-05,
+                2.196999730585958e-06
+              ]
+            },
+            {
+              "task_source": "pair01_left",
+              "frame": 9,
+              "label_y_m": [
+                0.05188019946217537,
+                -0.18599697947502136
+              ],
+              "prediction_y_m": [
+                0.05843999981880188,
+                -0.09645131975412369
+              ],
+              "stop_probability": [
+                6.436267722165212e-05,
+                6.487261998699978e-06
+              ]
+            },
+            {
+              "task_source": "pair01_left",
+              "frame": 11,
+              "label_y_m": [
+                0.05047013610601425,
+                -0.21002180874347687
+              ],
+              "prediction_y_m": [
+                0.05216596648097038,
+                -0.09087511152029037
+              ],
+              "stop_probability": [
+                6.359516555676237e-05,
+                5.696108019037638e-06
+              ]
+            },
+            {
+              "task_source": "pair02_left",
+              "frame": 0,
+              "label_y_m": [
+                0.05827353522181511,
+                -0.08911817520856857
+              ],
+              "prediction_y_m": [
+                0.06409304589033127,
+                -0.08442045748233795
+              ],
+              "stop_probability": [
+                0.00026722511393018067,
+                1.8753784388536587e-05
+              ]
+            },
+            {
+              "task_source": "pair02_left",
+              "frame": 2,
+              "label_y_m": [
+                0.06619195640087128,
+                -0.1008889302611351
+              ],
+              "prediction_y_m": [
+                0.06522627919912338,
+                -0.09258901327848434
+              ],
+              "stop_probability": [
+                0.00021682791702914983,
+                1.5364361388492398e-05
+              ]
+            },
+            {
+              "task_source": "pair02_left",
+              "frame": 4,
+              "label_y_m": [
+                0.06290636956691742,
+                -0.1255679428577423
+              ],
+              "prediction_y_m": [
+                0.057754795998334885,
+                -0.07780017703771591
+              ],
+              "stop_probability": [
+                9.763880370883271e-06,
+                9.349494689558924e-07
+              ]
+            },
+            {
+              "task_source": "pair02_left",
+              "frame": 6,
+              "label_y_m": [
+                0.05871361494064331,
+                -0.15204891562461853
+              ],
+              "prediction_y_m": [
+                0.04808086156845093,
+                -0.07863437384366989
+              ],
+              "stop_probability": [
+                1.8887247279053554e-05,
+                1.6896701708901674e-06
+              ]
+            },
+            {
+              "task_source": "pair02_left",
+              "frame": 8,
+              "label_y_m": [
+                0.05672421306371689,
+                -0.17694734036922455
+              ],
+              "prediction_y_m": [
+                0.06975585222244263,
+                -0.1100219115614891
+              ],
+              "stop_probability": [
+                1.235965555679286e-06,
+                1.9143914187225164e-07
+              ]
+            },
+            {
+              "task_source": "pair02_left",
+              "frame": 10,
+              "label_y_m": [
+                0.05491286516189575,
+                -0.20223717391490936
+              ],
+              "prediction_y_m": [
+                0.059394657611846924,
+                -0.09763076156377792
+              ],
+              "stop_probability": [
+                6.240811217139708e-06,
+                7.281894909283437e-07
+              ]
+            },
+            {
+              "task_source": "pair03_left",
+              "frame": 1,
+              "label_y_m": [
+                0.06126878410577774,
+                -0.10640652477741241
+              ],
+              "prediction_y_m": [
+                0.039191000163555145,
+                -0.05140256509184837
+              ],
+              "stop_probability": [
+                0.028973881155252457,
+                0.0014581166906282306
+              ]
+            },
+            {
+              "task_source": "pair03_left",
+              "frame": 3,
+              "label_y_m": [
+                0.06645078212022781,
+                -0.12226085364818573
+              ],
+              "prediction_y_m": [
+                0.05746760591864586,
+                -0.0831926241517067
+              ],
+              "stop_probability": [
+                2.0571780623868108e-05,
+                2.342175548619707e-06
+              ]
+            },
+            {
+              "task_source": "pair03_left",
+              "frame": 5,
+              "label_y_m": [
+                0.0620543472468853,
+                -0.1492694467306137
+              ],
+              "prediction_y_m": [
+                0.06281241029500961,
+                -0.10729334503412247
+              ],
+              "stop_probability": [
+                7.451470082742162e-06,
+                9.7716929303715e-07
+              ]
+            },
+            {
+              "task_source": "pair03_left",
+              "frame": 7,
+              "label_y_m": [
+                0.05765349417924881,
+                -0.17707277834415436
+              ],
+              "prediction_y_m": [
+                0.04480713605880737,
+                -0.07585234940052032
+              ],
+              "stop_probability": [
+                6.770681648049504e-05,
+                6.224287517397897e-06
+              ]
+            },
+            {
+              "task_source": "pair03_left",
+              "frame": 9,
+              "label_y_m": [
+                0.053340326994657516,
+                -0.2058207243680954
+              ],
+              "prediction_y_m": [
+                0.05267723277211189,
+                -0.09304175525903702
+              ],
+              "stop_probability": [
+                3.0735416657989845e-05,
+                3.1080858207133133e-06
+              ]
+            }
+          ],
+          "terminal_same_observation": [
+            {
+              "source_task": "pair01_left",
+              "matching_side": 0,
+              "stop_probability": [
+                0.9994552731513977,
+                0.9636209011077881
+              ]
+            },
+            {
+              "source_task": "pair01_right",
+              "matching_side": 1,
+              "stop_probability": [
+                0.9996939897537231,
+                0.9999057054519653
+              ]
+            },
+            {
+              "source_task": "pair02_left",
+              "matching_side": 0,
+              "stop_probability": [
+                0.9993470311164856,
+                0.939624547958374
+              ]
+            },
+            {
+              "source_task": "pair02_right",
+              "matching_side": 1,
+              "stop_probability": [
+                0.9995354413986206,
+                0.9998563528060913
+              ]
+            },
+            {
+              "source_task": "pair03_left",
+              "matching_side": 0,
+              "stop_probability": [
+                0.9994753003120422,
+                0.9688679575920105
+              ]
+            },
+            {
+              "source_task": "pair03_right",
+              "matching_side": 1,
+              "stop_probability": [
+                0.9983034133911133,
+                0.9992770552635193
+              ]
+            }
+          ]
+        },
+        "1": {
+          "training_waypoint_MAE_m": 0.022411443293094635,
+          "training_stop_BCE": 0.019355835393071175,
+          "training_stop_recall": 0.9824561476707458,
+          "training_continue_recall": 1.0,
+          "both_lateral_signs_correct": 1.0,
+          "mean_left_minus_right_m": 0.17410291534136324,
+          "counterfactual": [
+            {
+              "task_source": "pair01_left",
+              "frame": 1,
+              "label_y_m": [
+                0.05362328886985779,
+                -0.09928779304027557
+              ],
+              "prediction_y_m": [
+                0.04397299513220787,
+                -0.1353912651538849
+              ],
+              "stop_probability": [
+                2.9314228413568344e-06,
+                5.902617772335361e-07
+              ]
+            },
+            {
+              "task_source": "pair01_left",
+              "frame": 3,
+              "label_y_m": [
+                0.05911381170153618,
+                -0.1132906824350357
+              ],
+              "prediction_y_m": [
+                0.04621192812919617,
+                -0.13133953511714935
+              ],
+              "stop_probability": [
+                4.863995854975656e-06,
+                9.832369869400281e-07
+              ]
+            },
+            {
+              "task_source": "pair01_left",
+              "frame": 5,
+              "label_y_m": [
+                0.055029869079589844,
+                -0.13855063915252686
+              ],
+              "prediction_y_m": [
+                0.05082818493247032,
+                -0.12407674640417099
+              ],
+              "stop_probability": [
+                6.8054346229473595e-06,
+                1.456781433262222e-06
+              ]
+            },
+            {
+              "task_source": "pair01_left",
+              "frame": 7,
+              "label_y_m": [
+                0.05299859493970871,
+                -0.16245698928833008
+              ],
+              "prediction_y_m": [
+                0.05317980796098709,
+                -0.13200850784778595
+              ],
+              "stop_probability": [
+                1.288137718802318e-05,
+                3.1829235922486987e-06
+              ]
+            },
+            {
+              "task_source": "pair01_left",
+              "frame": 9,
+              "label_y_m": [
+                0.05188019946217537,
+                -0.18599697947502136
+              ],
+              "prediction_y_m": [
+                0.05287778377532959,
+                -0.13106152415275574
+              ],
+              "stop_probability": [
+                2.6238718419335783e-05,
+                6.1597802414326e-06
+              ]
+            },
+            {
+              "task_source": "pair01_left",
+              "frame": 11,
+              "label_y_m": [
+                0.05047013610601425,
+                -0.21002180874347687
+              ],
+              "prediction_y_m": [
+                0.048107992857694626,
+                -0.12390146404504776
+              ],
+              "stop_probability": [
+                2.4073229724308476e-05,
+                5.1924648687418085e-06
+              ]
+            },
+            {
+              "task_source": "pair02_left",
+              "frame": 0,
+              "label_y_m": [
+                0.05827353522181511,
+                -0.08911817520856857
+              ],
+              "prediction_y_m": [
+                0.05773196369409561,
+                -0.12554752826690674
+              ],
+              "stop_probability": [
+                8.360303763765842e-05,
+                1.872426400950644e-05
+              ]
+            },
+            {
+              "task_source": "pair02_left",
+              "frame": 2,
+              "label_y_m": [
+                0.06619195640087128,
+                -0.1008889302611351
+              ],
+              "prediction_y_m": [
+                0.05559958145022392,
+                -0.13044415414333344
+              ],
+              "stop_probability": [
+                7.056924368953332e-05,
+                1.5032343981147278e-05
+              ]
+            },
+            {
+              "task_source": "pair02_left",
+              "frame": 4,
+              "label_y_m": [
+                0.06290636956691742,
+                -0.1255679428577423
+              ],
+              "prediction_y_m": [
+                0.04963281378149986,
+                -0.1180528998374939
+              ],
+              "stop_probability": [
+                7.725015166215599e-06,
+                1.5784478364366805e-06
+              ]
+            },
+            {
+              "task_source": "pair02_left",
+              "frame": 6,
+              "label_y_m": [
+                0.05871361494064331,
+                -0.15204891562461853
+              ],
+              "prediction_y_m": [
+                0.04439147934317589,
+                -0.11277057975530624
+              ],
+              "stop_probability": [
+                9.899295946524944e-06,
+                1.9790329588431632e-06
+              ]
+            },
+            {
+              "task_source": "pair02_left",
+              "frame": 8,
+              "label_y_m": [
+                0.05672421306371689,
+                -0.17694734036922455
+              ],
+              "prediction_y_m": [
+                0.04178972169756889,
+                -0.1535947322845459
+              ],
+              "stop_probability": [
+                2.8587332963070367e-06,
+                6.998884600761812e-07
+              ]
+            },
+            {
+              "task_source": "pair02_left",
+              "frame": 10,
+              "label_y_m": [
+                0.05491286516189575,
+                -0.20223717391490936
+              ],
+              "prediction_y_m": [
+                0.04477682709693909,
+                -0.13493315875530243
+              ],
+              "stop_probability": [
+                5.996073468850227e-06,
+                1.2950090422236826e-06
+              ]
+            },
+            {
+              "task_source": "pair03_left",
+              "frame": 1,
+              "label_y_m": [
+                0.06126878410577774,
+                -0.10640652477741241
+              ],
+              "prediction_y_m": [
+                0.04274626821279526,
+                -0.08051407337188721
+              ],
+              "stop_probability": [
+                0.0012581461342051625,
+                0.00019635951321106404
+              ]
+            },
+            {
+              "task_source": "pair03_left",
+              "frame": 3,
+              "label_y_m": [
+                0.06645078212022781,
+                -0.12226085364818573
+              ],
+              "prediction_y_m": [
+                0.04650149494409561,
+                -0.12591685354709625
+              ],
+              "stop_probability": [
+                1.2191047062515281e-05,
+                2.805363465085975e-06
+              ]
+            },
+            {
+              "task_source": "pair03_left",
+              "frame": 5,
+              "label_y_m": [
+                0.0620543472468853,
+                -0.1492694467306137
+              ],
+              "prediction_y_m": [
+                0.04937887564301491,
+                -0.14138899743556976
+              ],
+              "stop_probability": [
+                8.688749403518159e-06,
+                2.0275742826925125e-06
+              ]
+            },
+            {
+              "task_source": "pair03_left",
+              "frame": 7,
+              "label_y_m": [
+                0.05765349417924881,
+                -0.17707277834415436
+              ],
+              "prediction_y_m": [
+                0.044220227748155594,
+                -0.11455929279327393
+              ],
+              "stop_probability": [
+                2.1794036001665518e-05,
+                4.711218934971839e-06
+              ]
+            },
+            {
+              "task_source": "pair03_left",
+              "frame": 9,
+              "label_y_m": [
+                0.053340326994657516,
+                -0.2058207243680954
+              ],
+              "prediction_y_m": [
+                0.04695294052362442,
+                -0.12534736096858978
+              ],
+              "stop_probability": [
+                1.5558178347419016e-05,
+                3.4060776670230553e-06
+              ]
+            }
+          ],
+          "terminal_same_observation": [
+            {
+              "source_task": "pair01_left",
+              "matching_side": 0,
+              "stop_probability": [
+                0.9914773106575012,
+                0.38482987880706787
+              ]
+            },
+            {
+              "source_task": "pair01_right",
+              "matching_side": 1,
+              "stop_probability": [
+                0.999314546585083,
+                0.9999076128005981
+              ]
+            },
+            {
+              "source_task": "pair02_left",
+              "matching_side": 0,
+              "stop_probability": [
+                0.987647294998169,
+                0.20463693141937256
+              ]
+            },
+            {
+              "source_task": "pair02_right",
+              "matching_side": 1,
+              "stop_probability": [
+                0.9986812472343445,
+                0.9997907280921936
+              ]
+            },
+            {
+              "source_task": "pair03_left",
+              "matching_side": 0,
+              "stop_probability": [
+                0.9919592142105103,
+                0.44022050499916077
+              ]
+            },
+            {
+              "source_task": "pair03_right",
+              "matching_side": 1,
+              "stop_probability": [
+                0.9805822968482971,
+                0.9929352402687073
+              ]
+            }
+          ]
+        },
+        "2": {
+          "training_waypoint_MAE_m": 0.01955167017877102,
+          "training_stop_BCE": 0.012354026548564434,
+          "training_stop_recall": 1.0,
+          "training_continue_recall": 0.9906976819038391,
+          "both_lateral_signs_correct": 1.0,
+          "mean_left_minus_right_m": 0.1727246773593566,
+          "counterfactual": [
+            {
+              "task_source": "pair01_left",
+              "frame": 1,
+              "label_y_m": [
+                0.05362328886985779,
+                -0.09928779304027557
+              ],
+              "prediction_y_m": [
+                0.07479601353406906,
+                -0.10771292448043823
+              ],
+              "stop_probability": [
+                3.4586526453495026e-05,
+                8.973332114692312e-06
+              ]
+            },
+            {
+              "task_source": "pair01_left",
+              "frame": 3,
+              "label_y_m": [
+                0.05911381170153618,
+                -0.1132906824350357
+              ],
+              "prediction_y_m": [
+                0.06992800533771515,
+                -0.1118389293551445
+              ],
+              "stop_probability": [
+                3.4399166906950995e-05,
+                8.687547051522415e-06
+              ]
+            },
+            {
+              "task_source": "pair01_left",
+              "frame": 5,
+              "label_y_m": [
+                0.055029869079589844,
+                -0.13855063915252686
+              ],
+              "prediction_y_m": [
+                0.06239701062440872,
+                -0.11372032016515732
+              ],
+              "stop_probability": [
+                2.7884185328730382e-05,
+                6.92369440002949e-06
+              ]
+            },
+            {
+              "task_source": "pair01_left",
+              "frame": 7,
+              "label_y_m": [
+                0.05299859493970871,
+                -0.16245698928833008
+              ],
+              "prediction_y_m": [
+                0.057530712336301804,
+                -0.12683314085006714
+              ],
+              "stop_probability": [
+                4.4088170398026705e-05,
+                1.2211445209686644e-05
+              ]
+            },
+            {
+              "task_source": "pair01_left",
+              "frame": 9,
+              "label_y_m": [
+                0.05188019946217537,
+                -0.18599697947502136
+              ],
+              "prediction_y_m": [
+                0.0546531043946743,
+                -0.12858028709888458
+              ],
+              "stop_probability": [
+                7.519964856328443e-05,
+                1.787680412235204e-05
+              ]
+            },
+            {
+              "task_source": "pair01_left",
+              "frame": 11,
+              "label_y_m": [
+                0.05047013610601425,
+                -0.21002180874347687
+              ],
+              "prediction_y_m": [
+                0.05110452324151993,
+                -0.12156485766172409
+              ],
+              "stop_probability": [
+                6.918712460901588e-05,
+                1.5164248907240108e-05
+              ]
+            },
+            {
+              "task_source": "pair02_left",
+              "frame": 0,
+              "label_y_m": [
+                0.05827353522181511,
+                -0.08911817520856857
+              ],
+              "prediction_y_m": [
+                0.06408758461475372,
+                -0.11240565776824951
+              ],
+              "stop_probability": [
+                0.000254189595580101,
+                4.3726071453420445e-05
+              ]
+            },
+            {
+              "task_source": "pair02_left",
+              "frame": 2,
+              "label_y_m": [
+                0.06619195640087128,
+                -0.1008889302611351
+              ],
+              "prediction_y_m": [
+                0.06433891505002975,
+                -0.12173155695199966
+              ],
+              "stop_probability": [
+                0.0002182653552154079,
+                3.940818351111375e-05
+              ]
+            },
+            {
+              "task_source": "pair02_left",
+              "frame": 4,
+              "label_y_m": [
+                0.06290636956691742,
+                -0.1255679428577423
+              ],
+              "prediction_y_m": [
+                0.06329614669084549,
+                -0.10344606637954712
+              ],
+              "stop_probability": [
+                3.3601856557652354e-05,
+                7.595676379423821e-06
+              ]
+            },
+            {
+              "task_source": "pair02_left",
+              "frame": 6,
+              "label_y_m": [
+                0.05871361494064331,
+                -0.15204891562461853
+              ],
+              "prediction_y_m": [
+                0.05410081148147583,
+                -0.10467733442783356
+              ],
+              "stop_probability": [
+                4.11795153922867e-05,
+                9.027493433677591e-06
+              ]
+            },
+            {
+              "task_source": "pair02_left",
+              "frame": 8,
+              "label_y_m": [
+                0.05672421306371689,
+                -0.17694734036922455
+              ],
+              "prediction_y_m": [
+                0.057088445872068405,
+                -0.13591286540031433
+              ],
+              "stop_probability": [
+                2.2013680791133083e-05,
+                7.117490895325318e-06
+              ]
+            },
+            {
+              "task_source": "pair02_left",
+              "frame": 10,
+              "label_y_m": [
+                0.05491286516189575,
+                -0.20223717391490936
+              ],
+              "prediction_y_m": [
+                0.05938116833567619,
+                -0.12394752353429794
+              ],
+              "stop_probability": [
+                3.0157547371345572e-05,
+                8.150863322953228e-06
+              ]
+            },
+            {
+              "task_source": "pair03_left",
+              "frame": 1,
+              "label_y_m": [
+                0.06126878410577774,
+                -0.10640652477741241
+              ],
+              "prediction_y_m": [
+                0.03493397310376167,
+                -0.06069733574986458
+              ],
+              "stop_probability": [
+                0.003920022398233414,
+                0.0003031447413377464
+              ]
+            },
+            {
+              "task_source": "pair03_left",
+              "frame": 3,
+              "label_y_m": [
+                0.06645078212022781,
+                -0.12226085364818573
+              ],
+              "prediction_y_m": [
+                0.061467286199331284,
+                -0.11366186290979385
+              ],
+              "stop_probability": [
+                5.465298090712167e-05,
+                1.4449207810685039e-05
+              ]
+            },
+            {
+              "task_source": "pair03_left",
+              "frame": 5,
+              "label_y_m": [
+                0.0620543472468853,
+                -0.1492694467306137
+              ],
+              "prediction_y_m": [
+                0.05582207441329956,
+                -0.13786311447620392
+              ],
+              "stop_probability": [
+                3.585487138479948e-05,
+                1.0422444574942347e-05
+              ]
+            },
+            {
+              "task_source": "pair03_left",
+              "frame": 7,
+              "label_y_m": [
+                0.05765349417924881,
+                -0.17707277834415436
+              ],
+              "prediction_y_m": [
+                0.05111667513847351,
+                -0.10237689316272736
+              ],
+              "stop_probability": [
+                6.196528556756675e-05,
+                1.3237875464255922e-05
+              ]
+            },
+            {
+              "task_source": "pair03_left",
+              "frame": 9,
+              "label_y_m": [
+                0.053340326994657516,
+                -0.2058207243680954
+              ],
+              "prediction_y_m": [
+                0.05115313455462456,
+                -0.12215325981378555
+              ],
+              "stop_probability": [
+                5.3176754590822384e-05,
+                1.2531214451882988e-05
+              ]
+            }
+          ],
+          "terminal_same_observation": [
+            {
+              "source_task": "pair01_left",
+              "matching_side": 0,
+              "stop_probability": [
+                0.9976168870925903,
+                0.6961175799369812
+              ]
+            },
+            {
+              "source_task": "pair01_right",
+              "matching_side": 1,
+              "stop_probability": [
+                0.9996285438537598,
+                0.999885082244873
+              ]
+            },
+            {
+              "source_task": "pair02_left",
+              "matching_side": 0,
+              "stop_probability": [
+                0.9966578483581543,
+                0.5833786129951477
+              ]
+            },
+            {
+              "source_task": "pair02_right",
+              "matching_side": 1,
+              "stop_probability": [
+                0.9992892742156982,
+                0.9997639060020447
+              ]
+            },
+            {
+              "source_task": "pair03_left",
+              "matching_side": 0,
+              "stop_probability": [
+                0.9980311989784241,
+                0.7635430693626404
+              ]
+            },
+            {
+              "source_task": "pair03_right",
+              "matching_side": 1,
+              "stop_probability": [
+                0.9951050281524658,
+                0.9972043633460999
+              ]
+            }
+          ]
+        }
+      },
+      "language": {
+        "0": {
+          "training_waypoint_MAE_m": 0.01395787950605154,
+          "training_stop_BCE": 0.0011723171919584274,
+          "training_stop_recall": 1.0,
+          "training_continue_recall": 1.0,
+          "both_lateral_signs_correct": 1.0,
+          "mean_left_minus_right_m": 0.18242530579514363,
+          "counterfactual": [
+            {
+              "task_source": "pair01_left",
+              "frame": 1,
+              "label_y_m": [
+                0.05362328886985779,
+                -0.09928779304027557
+              ],
+              "prediction_y_m": [
+                0.07572124153375626,
+                -0.10710858553647995
+              ],
+              "stop_probability": [
+                5.25080906754738e-07,
+                2.933369387392304e-07
+              ]
+            },
+            {
+              "task_source": "pair01_left",
+              "frame": 3,
+              "label_y_m": [
+                0.05911381170153618,
+                -0.1132906824350357
+              ],
+              "prediction_y_m": [
+                0.058490075170993805,
+                -0.13116492331027985
+              ],
+              "stop_probability": [
+                1.0147259672521614e-06,
+                2.4392002728745865e-07
+              ]
+            },
+            {
+              "task_source": "pair01_left",
+              "frame": 5,
+              "label_y_m": [
+                0.055029869079589844,
+                -0.13855063915252686
+              ],
+              "prediction_y_m": [
+                0.049438491463661194,
+                -0.1291758269071579
+              ],
+              "stop_probability": [
+                1.330613599748176e-06,
+                8.226559202739736e-07
+              ]
+            },
+            {
+              "task_source": "pair01_left",
+              "frame": 7,
+              "label_y_m": [
+                0.05299859493970871,
+                -0.16245698928833008
+              ],
+              "prediction_y_m": [
+                0.046933114528656006,
+                -0.14763374626636505
+              ],
+              "stop_probability": [
+                8.662529580760747e-06,
+                6.114690222602803e-06
+              ]
+            },
+            {
+              "task_source": "pair01_left",
+              "frame": 9,
+              "label_y_m": [
+                0.05188019946217537,
+                -0.18599697947502136
+              ],
+              "prediction_y_m": [
+                0.038770075887441635,
+                -0.14102204144001007
+              ],
+              "stop_probability": [
+                7.923697921796702e-06,
+                3.961231868743198e-06
+              ]
+            },
+            {
+              "task_source": "pair01_left",
+              "frame": 11,
+              "label_y_m": [
+                0.05047013610601425,
+                -0.21002180874347687
+              ],
+              "prediction_y_m": [
+                0.009550297632813454,
+                -0.18122099339962006
+              ],
+              "stop_probability": [
+                1.2212446563353296e-05,
+                4.00418548451853e-06
+              ]
+            },
+            {
+              "task_source": "pair02_left",
+              "frame": 0,
+              "label_y_m": [
+                0.05827353522181511,
+                -0.08911817520856857
+              ],
+              "prediction_y_m": [
+                0.06333808600902557,
+                -0.10331350564956665
+              ],
+              "stop_probability": [
+                4.3539450416574255e-05,
+                1.5040661310194992e-05
+              ]
+            },
+            {
+              "task_source": "pair02_left",
+              "frame": 2,
+              "label_y_m": [
+                0.06619195640087128,
+                -0.1008889302611351
+              ],
+              "prediction_y_m": [
+                0.03868734836578369,
+                -0.11264444887638092
+              ],
+              "stop_probability": [
+                7.98540422692895e-05,
+                1.7251615645363927e-05
+              ]
+            },
+            {
+              "task_source": "pair02_left",
+              "frame": 4,
+              "label_y_m": [
+                0.06290636956691742,
+                -0.1255679428577423
+              ],
+              "prediction_y_m": [
+                0.05131766200065613,
+                -0.11360224336385727
+              ],
+              "stop_probability": [
+                3.956248292524833e-06,
+                2.348742782487534e-06
+              ]
+            },
+            {
+              "task_source": "pair02_left",
+              "frame": 6,
+              "label_y_m": [
+                0.05871361494064331,
+                -0.15204891562461853
+              ],
+              "prediction_y_m": [
+                0.050501685589551926,
+                -0.1535881608724594
+              ],
+              "stop_probability": [
+                5.470236374094384e-06,
+                2.0617737845896045e-06
+              ]
+            },
+            {
+              "task_source": "pair02_left",
+              "frame": 8,
+              "label_y_m": [
+                0.05672421306371689,
+                -0.17694734036922455
+              ],
+              "prediction_y_m": [
+                0.032177310436964035,
+                -0.1634199619293213
+              ],
+              "stop_probability": [
+                2.4349567411263706e-06,
+                1.519557372375857e-06
+              ]
+            },
+            {
+              "task_source": "pair02_left",
+              "frame": 10,
+              "label_y_m": [
+                0.05491286516189575,
+                -0.20223717391490936
+              ],
+              "prediction_y_m": [
+                0.04498429223895073,
+                -0.17305365204811096
+              ],
+              "stop_probability": [
+                2.5941835701814853e-06,
+                1.8097731526722782e-06
+              ]
+            },
+            {
+              "task_source": "pair03_left",
+              "frame": 1,
+              "label_y_m": [
+                0.06126878410577774,
+                -0.10640652477741241
+              ],
+              "prediction_y_m": [
+                0.054916661232709885,
+                -0.07122926414012909
+              ],
+              "stop_probability": [
+                8.969926420832053e-05,
+                0.0001756835845299065
+              ]
+            },
+            {
+              "task_source": "pair03_left",
+              "frame": 3,
+              "label_y_m": [
+                0.06645078212022781,
+                -0.12226085364818573
+              ],
+              "prediction_y_m": [
+                0.06114295870065689,
+                -0.1385732740163803
+              ],
+              "stop_probability": [
+                2.6138495741179213e-06,
+                2.054952346952632e-06
+              ]
+            },
+            {
+              "task_source": "pair03_left",
+              "frame": 5,
+              "label_y_m": [
+                0.0620543472468853,
+                -0.1492694467306137
+              ],
+              "prediction_y_m": [
+                0.03864981606602669,
+                -0.1472598910331726
+              ],
+              "stop_probability": [
+                3.8584375943173654e-06,
+                1.2279962220418383e-06
+              ]
+            },
+            {
+              "task_source": "pair03_left",
+              "frame": 7,
+              "label_y_m": [
+                0.05765349417924881,
+                -0.17707277834415436
+              ],
+              "prediction_y_m": [
+                0.04358841851353645,
+                -0.13737580180168152
+              ],
+              "stop_probability": [
+                8.49661955726333e-06,
+                5.458729901874904e-06
+              ]
+            },
+            {
+              "task_source": "pair03_left",
+              "frame": 9,
+              "label_y_m": [
+                0.053340326994657516,
+                -0.2058207243680954
+              ],
+              "prediction_y_m": [
+                0.020788047462701797,
+                -0.1708482950925827
+              ],
+              "stop_probability": [
+                3.327874310343759e-06,
+                2.419480551907327e-06
+              ]
+            }
+          ],
+          "terminal_same_observation": [
+            {
+              "source_task": "pair01_left",
+              "matching_side": 0,
+              "stop_probability": [
+                0.9999909400939941,
+                0.9999912977218628
+              ]
+            },
+            {
+              "source_task": "pair01_right",
+              "matching_side": 1,
+              "stop_probability": [
+                0.9999954700469971,
+                0.9999960660934448
+              ]
+            },
+            {
+              "source_task": "pair02_left",
+              "matching_side": 0,
+              "stop_probability": [
+                0.9999667406082153,
+                0.9999624490737915
+              ]
+            },
+            {
+              "source_task": "pair02_right",
+              "matching_side": 1,
+              "stop_probability": [
+                0.9999969005584717,
+                0.9999904632568359
+              ]
+            },
+            {
+              "source_task": "pair03_left",
+              "matching_side": 0,
+              "stop_probability": [
+                0.999933123588562,
+                0.9999748468399048
+              ]
+            },
+            {
+              "source_task": "pair03_right",
+              "matching_side": 1,
+              "stop_probability": [
+                0.9999908208847046,
+                0.999977707862854
+              ]
+            }
+          ]
+        },
+        "1": {
+          "training_waypoint_MAE_m": 0.015075389295816422,
+          "training_stop_BCE": 0.000841270899400115,
+          "training_stop_recall": 1.0,
+          "training_continue_recall": 1.0,
+          "both_lateral_signs_correct": 1.0,
+          "mean_left_minus_right_m": 0.16691846477196498,
+          "counterfactual": [
+            {
+              "task_source": "pair01_left",
+              "frame": 1,
+              "label_y_m": [
+                0.05362328886985779,
+                -0.09928779304027557
+              ],
+              "prediction_y_m": [
+                0.07827640324831009,
+                -0.09425833076238632
+              ],
+              "stop_probability": [
+                1.5079614001933805e-08,
+                3.751072341628969e-09
+              ]
+            },
+            {
+              "task_source": "pair01_left",
+              "frame": 3,
+              "label_y_m": [
+                0.05911381170153618,
+                -0.1132906824350357
+              ],
+              "prediction_y_m": [
+                0.07190743833780289,
+                -0.11032073944807053
+              ],
+              "stop_probability": [
+                6.290715504064792e-08,
+                3.12430192828117e-09
+              ]
+            },
+            {
+              "task_source": "pair01_left",
+              "frame": 5,
+              "label_y_m": [
+                0.055029869079589844,
+                -0.13855063915252686
+              ],
+              "prediction_y_m": [
+                0.06745071709156036,
+                -0.09874016791582108
+              ],
+              "stop_probability": [
+                3.282224270151346e-07,
+                1.0180676213167317e-07
+              ]
+            },
+            {
+              "task_source": "pair01_left",
+              "frame": 7,
+              "label_y_m": [
+                0.05299859493970871,
+                -0.16245698928833008
+              ],
+              "prediction_y_m": [
+                0.05515451356768608,
+                -0.11470695585012436
+              ],
+              "stop_probability": [
+                4.8606480049784295e-06,
+                1.2106470421713311e-06
+              ]
+            },
+            {
+              "task_source": "pair01_left",
+              "frame": 9,
+              "label_y_m": [
+                0.05188019946217537,
+                -0.18599697947502136
+              ],
+              "prediction_y_m": [
+                0.04430883750319481,
+                -0.11443550884723663
+              ],
+              "stop_probability": [
+                5.730980319640366e-06,
+                1.4829871588517562e-06
+              ]
+            },
+            {
+              "task_source": "pair01_left",
+              "frame": 11,
+              "label_y_m": [
+                0.05047013610601425,
+                -0.21002180874347687
+              ],
+              "prediction_y_m": [
+                0.022849801927804947,
+                -0.14886045455932617
+              ],
+              "stop_probability": [
+                1.1098976756329648e-05,
+                1.08434824142023e-06
+              ]
+            },
+            {
+              "task_source": "pair02_left",
+              "frame": 0,
+              "label_y_m": [
+                0.05827353522181511,
+                -0.08911817520856857
+              ],
+              "prediction_y_m": [
+                0.060024213045835495,
+                -0.08775215595960617
+              ],
+              "stop_probability": [
+                2.7595731808105484e-05,
+                3.415839728404535e-06
+              ]
+            },
+            {
+              "task_source": "pair02_left",
+              "frame": 2,
+              "label_y_m": [
+                0.06619195640087128,
+                -0.1008889302611351
+              ],
+              "prediction_y_m": [
+                0.033289045095443726,
+                -0.09761010855436325
+              ],
+              "stop_probability": [
+                4.498346970649436e-05,
+                4.505086508288514e-06
+              ]
+            },
+            {
+              "task_source": "pair02_left",
+              "frame": 4,
+              "label_y_m": [
+                0.06290636956691742,
+                -0.1255679428577423
+              ],
+              "prediction_y_m": [
+                0.06275808066129684,
+                -0.08795545250177383
+              ],
+              "stop_probability": [
+                1.3415727835308644e-06,
+                4.255902297245484e-07
+              ]
+            },
+            {
+              "task_source": "pair02_left",
+              "frame": 6,
+              "label_y_m": [
+                0.05871361494064331,
+                -0.15204891562461853
+              ],
+              "prediction_y_m": [
+                0.06420674175024033,
+                -0.11735415458679199
+              ],
+              "stop_probability": [
+                2.7772452995122876e-06,
+                2.576915676399949e-07
+              ]
+            },
+            {
+              "task_source": "pair02_left",
+              "frame": 8,
+              "label_y_m": [
+                0.05672421306371689,
+                -0.17694734036922455
+              ],
+              "prediction_y_m": [
+                0.050395894795656204,
+                -0.12445101886987686
+              ],
+              "stop_probability": [
+                4.365645907000726e-07,
+                1.3098140527745272e-07
+              ]
+            },
+            {
+              "task_source": "pair02_left",
+              "frame": 10,
+              "label_y_m": [
+                0.05491286516189575,
+                -0.20223717391490936
+              ],
+              "prediction_y_m": [
+                0.046349313110113144,
+                -0.16138750314712524
+              ],
+              "stop_probability": [
+                1.740435635610993e-07,
+                6.922189754732244e-08
+              ]
+            },
+            {
+              "task_source": "pair03_left",
+              "frame": 1,
+              "label_y_m": [
+                0.06126878410577774,
+                -0.10640652477741241
+              ],
+              "prediction_y_m": [
+                0.050567157566547394,
+                -0.0697723850607872
+              ],
+              "stop_probability": [
+                6.338513776427135e-05,
+                5.839636651217006e-05
+              ]
+            },
+            {
+              "task_source": "pair03_left",
+              "frame": 3,
+              "label_y_m": [
+                0.06645078212022781,
+                -0.12226085364818573
+              ],
+              "prediction_y_m": [
+                0.08017493039369583,
+                -0.10238685458898544
+              ],
+              "stop_probability": [
+                1.0111150459124474e-06,
+                4.437897587195039e-07
+              ]
+            },
+            {
+              "task_source": "pair03_left",
+              "frame": 5,
+              "label_y_m": [
+                0.0620543472468853,
+                -0.1492694467306137
+              ],
+              "prediction_y_m": [
+                0.05665787681937218,
+                -0.1193537712097168
+              ],
+              "stop_probability": [
+                1.0082196695293533e-06,
+                1.034731198501504e-07
+              ]
+            },
+            {
+              "task_source": "pair03_left",
+              "frame": 7,
+              "label_y_m": [
+                0.05765349417924881,
+                -0.17707277834415436
+              ],
+              "prediction_y_m": [
+                0.05263347551226616,
+                -0.10811951011419296
+              ],
+              "stop_probability": [
+                2.1785995159007143e-06,
+                9.139858434537018e-07
+              ]
+            },
+            {
+              "task_source": "pair03_left",
+              "frame": 9,
+              "label_y_m": [
+                0.053340326994657516,
+                -0.2058207243680954
+              ],
+              "prediction_y_m": [
+                0.031065059825778008,
+                -0.15207932889461517
+              ],
+              "stop_probability": [
+                7.734161613370816e-07,
+                2.994599128669506e-07
+              ]
+            }
+          ],
+          "terminal_same_observation": [
+            {
+              "source_task": "pair01_left",
+              "matching_side": 0,
+              "stop_probability": [
+                0.9999676942825317,
+                0.9999675750732422
+              ]
+            },
+            {
+              "source_task": "pair01_right",
+              "matching_side": 1,
+              "stop_probability": [
+                0.9999592304229736,
+                0.9999700784683228
+              ]
+            },
+            {
+              "source_task": "pair02_left",
+              "matching_side": 0,
+              "stop_probability": [
+                0.9998749494552612,
+                0.9998742341995239
+              ]
+            },
+            {
+              "source_task": "pair02_right",
+              "matching_side": 1,
+              "stop_probability": [
+                0.9999538660049438,
+                0.9999376535415649
+              ]
+            },
+            {
+              "source_task": "pair03_left",
+              "matching_side": 0,
+              "stop_probability": [
+                0.9998856782913208,
+                0.999929666519165
+              ]
+            },
+            {
+              "source_task": "pair03_right",
+              "matching_side": 1,
+              "stop_probability": [
+                0.9999512434005737,
+                0.9999289512634277
+              ]
+            }
+          ]
+        },
+        "2": {
+          "training_waypoint_MAE_m": 0.01790592446923256,
+          "training_stop_BCE": 0.0016739466227591038,
+          "training_stop_recall": 1.0,
+          "training_continue_recall": 1.0,
+          "both_lateral_signs_correct": 1.0,
+          "mean_left_minus_right_m": 0.1719031459377969,
+          "counterfactual": [
+            {
+              "task_source": "pair01_left",
+              "frame": 1,
+              "label_y_m": [
+                0.05362328886985779,
+                -0.09928779304027557
+              ],
+              "prediction_y_m": [
+                0.047910161316394806,
+                -0.09591062366962433
+              ],
+              "stop_probability": [
+                1.2180855264887214e-05,
+                4.819470177608309e-06
+              ]
+            },
+            {
+              "task_source": "pair01_left",
+              "frame": 3,
+              "label_y_m": [
+                0.05911381170153618,
+                -0.1132906824350357
+              ],
+              "prediction_y_m": [
+                0.055478185415267944,
+                -0.11546659469604492
+              ],
+              "stop_probability": [
+                1.6803924154373817e-05,
+                3.341956926306011e-06
+              ]
+            },
+            {
+              "task_source": "pair01_left",
+              "frame": 5,
+              "label_y_m": [
+                0.055029869079589844,
+                -0.13855063915252686
+              ],
+              "prediction_y_m": [
+                0.04496869817376137,
+                -0.1196407824754715
+              ],
+              "stop_probability": [
+                4.000585249741562e-05,
+                2.0673063772846945e-05
+              ]
+            },
+            {
+              "task_source": "pair01_left",
+              "frame": 7,
+              "label_y_m": [
+                0.05299859493970871,
+                -0.16245698928833008
+              ],
+              "prediction_y_m": [
+                0.04791855812072754,
+                -0.1331206113100052
+              ],
+              "stop_probability": [
+                0.0001428867399226874,
+                6.48896602797322e-05
+              ]
+            },
+            {
+              "task_source": "pair01_left",
+              "frame": 9,
+              "label_y_m": [
+                0.05188019946217537,
+                -0.18599697947502136
+              ],
+              "prediction_y_m": [
+                0.04514654353260994,
+                -0.13275520503520966
+              ],
+              "stop_probability": [
+                0.00013614300405606627,
+                7.270581409102306e-05
+              ]
+            },
+            {
+              "task_source": "pair01_left",
+              "frame": 11,
+              "label_y_m": [
+                0.05047013610601425,
+                -0.21002180874347687
+              ],
+              "prediction_y_m": [
+                0.012288925237953663,
+                -0.17195264995098114
+              ],
+              "stop_probability": [
+                0.00017999093688558787,
+                5.6810371461324394e-05
+              ]
+            },
+            {
+              "task_source": "pair02_left",
+              "frame": 0,
+              "label_y_m": [
+                0.05827353522181511,
+                -0.08911817520856857
+              ],
+              "prediction_y_m": [
+                0.056613773107528687,
+                -0.089269258081913
+              ],
+              "stop_probability": [
+                0.0008446346619166434,
+                0.0001868691178970039
+              ]
+            },
+            {
+              "task_source": "pair02_left",
+              "frame": 2,
+              "label_y_m": [
+                0.06619195640087128,
+                -0.1008889302611351
+              ],
+              "prediction_y_m": [
+                0.03668617084622383,
+                -0.10039937496185303
+              ],
+              "stop_probability": [
+                0.0008960189297795296,
+                0.0001623006392037496
+              ]
+            },
+            {
+              "task_source": "pair02_left",
+              "frame": 4,
+              "label_y_m": [
+                0.06290636956691742,
+                -0.1255679428577423
+              ],
+              "prediction_y_m": [
+                0.05012476444244385,
+                -0.1114041730761528
+              ],
+              "stop_probability": [
+                7.165122224250808e-05,
+                3.7658275687135756e-05
+              ]
+            },
+            {
+              "task_source": "pair02_left",
+              "frame": 6,
+              "label_y_m": [
+                0.05871361494064331,
+                -0.15204891562461853
+              ],
+              "prediction_y_m": [
+                0.050303865224123,
+                -0.14227132499217987
+              ],
+              "stop_probability": [
+                8.53587916935794e-05,
+                2.3160071577876806e-05
+              ]
+            },
+            {
+              "task_source": "pair02_left",
+              "frame": 8,
+              "label_y_m": [
+                0.05672421306371689,
+                -0.17694734036922455
+              ],
+              "prediction_y_m": [
+                0.03400019556283951,
+                -0.15422077476978302
+              ],
+              "stop_probability": [
+                4.737213748740032e-05,
+                2.5129977075266652e-05
+              ]
+            },
+            {
+              "task_source": "pair02_left",
+              "frame": 10,
+              "label_y_m": [
+                0.05491286516189575,
+                -0.20223717391490936
+              ],
+              "prediction_y_m": [
+                0.04385000467300415,
+                -0.16874569654464722
+              ],
+              "stop_probability": [
+                1.8517175703891553e-05,
+                1.2435653843567707e-05
+              ]
+            },
+            {
+              "task_source": "pair03_left",
+              "frame": 1,
+              "label_y_m": [
+                0.06126878410577774,
+                -0.10640652477741241
+              ],
+              "prediction_y_m": [
+                0.05179555341601372,
+                -0.08093840628862381
+              ],
+              "stop_probability": [
+                0.0012470940127968788,
+                0.0013112786691635847
+              ]
+            },
+            {
+              "task_source": "pair03_left",
+              "frame": 3,
+              "label_y_m": [
+                0.06645078212022781,
+                -0.12226085364818573
+              ],
+              "prediction_y_m": [
+                0.05869302153587341,
+                -0.12682940065860748
+              ],
+              "stop_probability": [
+                8.981832070276141e-05,
+                5.303349098539911e-05
+              ]
+            },
+            {
+              "task_source": "pair03_left",
+              "frame": 5,
+              "label_y_m": [
+                0.0620543472468853,
+                -0.1492694467306137
+              ],
+              "prediction_y_m": [
+                0.043298833072185516,
+                -0.1341121643781662
+              ],
+              "stop_probability": [
+                6.323842535493895e-05,
+                2.1408064640127122e-05
+              ]
+            },
+            {
+              "task_source": "pair03_left",
+              "frame": 7,
+              "label_y_m": [
+                0.05765349417924881,
+                -0.17707277834415436
+              ],
+              "prediction_y_m": [
+                0.04704872518777847,
+                -0.13778434693813324
+              ],
+              "stop_probability": [
+                6.0681195463985205e-05,
+                4.4921569497091696e-05
+              ]
+            },
+            {
+              "task_source": "pair03_left",
+              "frame": 9,
+              "label_y_m": [
+                0.053340326994657516,
+                -0.2058207243680954
+              ],
+              "prediction_y_m": [
+                0.022073853760957718,
+                -0.1593322604894638
+              ],
+              "stop_probability": [
+                4.67685422336217e-05,
+                2.9923836336820386e-05
+              ]
+            }
+          ],
+          "terminal_same_observation": [
+            {
+              "source_task": "pair01_left",
+              "matching_side": 0,
+              "stop_probability": [
+                0.9999910593032837,
+                0.9999871253967285
+              ]
+            },
+            {
+              "source_task": "pair01_right",
+              "matching_side": 1,
+              "stop_probability": [
+                0.9999880790710449,
+                0.9999899864196777
+              ]
+            },
+            {
+              "source_task": "pair02_left",
+              "matching_side": 0,
+              "stop_probability": [
+                0.999924898147583,
+                0.9998732805252075
+              ]
+            },
+            {
+              "source_task": "pair02_right",
+              "matching_side": 1,
+              "stop_probability": [
+                0.9999842643737793,
+                0.9999667406082153
+              ]
+            },
+            {
+              "source_task": "pair03_left",
+              "matching_side": 0,
+              "stop_probability": [
+                0.9999504089355469,
+                0.9999680519104004
+              ]
+            },
+            {
+              "source_task": "pair03_right",
+              "matching_side": 1,
+              "stop_probability": [
+                0.9999816417694092,
+                0.9999654293060303
+              ]
+            }
+          ]
+        }
+      }
+    }
+  }
+}

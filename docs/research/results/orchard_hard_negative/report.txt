@@ -1,0 +1,79 @@
+果园困难负样本与监督平衡小试
+
+四组定义
+
+A 为 orchard_stop_pilot_20261130 的原自然语言模型。B 为 orchard_dynamic_20261130 的动态聚合模型。C 在 B 的完全相同样本池内平衡动态制动与继续监督。D 在匹配 C 的抽样预算、正负比例和 Stop 损失权重时，以实际误停附近专家确认的继续样本替换半数动态负例抽样。所有新权重单独保存。模型架构、冻结 Qwen、输入、种子 0、120 个 epoch、学习率和每轮 558 行训练预算保持一致。正式闭环保持 0.50 阈值、连续三个新预测、0.7 m 前视和原速度控制。目标距离仅用于采集分段和事后判分。
+
+P0 训练监督和同观测审计
+
+原始监督 A 有 502 行，198 正、304 负。B 在其上加入 56 行动态监督，合计 558 行，241 正、317 负，390 行有十路点监督。B 每轮无放回打乱，各行出现一次。正类的 BCE 权重为 317/241=1.31535，Stop 损失乘子 0.25。以未考虑置信度和梯度的名义权重计，B 全量正负两类均为 317。新增动态局部样本为 43 制动和 13 继续，所以仍需检验局部支持范围。原动态制动距离为 0.236–0.347 m，制动命令后 0–1.40 s；原动态继续样本距离为 0.353–0.539 m、制动命令前 0.10–1.00 s。
+
+A 同样每轮各行出现一次，正类 BCE 权重为 304/198=1.53535。复算 B 的 45 帧 Stop 概率与当时在线记录逐元素相同。
+
+在 B 的历史误停轨迹上固定同一 RGB、完整扫描、车速和任务。距目标 0.45–0.60 m 的 18 帧中，A/B/C/D 的 Stop 过 0.5 分别为 0/9/8/0 帧；Stop 概率中位数 0.00076/0.59413/0.22011/0.00244；首路点前向距离中位数 9.07/3.26/6.10/10.30 cm。距目标 0.60–0.85 m 的 27 帧中，各组过阈 0/2/0/0。A/B 同观测已有 Stop 和运动路点两类改变。C/D 均会训练路点头，闭环差异也可能包括轨迹分布变化。每帧十个路点和实际选用的跟踪点见 audit_ABCD.json。
+
+P1 在线采集
+
+使用 B 的历史左右起点。两种接管时机分别是该观察的第一帧越过 Stop 阈值，或本来会触发三帧锁停的那一帧。要求在目标区外，专家立即从真实动态状态接管，继续命令不依赖人为合成路点。四次尝试中三次成功接管并执行到正确停靠区停稳。右侧的一次首帧接管未触发，B 自主进区且停稳，保留完整记录，不纳入专家标签。三个接管点 B 的 Stop 概率分别约为 .938、.836、.994，专家均继续行驶。接管相邻仿真观测间隔均为 0.10 s，命令墙钟间隔为 0.238–0.281 s（包含 B 的这次推理），均通过原接管质量门槛。未在接管时重置姿态或清零速度。专家制动及后续停稳也完整记录。
+
+从三个纯专家继续行驶时段得到 53 行新负例，离目标 0.355–0.812 m、中位数 0.514 m，制动前 0.10–2.10 s。三条轨迹在接管后继续到经验证的实际制动，五秒路点时域完整，不跨控制权切换界线。只有接管锚点精确对应当时 B 的高置信度 Stop，后续行是这些状态附近的专家继续监督。日志中所有 raw RGB、360 束扫描、控制与实测状态均保留。
+
+四个文件共 703 帧，RGB 与 scan 最大时间差 33.4 ms。误停重点距离带 0.45–0.60 m 内，B 原动态继续池有 5 行，新困难负例池有 23 行。依据等比例类内抽样计算，C 每轮在该带抽样期望约 10.77 行，D 约 11.46 行。两组在该带的抽样量接近，D 扩展了具体观测和相应的动作监督。
+
+P2 采样与离线结果
+
+每轮抽样预算：B 为旧 502 + 43 个动态制动 + 13 个动态继续。C 为旧 502 + 28 个动态制动 + 28 个原动态继续。D 为旧 502 + 28 个动态制动 + 14 个原动态继续 + 14 个困难负例。旧层每行恰好一次。各动态类内均匀有放回，C/D 的同一类抽样次数一致，D 额外的 53 行只扩充负例候选池。C/D 全局每轮 226 正、332 负，沿用 B 的 1.31535 正类损失权重。每组一枚种子，证据强度限于小试。
+
+对同批历史 pair03 终点观测，各组正确条件均 6/6 过阈，错误条件均 0/6 过阈。正确/错误任务 Stop 中位数：A=.99682/.00023，B=.99751/.01097，C=.99979/.00031，D=.99828/.00060。C/D 在共同的五个旧观测锚点保留 5/5 的左右跟踪点符号。历史终点观测在本轮未参与拟合，但相关起点与接管组重叠，因此只作回归诊断。
+
+P3 数据来源与计数
+
+历史 pair03 作为回归，两组 A/B 的历史回归及首个独立起点来自前两轮相同停车控制参数的真实档案。第二个独立起点为本轮新设的 fresh 配对起点。C/D 本轮在全部三个起点各跑左右任务。A/B 本轮在 fresh 各跑左右任务。因此总比较 24 回合，其中本轮新跑 16 回合。第一个独立起点为 (-0.49, 3.455, 0.025)，第二个为 (-0.67, 3.30, 0.045)，均未用于本轮困难负例采集或拟合。两起点仍均在 orchard_s000。
+
+成功要求模型主动锁停，最后约 1 s 在正确停靠区内且保持低速。验收阈值为线速度 0.05 m/s、角速度 0.08 rad/s，允许采样覆盖达到 0.85 s。提前是模型在首次进区前锁停；越界是进入后有观测在区外；错误目标停靠是模型主动锁停并在另一目标区停稳。回合超时和扫描保护均为独立终止原因。A 的历史回归日志未记录 vy，采用其原有纵向速度和角速度列判断。
+
+闭环实测
+
+分组   回归成功   回归进区   回归提前   回归越界   独立成功   独立进区   独立提前   独立越界
+A      0/2        2/2        0/2        2/2        1/4        4/4        0/4        3/4
+B      0/2        0/2        2/2        0/2        2/4        2/4        2/4        0/4
+C      0/2        1/2        1/2        0/2        0/4        1/4        3/4        0/4
+D      1/2        2/2        0/2        1/2        2/4        4/4        0/4        1/4
+
+四组错误目标停车均为 0。起点与任务各跑一次，计数不作统计显著性主张。B 在采集时另有一次没有接管且自主成功的旧右回合，单独保留，未替换指定归档回归基准，说明单次回归结果有波动。closed_loop.json 保存每回合首次锁停坐标、实际速度、入区时间、最终坐标、进区前和区内 Stop 峰值与连续过阈帧。closed_loop.png 展示全部轨迹。
+
+C 在两个右回合虽然最终由测试器停在目标区内，但模型没有主动锁停，两个回合的区内最长连续过阈都只有 2 帧。C 新起点一侧首次锁停距圆心 1.598 m，实际停于 1.584 m。D 修复历史左侧，锁停距目标圆心 0.052 m，最终距 0.039 m。D 历史右侧进过正确区，区内没有过阈，随后出区触发扫描保护。D 第二独立起点的左任务区内过阈最长两帧，出区后锁停（0.411 m），最终距 0.432 m。D 第一独立起点的右任务在区内三帧触发，终点距圆心 0.234 m，但固定停稳窗内最高平面速度 0.065 m/s、角速度 0.113 rad/s，验收失败。
+
+阶段判断
+
+在等采样边际、等训练预算和等 Stop 权重下，D 相比 C 大幅减少历史误停观测过阈和实际提前锁停。组合证据更支持“误停附近缺少真实继续监督”对提前停车有重要贡献。两组也同时学习了不同专家路点，所以无法仅从闭环差异归因于 Stop 分类头。D 的独立完成仍为 2/4，与 B 相同。模型已更常到达正确目标区，剩余失败涉及区内无触发、触发持续性不够，以及锁停后验收窗内仍未稳住三个阶段。
+
+本轮到此停止扩采同类负样本，未进入三组语言条件闭环对照或跨布局评估。下一项可用现有日志先评估器内的接近/制动时序及控制接管窗口：只禁止区外触发不能解决 D 历史右侧的区内零过阈，也不能修复 D 独立右侧的停稳不足。后续宜单独验证阶段预测或独立制动控制，保留任务坐标仅作专家与评测真值。
+
+复现（仓库根目录）
+
+    p0=data/qa/orchard_stop_pilot_20261130
+    p1=data/qa/orchard_dynamic_20261130
+    qa=data/qa/orchard_hard_negative_20261130
+    prior=data/qa/orchard_language_visible_20261130
+    out=$(mktemp -d /tmp/orchard-hard.XXXXXX)
+    export HF_HUB_OFFLINE=1
+    /isaac-sim/python.sh scripts/fit_orchard_stop_pilot.py --prior "$prior" --root "$p0" --dynamic "$p1/episodes" --groups language --seed-count 1 --balance-dynamic --feature-cache "$out/features" --weights-dir "$out/C" --out "$out/fit_C.json"
+    /isaac-sim/python.sh scripts/fit_orchard_stop_pilot.py --prior "$prior" --root "$p0" --dynamic "$p1/episodes" --groups language --seed-count 1 --balance-dynamic --hard-negatives "$qa/episodes" --feature-cache "$out/features" --weights-dir "$out/D" --out "$out/fit_D.json"
+    /isaac-sim/python.sh scripts/audit_orchard_hard_negatives.py --prior "$p1" --model "A=$p0/language_seed0.pt" --model "B=$p1/weights/language_seed0.pt" --model "C=$out/C/language_seed0.pt" --model "D=$out/D/language_seed0.pt" --out "$out/audit.json"
+
+独立域 153 中启动 orchard_s000/noon 果园桥接。等桥接发布 RGB、scan 和 odom 后，执行：
+
+    ROS_DOMAIN_ID=153 scripts/step2_run.sh --robot ranger --headless --duration 410 --layout configs/scenes/orchard_s000.json --lighting noon
+
+以下命令在另一个终端执行。拟合命令默认复用本轮归档的困难采集；若重采后重训练，D 的 --hard-negatives 改为 "$out/episodes"。
+
+    source /isaac-sim/setup_ros_env.sh
+    export FASTDDS_BUILTIN_TRANSPORTS=UDPv4 ROS_DOMAIN_ID=153 HF_HUB_OFFLINE=1
+    export PYTHONPATH="/isaac-sim/exts/isaacsim.ros2.core/jazzy/rclpy:${PYTHONPATH:-}"
+    /isaac-sim/python.sh scripts/orchard_dynamic_rollout.py --checkpoint "$p1/weights/language_seed0.pt" --tasks "$p1/eval_tasks.json" --out "$out/episodes" --runs pair03_left:hard pair03_right:hard pair03_left:hard_pre pair03_right:hard_pre
+    cp "$qa/eval_tasks.json" "$out/eval_tasks.json"
+    /isaac-sim/python.sh scripts/orchard_dynamic_rollout.py --checkpoint "$p0/language_seed0.pt" --tasks "$out/eval_tasks.json" --out "$out/eval_A_fresh" --runs fresh_left:eval fresh_right:eval
+    /isaac-sim/python.sh scripts/orchard_dynamic_rollout.py --checkpoint "$p1/weights/language_seed0.pt" --tasks "$out/eval_tasks.json" --out "$out/eval_B_fresh" --runs fresh_left:eval fresh_right:eval
+    for g in C D; do /isaac-sim/python.sh scripts/orchard_dynamic_rollout.py --checkpoint "$out/$g/language_seed0.pt" --tasks "$out/eval_tasks.json" --out "$out/eval_$g" --runs pair03_left:eval pair03_right:eval new_left:eval new_right:eval fresh_left:eval fresh_right:eval; done
+    /isaac-sim/python.sh scripts/analyze_orchard_hard_negatives.py --root "$out" --baseline "$p0" --previous "$p1" --out "$out/closed_loop.json"

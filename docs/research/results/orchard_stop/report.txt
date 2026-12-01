@@ -1,0 +1,73 @@
+果园任务相关停车监督小试
+
+P0 控制因果审计
+
+物理速度接近零是观测量，专家下发零速是控制动作，任务完成由指定停靠区和持续停稳评判，独立安全停车由扫描或运行异常触发。四者分别记录。现有部署策略会用 Stop 概率限制接近速度，概率达到 0.5 且连续计数达到 3 时锁停。原计数按控制 tick 读上一次推理，可能重复计同一帧。跟踪速度依赖首路点的纵向位移；近目标的短路点能降低参考速度，但目标坐标关闭时仍可能触发 0.08 m/s 蠕行下限。单靠预测短路点不能保证锁停。原判分、策略和 checkpoint 保留。
+
+原六条专家轨迹的停稳标签要求实际低速与专家命令归零，均在专家开始发零速命令后 0.133–0.267 仿真秒出现。首个制动命令标签时实际前进速度 0.146–0.193 m/s，共 9 个原标签未覆盖的制动过渡帧。此处零速命令是专家已验证可达的停靠动作，低速未完成状态不产生 Stop 正标签。
+
+将 17 个原配对标签交给 0.7 m 前视选择器，跟踪点落在约第 5.2–6.6 个路点，名义时域约 2.6–3.3 s。所跟踪点的左右横向差均值 0.116 m，原后五点差均值 0.206 m。跟踪器可以感到部分语言差异，后段差异会被削弱，瞬时转向还受姿态、速度和限幅影响。复核明细见 p0_runtime_audit.json。
+
+目标语义在过道入口锁定。朝过道 +X 方向时，以入口参考姿态的左右区分最近可辨树。此后车辆转身或进入错误区，目标树身份保持原设定。P2/P3 统一使用含该入口语义的固定左右提示词，恢复任务也沿用入口已选目标，没有把当前车体左右重新解释为任务。
+
+P1 新数据
+
+orchard_s000 共补采 4 条专家轨迹。左区起步去右区 58 帧，右区起步去左区 61 帧，同一通道中部静止起步后分别左、右停靠 100/95 帧。复核全部稳定进入指定区。任务配置、原始 HDF5 和桥接日志都在本目录。恢复动作的未来路点来自已执行的专家轨迹。
+
+P2 协议
+
+保留中性、显式左右 Task ID、自然语言三个等容量组，复用冻结 Qwen 差分条件支路和相同几何/速度输入。以专家终止命令的起点为 Stop 正标签，并用实际终段停稳验证。对正确目标的已完成终点，同一原始 RGB、scan 和速度下把任务换成另一侧，监督 Stop=0；这些交换行只计算 Stop 损失。中道静止前段也是 Stop=0。所有反事实终点的动作路点均未生成或监督。
+
+旧原始 pair03 两条完整轨迹留出于本轮拟合，用于同布局、独立 episode 测试。它们已出现在前轮诊断中，不能作为最终盲测。错误条件终点是同观测反事实，仍独立于训练 episode；补采的中道和错侧恢复帧则是训练 episode 内审计。
+
+拟合实际结果
+
+三个种子各训练 120 轮，502 条监督，其中 334 条有专家路点、198 条为 Stop 正类。首轮模型训练完成后，报告因 NumPy 帧号序列化失败。修正类型并复跑，三组 seed0 权重逐元素相同。首次未完整导出的报告和首批权重均保留。
+
+阈值为 0.5，计数跨种子，终点观测数与闭环回合数不同。
+
+组别       留出正确终点发 Stop   留出同图错误任务误发 Stop   训练 episode 中道低速误停   训练 episode 错侧恢复起步误停
+中性       18/18                18/18                      0/18                       0/18
+Task ID    18/18                 0/18                      0/18                       0/18
+自然语言   18/18                 0/18                      0/18                       0/18
+
+留出正确/错误条件的 Stop 概率中位数，中性为 0.880/0.880，Task ID 为 0.99989/0.000039，自然语言为 0.99782/0.00050。自然语言错误条件最高 0.191。自然语言正确条件从阈值 0.3、0.5 到 0.7、0.9，依次为 18、18、17、17 次检出，错误条件均 0 次；Task ID 在 0.3–0.9 的四个阈值下均为 18 次正确和 0 次错误。中性对两种条件输出完全相同，在阈值 0.9 时两列都只剩 2/18。所有分布与阈值详见 thresholds.json。
+
+原共享锚点的左右方向仍可拟合。留出的五个共享锚点乘三个种子，Task ID 与自然语言的后五路点和 0.7 m 跟踪点方向均 15/15；中性均 0/15。自然语言两侧跟踪点差均值为 0.078 m，后五路点差为 0.145 m。训练内三组路点 MAE 依次为 0.0315、0.0213、0.0195 m。与上一轮训练 MAE 的样本组合不同，不能用作直接消融；原共享锚点方向仍可分，说明新增监督未在该诊断上破坏原方向拟合。
+
+P3 实际闭环（自然语言组 seed0）
+
+三次都进入正确停靠区。左右常规起点取本轮留出 episode 的起点；左区去右区复用了本轮专家训练起点。仅用于同布局冒烟。首次测试因跟踪速度为 NumPy float32 导致日志序列化异常，已用 finally 发零速退出。重跑将遥测转换为 Python 标量，并在写盘成功后才发布该步速度。首次桥接日志保留。
+
+任务             最近距正确圆心   区内 Stop 峰值/连续过阈    终止方式                    最终距正确圆心
+常规左起步       0.061 m         0.389 / 0 帧               未锁停，超时由测试器停     0.980 m
+常规右起步       0.037 m         0.563 / 1 帧               出区后模型锁停             0.687 m
+左区恢复去右区   0.064 m         0.907 / 3 帧               区内模型锁停               0.361 m
+
+前两条的起始实际跟踪点分别在左、右方向，且实车轨迹进入指定区域。没有发生提前锁停、错误区终点或独立扫描急停。本次数据的主要失效在进入正确区域后未及时、连续触发 Stop。路径与底盘仍有误差，靠近目标时姿态与训练专家可能不同，因此无法仅凭三条轨迹把原因归结为分类阈值或跟踪器之一。报告中的 timeout 是测试结束后的外部零速，不算任务完成。闭环摘要和图见 closed_loop_summary.json、closed_loop.png，各 JSONL 保留全部路点、实际跟踪点、Stop、命令和里程计。
+
+下一轮应优先从闭环进入正确停靠区前后抽取观测，在相应实际姿态重新执行专家制动与继续任务，比较在线进区时以及制动过渡时的 Stop 序列。先验证正负 Stop 能覆盖真实策略行驶分布，再调整锁停时间参数；仅降低阈值无法从当前小样本排除过早停车风险。
+
+复现
+
+    qa=data/qa/orchard_stop_pilot_20261130
+    prior=data/qa/orchard_language_visible_20261130
+    output=$(mktemp -d /tmp/orchard-stop.XXXXXX)
+    cp "$qa/tasks.json" "$output/tasks.json"
+    ln -s "$PWD/$qa/episodes" "$output/episodes"
+    HF_HUB_OFFLINE=1 /isaac-sim/python.sh scripts/fit_orchard_stop_pilot.py --prior "$prior" --root "$output" --out "$output/fit.json"
+
+闭环只在独立 ROS 域 152。使用同一 orchard_s000/noon 桥接，通过 scripts/smoke_orchard_stop_pilot.py 加载相应试验 checkpoint，以 smoke_tasks.json 指定起点和任务。测试器在结束后才读目标坐标判分。控制采用实际部署的 0.7 m 跟踪函数，限速 0.27 m/s，扫描距离守卫 0.38 m，连续三次新推理概率 >=0.5 锁停。安全、超时和模型 Stop 分开记录。
+
+批采或闭环仿真桥接示例（运行于仓库根目录，使用各自独立 ROS 域）：
+
+    ROS_DOMAIN_ID=151 scripts/step2_run.sh --robot ranger --headless --duration 100 --layout configs/scenes/orchard_s000.json --lighting noon
+    ROS_DOMAIN_ID=151 scripts/collect_episodes.sh --expert centerline --tasks "$qa/tasks.json" --out "$output/episodes_fresh" --speed 0.22 --fps 10
+    ROS_DOMAIN_ID=152 scripts/step2_run.sh --robot ranger --headless --duration 100 --layout configs/scenes/orchard_s000.json --lighting noon
+
+桥接开始发布后，从另一个终端加载 ROS 客户端环境，再逐条运行闭环：
+
+    source /isaac-sim/setup_ros_env.sh
+    export FASTDDS_BUILTIN_TRANSPORTS=UDPv4
+    export PYTHONPATH="/isaac-sim/exts/isaacsim.ros2.core/jazzy/rclpy:${PYTHONPATH:-}"
+    ROS_DOMAIN_ID=152 HF_HUB_OFFLINE=1 /isaac-sim/python.sh scripts/smoke_orchard_stop_pilot.py --checkpoint "$qa/language_seed0.pt" --tasks "$qa/smoke_tasks.json" --task pair03_left --out "$output/left.json"

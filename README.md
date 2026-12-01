@@ -1,14 +1,18 @@
 # nav-platform
 
-视觉导航实验平台。目标：固定的 Isaac 仿真底座 + 可替换的导航算法模块。
+面向田间垄道、果园行间等农业环境的 VLA 导航科研平台。在 Isaac Sim 中用四轮独立转向、四轮驱动的 Ranger Mini 开展通道跟随与语言条件停靠实验。仓库包含 ROS 2 桥接、专家示范采集、Qwen3-VL-2B 基线、训练与闭环评测，以及可从 YAML 生成场景的 AgriGen。
 
-**完整基线指南见 [`docs/baseline_guide.md`](docs/baseline_guide.md)**（环境、接口、实时画面、SLAM、Nav2、排错、复现清单）。
-**日常命令速查 + 详细教程见 [`docs/操作指令手册.md`](docs/操作指令手册.md)**（起仿真、实时流、开车、建图、Nav2、评测、排错）。
-**面向论文的 VLA 导航系统架构见 [`docs/架构规划_VLA导航.md`](docs/架构规划_VLA导航.md)**（场景/数据/模型/安全/评测设计与里程碑）。
-**论文算法（VLA/VLN）迁移方法见 [`docs/论文算法移植指南.md`](docs/论文算法移植指南.md)**（可移植性、外部数据、适配层、移植顺序）。
-**单相机 VLA 最小闭环见 [`docs/Qwen3-VL-2B基线接入方案.md`](docs/Qwen3-VL-2B基线接入方案.md)**（Qwen3-VL-2B 特征 + 动作头，采集/训练/闭环/评测）；[`docs/VLA最小闭环.md`](docs/VLA最小闭环.md) 保留旧 ResNet18+MiniLM 版的采集协议与评测口径，模型代码已删除。
-**模块职责、训练/推理现状与跨场景泛化实验矩阵见 [`docs/架构与泛化路线图.md`](docs/架构与泛化路线图.md)**（规划文档，先验证现有功能再扩展）。
-**Qwen3-VL-2B 预训练主干基线的可行性与接入方案见 [`docs/Qwen3-VL-2B基线接入方案.md`](docs/Qwen3-VL-2B基线接入方案.md)**（本机实测：单帧约 55 ms、峰值 4.0 GiB）。
+- 初次运行见[快速开始](#快速开始)和[基线指南](docs/baseline_guide.md)，日常操作与排错见[操作指令手册](docs/操作指令手册.md)。
+- 采集、训练与评测见 [Qwen-VLA 使用手册](docs/Qwen-VLA使用手册.md)。场景生成、预览和校验见 [AgriGen 使用说明](agri_scene_generator/README.md)。
+- [实验过程与结果](docs/research/EXPERIMENTS.md)覆盖田间视觉、Qwen 池化和果园停靠。数据字段、落盘位置和 Git 归档规则见[实验数据](docs/research/DATA.md)。
+
+## 近期结果
+
+- **田间视觉。** 在 `field_s101` 的 54 张联合采样图上，原始 8×14 Qwen 网格与 8×8 池化网格的横向偏差 MAE 分别为 0.1447 m 和 0.1460 m，零预测为 0.1334 m。两个扰动同时非零的 24 张另有统计。
+- **果园语言与停靠。** 成对示范上，自然语言和 Task ID 都能在共享观测下拟合左右路点。困难负样本组在两个独立起点的四次 `orchard_s000` 测试中消除了提前锁停，停靠完成为 2/4，与动态聚合组相同。三组语言条件的闭环对照及跨布局评估待完成。
+- **AgriGen。** V0.2 平地果园完成四项专家导航任务、立柱接触验证和 32 个种子的几何校验。新增精修果园、大田及温室模板，温室完成一次专家通行。[平地果园验收](agri_scene_generator/MODERN_ORCHARD.md) · [三类环境](agri_scene_generator/ENVIRONMENTS_V02.md)
+
+系统设计见[架构规划](docs/架构规划_VLA导航.md)和[泛化路线图](docs/架构与泛化路线图.md)，基线接入见 [Qwen3-VL-2B 接入方案](docs/Qwen3-VL-2B基线接入方案.md)与[论文算法移植指南](docs/论文算法移植指南.md)。
 
 ## 阶段
 
@@ -17,9 +21,9 @@
 | 1 | 固定版本，跑小车与场景 | 能遥控，图像与深度正常 | ✅ |
 | 2 | 接通一个已有导航基线 | 动作影响下一帧观察，能到达目标 | ✅ |
 | 3 | 任务重置与批量评估 | 固定任务集可重复运行，输出逐任务结果 | ✅ 5/5 |
-| 4 | 保存数据 | 图像、动作、时间戳、机器人状态对齐 | 规划完成（见架构文档） |
+| 4 | 保存数据 | 图像、动作、时间戳、机器人状态对齐 | HDF5 示范采集、动态接管记录与静态同步审计已运行 |
 | 5 | 换农业场景 | 作物行、障碍物、碰撞与传感器正常 | ✅ Nav2 5/5 |
-| 6 | 接论文算法或训练流程 | 同一任务集比较基线与改进 | Qwen3-VL-2B 闭环已验证：田间连续行驶 45 s / 7.4 m，推理 ~130 ms/帧；果园+田间共 65 条布局轨迹；待多布局/跨场景与参数化 Nav2 基线 |
+| 6 | 接论文算法或训练流程 | 同一任务集比较基线与改进 | 田间几何融合闭环与果园停靠小试已运行，正式跨场景验证待完成 |
 
 ## 版本（已固定）
 
@@ -147,7 +151,7 @@ scripts/step2_run.sh --robot ranger --livestream 2
 
 ## 阶段 6：VLA 最小闭环（单相机 / 果园与田间）
 
-先不追 3B 自动驾驶 VLA。主方法用**冻结的 Qwen3-VL-2B** 提取视觉-语言特征（RGB + 原始指令文本），接轻量动作头输出 10 个局部路点；Nav2 作为专家采示范。**完整使用方式（产物、指令、串流、评测、排错）见 [`docs/Qwen-VLA使用手册.md`](docs/Qwen-VLA使用手册.md)**；模型接入见 [`docs/Qwen3-VL-2B基线接入方案.md`](docs/Qwen3-VL-2B基线接入方案.md)，内部流程见 [`docs/架构与泛化路线图.md`](docs/架构与泛化路线图.md)。
+当前基线用**冻结的 Qwen3-VL-2B**编码前视 RGB 和指令，经轻量动作头输出十个局部路点及 Stop 概率。Nav2 与中心线专家均可用于示范采集。下面是原果园基线的入口，成对示范、Stop 标签与固定控制器对照见[实验记录](docs/research/EXPERIMENTS.md)。
 
 ```bash
 # 前置：桥接运行；宿主机 Nav2 bringup 用 maps/orchard.yaml
@@ -167,7 +171,7 @@ ROS_DOMAIN_ID=43 scripts/vla_policy_qwen.sh --ckpt runs/vla_qwen_orchard/best.pt
 ROS_DOMAIN_ID=43 scripts/eval_vla.sh --tasks configs/tasks/orchard_approach.json
 ```
 
-输入是单前视 RGB + 指令原文，输出 10 个 0.5 s 间隔的路点 + 停车概率 + (v,ω)。旧的 ResNet18 + MiniLM 基线已删除（git 历史可查）；`vla/autovla/` 的 Ranger 码本仍保留，作为后续离散动作头替换位。
+基本策略使用前视 RGB、指令和速度，融合头配置还可使用扫描特征。动作头输出 10 个间隔 0.5 s 的路点与停车概率，跟踪器再生成 `(v, ω)`。旧 ResNet18 + MiniLM 的采集与评测协议见[最小闭环记录](docs/VLA最小闭环.md)。
 
 手动跑完想看轨迹和横向偏差：
 
@@ -233,7 +237,9 @@ tools/        nvenc_fix/（NVENC 多卡容器 bug 的 LD_PRELOAD 垫片与验证
 docs/         baseline_guide.md（完整基线指南）、操作指令手册.md（命令速查与详细教程）、Qwen-VLA使用手册.md（产物/指令/串流/闭环/评测完整用法）、nav2_container.md（Nav2 容器安装、建图、发目标点）、架构规划_VLA导航.md（系统架构与里程碑）、论文算法移植指南.md（VLA/VLN 迁移方法）、VLA最小闭环.md（单相机 VLA 采集/训练/闭环评测）、架构与泛化路线图.md（模块职责、训练/推理现状、跨场景泛化与扩展优先级）、Qwen3-VL-2B基线接入方案.md（预训练主干接入与实测）
 maps/         SLAM 地图输出（warehouse.yaml/pgm）
 assets/mirror/  本地镜像的 Isaac 资产
-data/         运行输出（图像、深度、meta）
+data/         本地运行输出（原始数据、特征缓存、诊断和评测）
+docs/research/ 实验流程、数据索引和纳入 Git 的结果摘要
+agri_scene_generator/  场景生成器、配置、资产与验收说明
 logs/         运行日志
 env/          版本快照
 ```

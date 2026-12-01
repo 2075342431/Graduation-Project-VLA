@@ -1,0 +1,362 @@
+{
+  "schema_version": 1,
+  "record": "2026-11-30 与 2026-12-01 本机归档",
+  "experiments": [
+    {
+      "local_root": "data/qa/field_diagnostics_20261130074213",
+      "published_results": {
+        "vision_report.txt": "docs/research/results/field_static/report.txt",
+        "vision_probes_balanced.json": "docs/research/results/field_static/probes.json",
+        "vision_integrity_and_regions.json": "docs/research/results/field_static/integrity_and_regions.json"
+      }
+    },
+    {
+      "local_root": "data/qa/joint_pilot_20261130",
+      "published_results": {
+        "report.txt": "docs/research/results/field_joint/report.txt",
+        "pooling_joint.json": "docs/research/results/field_joint/pooling.json"
+      },
+      "local_hdf5": [
+        {
+          "path": "orchard_expert/near_left_20261130_164141.h5",
+          "bytes": 4980476,
+          "sha256": "d71faabca0795753c0e089917e1b1adec4ea52751a26d3f6802d423ebaa215d1"
+        },
+        {
+          "path": "orchard_expert_retry/near_right_20261130_164652.h5",
+          "bytes": 4921032,
+          "sha256": "ff067ff9951e2af497119d124dfcc08727b06b32201c3d0f0792251ab7ea70ce"
+        }
+      ]
+    },
+    {
+      "local_root": "data/qa/orchard_language_visible_20261130",
+      "published_results": {
+        "report.txt": "docs/research/results/orchard_language/report.txt",
+        "fit_and_audit.json": "docs/research/results/orchard_language/fit_and_audit.json"
+      },
+      "local_hdf5": [
+        {
+          "path": "episodes/pair01_left_20261130_171218.h5",
+          "bytes": 6482179,
+          "sha256": "2e02ef0913e962266dd3e0eabb989e2adf67438a233c21a476b5192c3e9efd62"
+        },
+        {
+          "path": "episodes/pair01_right_20261130_171306.h5",
+          "bytes": 6312384,
+          "sha256": "2e5883e54b430c8f69d7f3510b76770a9efc8c8ebb1f2594202c5faa0110efe7"
+        },
+        {
+          "path": "episodes/pair02_left_20261130_171440.h5",
+          "bytes": 6244970,
+          "sha256": "3a047215710edec06cf32c63dd1edea1dd844a9d9b052eafb6c4f16217216e88"
+        },
+        {
+          "path": "episodes/pair02_right_20261130_171352.h5",
+          "bytes": 6073069,
+          "sha256": "f77295dc20ec25bd04629fbbffa0feb13a77579c6c8692457f44b8fc54ef8ac9"
+        },
+        {
+          "path": "episodes/pair03_left_20261130_171526.h5",
+          "bytes": 6038851,
+          "sha256": "7cb8e7c1839100d9b9c8d64ebb2a4c357a7f1ce249ff55a41e424d29755b16fb"
+        },
+        {
+          "path": "episodes/pair03_right_20261130_171611.h5",
+          "bytes": 5953025,
+          "sha256": "852bf239c1921b74e6e06749770024f6e7850f8f0a25a5adbc060f5bbb3ec589"
+        }
+      ]
+    },
+    {
+      "local_root": "data/qa/orchard_stop_pilot_20261130",
+      "published_results": {
+        "report.txt": "docs/research/results/orchard_stop/report.txt",
+        "closed_loop_summary.json": "docs/research/results/orchard_stop/closed_loop.json",
+        "thresholds.json": "docs/research/results/orchard_stop/thresholds.json"
+      },
+      "local_hdf5": [
+        {
+          "path": "episodes/mid_left_20261130_172818.h5",
+          "bytes": 5234151,
+          "sha256": "32cc336cd7a2897f67b3136ca982d278e6f77d023daddf150a4c4104eb9736ed"
+        },
+        {
+          "path": "episodes/mid_right_20261130_172858.h5",
+          "bytes": 5204815,
+          "sha256": "1eee1bc11d2993337e2e169a4e5c33dd7f40ec5676108e77b56009c83ad81c03"
+        },
+        {
+          "path": "episodes/wrong_left_to_right_20261130_172707.h5",
+          "bytes": 3122039,
+          "sha256": "e8e41f4b1cbd5322b3ccce9172969bddd945c4deba9fd89773647400af9aa6bc"
+        },
+        {
+          "path": "episodes/wrong_right_to_left_20261130_172736.h5",
+          "bytes": 3190407,
+          "sha256": "95bd872344c416373c6b6a2dcce406291b06afa6d549de00a1ae5a850edf735c"
+        }
+      ]
+    },
+    {
+      "local_root": "data/qa/orchard_dynamic_20261130",
+      "published_results": {
+        "report.txt": "docs/research/results/orchard_dynamic/report.txt",
+        "dataset_audit.json": "docs/research/results/orchard_dynamic/dataset_audit.json",
+        "offline_comparison.json": "docs/research/results/orchard_dynamic/offline_comparison.json",
+        "closed_loop.json": "docs/research/results/orchard_dynamic/closed_loop.json"
+      },
+      "local_hdf5": [
+        {
+          "path": "episodes/pair03_left_entry.h5",
+          "bytes": 87410877,
+          "sha256": "23e52883674b428889f59725aa8547ecc9c92beb17dfe4d57a33a27f8aed9600"
+        },
+        {
+          "path": "episodes/pair03_left_outbound.h5",
+          "bytes": 102529713,
+          "sha256": "0e79912e83f3f365749b748fbed23082063f700d8d34d4c4c3beb1dcf49c6c4b"
+        },
+        {
+          "path": "episodes/pair03_left_pre.h5",
+          "bytes": 86881620,
+          "sha256": "6462900515e6732de5713c7b23cd72979516159c65c859e378650ee7ccf467f0"
+        },
+        {
+          "path": "episodes/pair03_right_entry.h5",
+          "bytes": 84029409,
+          "sha256": "ffe986134a9ecb91fd45348532607e898346481021047c8172809275c2287367"
+        },
+        {
+          "path": "episodes/pair03_right_outbound.h5",
+          "bytes": 97463406,
+          "sha256": "a63babc44e1bccd12d7f41b9d1a3603a3a8bc9f61a202ac0bbc01ca8558dc77d"
+        },
+        {
+          "path": "episodes/pair03_right_pre.h5",
+          "bytes": 82123470,
+          "sha256": "f2de00979b0f39f64c7c8eecac315405f10c2dd414953e7b27b7857f25bff21f"
+        },
+        {
+          "path": "eval_aggregated/new_left_eval.h5",
+          "bytes": 67721792,
+          "sha256": "3c6eb05d9bf8fe487b736af38fccc31c3de8ad21204aec43d6ccd063615b06ff"
+        },
+        {
+          "path": "eval_aggregated/new_right_eval.h5",
+          "bytes": 69359883,
+          "sha256": "7e8433c1658be463d099d94dc9bb29fa3ee45bd29c1c42e6e3b84888382c2191"
+        },
+        {
+          "path": "eval_aggregated/pair03_left_eval.h5",
+          "bytes": 61306033,
+          "sha256": "7374aa63cf9eab4c110ee8e503b65262c9c825630ba077e0e5d5a42fa415fdf2"
+        },
+        {
+          "path": "eval_aggregated/pair03_right_eval.h5",
+          "bytes": 60316803,
+          "sha256": "09d5fabcf1e8766da04921246d206be3d47e6d8bc24143811aa8287a8c7e89c2"
+        },
+        {
+          "path": "eval_baseline_new/new_left_eval.h5",
+          "bytes": 100045898,
+          "sha256": "4feea45b92c7c386a31957a4e2da8c4717d5788393227bc79ddeeb8a7247edd4"
+        },
+        {
+          "path": "eval_baseline_new/new_right_eval.h5",
+          "bytes": 76025827,
+          "sha256": "caf63fd245216b3dbcb6a3c9d0d96662b081a77efbe129e9a109cc69e33ccd2b"
+        }
+      ]
+    },
+    {
+      "local_root": "data/qa/orchard_hard_negative_20261130",
+      "published_results": {
+        "report.txt": "docs/research/results/orchard_hard_negative/report.txt",
+        "capture_audit.json": "docs/research/results/orchard_hard_negative/capture_audit.json",
+        "closed_loop.json": "docs/research/results/orchard_hard_negative/closed_loop.json",
+        "closed_loop.png": "docs/research/results/orchard_hard_negative/closed_loop.png"
+      },
+      "local_hdf5": [
+        {
+          "path": "episodes/pair03_left_hard.h5",
+          "bytes": 90495884,
+          "sha256": "2ab9da900aae9c750eee6b7d4c4476e21891ab7c5bf10ea5678e0e4855c91496"
+        },
+        {
+          "path": "episodes/pair03_left_hard_pre.h5",
+          "bytes": 88047355,
+          "sha256": "c7d374735313715b9dbcd6a672afc992fe737bf9e20cb8f7412388fcdee35ae5"
+        },
+        {
+          "path": "episodes/pair03_right_hard.h5",
+          "bytes": 87827075,
+          "sha256": "d0141b8a16dc77c8b5b1c45e119ca8fc8950a4ef5c6ad02439dcf7bf42ca7158"
+        },
+        {
+          "path": "episodes/pair03_right_hard_pre.h5",
+          "bytes": 64480716,
+          "sha256": "06db4aefcfcf514d9b40aa969b48ec95c6e817c8773301bb5b2cbaa7935ff779"
+        },
+        {
+          "path": "eval_A_fresh/fresh_left_eval.h5",
+          "bytes": 99472352,
+          "sha256": "ca07792b1c1cc07aa8f922bd127a92ab8622441dbb53ef414a463a4ba035836a"
+        },
+        {
+          "path": "eval_A_fresh/fresh_right_eval.h5",
+          "bytes": 99469416,
+          "sha256": "1c126efbefc1745e4fabd01965cc65dbd5735aa9eae0e361ede94b7cc2eea171"
+        },
+        {
+          "path": "eval_B_fresh/fresh_left_eval.h5",
+          "bytes": 77861315,
+          "sha256": "8d26d91b66f1f386b1d89247439ebb9298777c87dc4dd0cf8ce58dd00dbc761e"
+        },
+        {
+          "path": "eval_B_fresh/fresh_right_eval.h5",
+          "bytes": 61620960,
+          "sha256": "249bbd390025db00d2320d26258151f0a662360e3446678be41eafc40e79f7a2"
+        },
+        {
+          "path": "eval_C/fresh_left_eval.h5",
+          "bytes": 66441170,
+          "sha256": "253df4d3cf9757da74e651736cc0f90b09812ee48d20836a309be8e9e6feebcf"
+        },
+        {
+          "path": "eval_C/fresh_right_eval.h5",
+          "bytes": 74849030,
+          "sha256": "cbdd594b6777fdafb5d47f4dc3ea38d437d6f00ed477e4053cdc03f0c3a31624"
+        },
+        {
+          "path": "eval_C/new_left_eval.h5",
+          "bytes": 83968404,
+          "sha256": "aab7bf7490f5b6779728b79d49237c1274fe47c21f0e2cbbd30cbeff92ed8225"
+        },
+        {
+          "path": "eval_C/new_right_eval.h5",
+          "bytes": 99399439,
+          "sha256": "9c1ae73cf6b74efec49a2ca24a0e90409a5683b150c12887379e9beb8375f27b"
+        },
+        {
+          "path": "eval_C/pair03_left_eval.h5",
+          "bytes": 69030513,
+          "sha256": "e9fd2aef69475891b9cf0e9668154415ecf7e3964aae6bf993d058de05166153"
+        },
+        {
+          "path": "eval_C/pair03_right_eval.h5",
+          "bytes": 99017005,
+          "sha256": "5b106143fdb6d71eb2328200d2aaefb6b3874a231c648361b7b5a1a0c69b46af"
+        },
+        {
+          "path": "eval_D/fresh_left_eval.h5",
+          "bytes": 95191135,
+          "sha256": "3aa1dce5f7e32157cebcdee948e71262a077251a21013dcf5358934384a25b81"
+        },
+        {
+          "path": "eval_D/fresh_right_eval.h5",
+          "bytes": 73773204,
+          "sha256": "33ed36f65c19a0083bff5c6ca5792b329f58e05c5c62114b7c52a76312198a1c"
+        },
+        {
+          "path": "eval_D/new_left_eval.h5",
+          "bytes": 84382658,
+          "sha256": "ed3f698f87980ca7e64962e1cab65673455e2bcd1a880c7eea98ceec634c16ad"
+        },
+        {
+          "path": "eval_D/new_right_eval.h5",
+          "bytes": 69398167,
+          "sha256": "81b70e4deab5e05903eba72641b4150339fcdaef4f8eba4a20ef00774b9caaa4"
+        },
+        {
+          "path": "eval_D/pair03_left_eval.h5",
+          "bytes": 68626955,
+          "sha256": "61195120748d0767d40a26b16053b48551c4781fec6efb083001ed7033321552"
+        },
+        {
+          "path": "eval_D/pair03_right_eval.h5",
+          "bytes": 78876176,
+          "sha256": "e34aa4df858314a7b1220d1410b4347563994e91cd3ac2ba2b4b6710a7b9d776"
+        }
+      ]
+    },
+    {
+      "local_root": "data/qa/agrigen_v01",
+      "published_results": {
+        "summary.json": "docs/research/results/agrigen_v01/navigation.json",
+        "vla_checkpoint_smoke.json": "docs/research/results/agrigen_v01/vla_checkpoint_smoke.json",
+        "contact_probe.json": "docs/research/results/agrigen_v01/contact_probe.json",
+        "vla_replay.json": "docs/research/results/agrigen_v01/vla_replay.json"
+      },
+      "local_hdf5": [
+        {
+          "path": "lane_01_follow_20261201_113349.h5",
+          "bytes": 9183688,
+          "sha256": "3e4cfb88a73001942555e17ee4e7a1736869a338c9f1d47026b57c435109a35f"
+        },
+        {
+          "path": "lane_01_stop_left_02_20261201_113433.h5",
+          "bytes": 2682402,
+          "sha256": "c95886d416ec9c2f85a43151be88894658dc550ac9ac0f9d373255b59be9f17b"
+        },
+        {
+          "path": "lane_01_stop_right_02_20261201_113515.h5",
+          "bytes": 2503634,
+          "sha256": "e499442bfec54ae2c5152d97b0bc3023557e821336a8771f0690b20c0f1bfbcb"
+        }
+      ]
+    },
+    {
+      "local_root": "data/qa/agrigen_v02",
+      "published_results": {
+        "navigation/summary.json": "docs/research/results/agrigen_v02/navigation.json",
+        "trellis_contact_probe.json": "docs/research/results/agrigen_v02/trellis_contact_probe.json",
+        "seed_sweep.json": "docs/research/results/agrigen_v02/seed_sweep.json"
+      },
+      "local_hdf5": [
+        {
+          "path": "navigation/lane_01_follow_20261201_141723.h5",
+          "bytes": 15647259,
+          "sha256": "c5e8cba854e8458eed097db5cac05f5ea298b07a3d6754f8f32c9c6a42d8033a"
+        },
+        {
+          "path": "navigation/lane_01_stop_left_03_20261201_141801.h5",
+          "bytes": 3490279,
+          "sha256": "5d16518e4685fecd99832974450d74b7a84de4b4f265b43b4516015311139deb"
+        },
+        {
+          "path": "navigation/lane_01_stop_right_03_20261201_141839.h5",
+          "bytes": 3296000,
+          "sha256": "8b93f130d0ef3feca9700cbbc3c0f4ff1dd115824b97d11a74e1480881e5393d"
+        },
+        {
+          "path": "navigation/lane_01_to_lane_02_headland_20261201_142123.h5",
+          "bytes": 15480025,
+          "sha256": "7c8872ee7cb4963e48972452e636442853e390591315bb9628ffaf0bce119e8d"
+        }
+      ]
+    },
+    {
+      "local_root": "data/qa/agrigen_v02_refined",
+      "published_results": {
+        "seed_sweep.json": "docs/research/results/agrigen_v02_refined/seed_sweep.json",
+        "greenhouse_navigation/summary.json": "docs/research/results/agrigen_v02_refined/greenhouse_navigation.json"
+      },
+      "local_hdf5": [
+        {
+          "path": "greenhouse_navigation/greenhouse_transit_20261201_150310.h5",
+          "bytes": 11193630,
+          "sha256": "d920e7704189381908e1321053c333a2ad45a67c9fbc6499737bb3863c6133f6"
+        }
+      ]
+    }
+  ],
+  "task_configs": {
+    "data/qa/joint_pilot_20261130/orchard_tasks.json": "configs/tasks/research/orchard_joint_pilot.json",
+    "data/qa/orchard_language_visible_20261130/tasks.json": "configs/tasks/research/orchard_language_visible.json",
+    "data/qa/orchard_stop_pilot_20261130/tasks.json": "configs/tasks/research/orchard_stop_recovery.json",
+    "data/qa/orchard_stop_pilot_20261130/smoke_tasks.json": "configs/tasks/research/orchard_stop_smoke.json",
+    "data/qa/orchard_dynamic_20261130/eval_tasks.json": "configs/tasks/research/orchard_dynamic_eval.json",
+    "data/qa/orchard_hard_negative_20261130/eval_tasks.json": "configs/tasks/research/orchard_hard_negative_eval.json"
+  }
+}
