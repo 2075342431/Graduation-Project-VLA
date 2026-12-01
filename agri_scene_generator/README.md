@@ -2,9 +2,15 @@
 
 AgriGen 从 YAML 生成可独立搬移的农业场景。俯视图、植株姿态、碰撞体和导航地图使用同一份布局。实例化、配置、预览和导出均可在普通 Python 环境中运行。
 
-V0.2 的 `modern_orchard` 模板提供密植苹果树行、草带、树下裸土、地头、棚架和滴灌。实拍、配置、USD 与 Ranger 换行验证见[现代平地果园验收](MODERN_ORCHARD.md)。
+## 选模板
 
-典型农业环境还可选 `modern_orchard_refined`、`smart_farm` 和 `harvest_greenhouse`。三类场景的实拍、果园前后对比、配置项和生成命令见[农业环境 V0.2](ENVIRONMENTS_V02.md)。
+| V0.2 模板 | 场景 |
+| --- | --- |
+| [`modern_orchard_refined`](configs/modern_orchard_refined.yaml) | 现代果园，含连续草土表面、地头、棚架、滴灌和外围果园地块 |
+| [`smart_farm`](configs/smart_farm.yaml) | 智慧大田，含圆肩土垄、作物行、灌溉和田间道路 |
+| [`harvest_greenhouse`](configs/harvest_greenhouse.yaml) | 采摘温室，含拱棚、门洞、种植床和结果番茄 |
+
+三类场景的 Isaac 实拍、果园前后对比和验证结果见[农业环境 V0.2](ENVIRONMENTS_V02.md)。原平地果园模板 `modern_orchard` 可用于复现[果园验收基线](MODERN_ORCHARD.md)。
 
 ## 生成与校验
 
@@ -13,17 +19,17 @@ V0.2 的 `modern_orchard` 模板提供密植苹果树行、草带、树下裸土
 ```bash
 python -m pip install -r agri_scene_generator/requirements.txt
 python -m agri_scene_generator.generate_scene --list-templates
-python -m agri_scene_generator.generate_scene --template cabbage_field --export-config my_field.yaml
+python -m agri_scene_generator.generate_scene --template modern_orchard_refined --export-config my_orchard.yaml
 ```
 
-打开 `my_field.yaml`，把 `layout.row_count` 改为 4、`layout.length` 改为 14.4、`layout.aisle_width` 改为 1.75，把 `seed` 改为 137 后保存。以下命令先写入预览，再从同一份 YAML 导出完整场景。
+打开 `my_orchard.yaml`，例如把 `vegetation.plant_spacing` 改为 1.6，把 `seed` 改为 137 后保存。以下命令先写入预览，再从同一份 YAML 导出完整场景。
 
 ```bash
-python -m agri_scene_generator.generate_scene --config my_field.yaml --preview-only \
-  --out agri_scene_generator/generated/my_field_preview
-python -m agri_scene_generator.generate_scene --config my_field.yaml \
-  --out agri_scene_generator/generated/my_field
-python -m agri_scene_generator.validate_scene --scene agri_scene_generator/generated/my_field
+python -m agri_scene_generator.generate_scene --config my_orchard.yaml --preview-only \
+  --out agri_scene_generator/generated/my_orchard_preview
+python -m agri_scene_generator.generate_scene --config my_orchard.yaml \
+  --out agri_scene_generator/generated/my_orchard
+python -m agri_scene_generator.validate_scene --scene agri_scene_generator/generated/my_orchard
 ```
 
 查看预览目录下的 `preview.png`。坐标冲突会画在图上并让命令返回非零退出码。完整场景包含 `scene.usd`、实际生效的 `config.yaml`、`metadata.json` 和所需资产。导航校验通过后另有 `map.yaml`、`map.pgm` 和 `tasks.json`。搬移时复制完整目录。输出路径已占用时可通过 `--out` 选择新目录。
@@ -32,16 +38,28 @@ python -m agri_scene_generator.validate_scene --scene agri_scene_generator/gener
 
 ## 在 Isaac Sim 加载
 
-在 Isaac Sim 使用 **File → Open** 打开输出目录下的 `scene.usd`。如果需要固定的 Ranger 第三人称和车载原始 RGB，保留 Ranger USD 及其相对 payload，再运行以下命令。脚本读取导航出生点，生成 `third_person.png`、`ranger_rgb.png` 和记录相机参数的 `capture.json`。
+在 Isaac Sim 使用 **File → Open** 打开输出目录下的 `scene.usd`。需要在本机客户端看 Ranger 跟车直播时，在 Isaac Sim 主机把 `STREAM_PUBLIC_IP` 设为宿主机的 Tailscale IP，再从仓库根目录运行。
+
+```bash
+scripts/step2_run.sh --robot ranger --livestream 2 \
+  --scene-dir "$PWD/agri_scene_generator/generated/my_orchard" \
+  --kit_args "--/app/window/width=1280 --/app/window/height=720 \
+  --/exts/omni.kit.livestream.app/primaryStream/publicIp=${STREAM_PUBLIC_IP}"
+```
+
+在 **Isaac Sim WebRTC Streaming Client** 的 Server 字段只填 IP，Signal Port 填 `49100`，Stream Port 填 `47998`，分辨率选 `1280 × 720`。Ranger 资源位于其他目录时，启动命令加 `--ranger-usd /path/to/ranger_mini.usda`，并保留其相对 payload。
+
+需要保存固定机位的第三人称和车载原始 RGB 时，运行以下命令。脚本读取导航出生点，输出 `third_person.png`、`ranger_rgb.png` 和 `capture.json`。
 
 ```bash
 /isaac-sim/python.sh -m agri_scene_generator.capture_isaac \
-  --scene agri_scene_generator/generated/my_field \
-  --out data/qa/my_field_capture \
+  --scene agri_scene_generator/generated/my_orchard \
+  --views agri_scene_generator/configs/modern_orchard_views.yaml \
+  --out data/qa/my_orchard_capture \
   --ranger-usd assets/orchard/orchard_package_20261028_101939/robot_assets/ranger_mini_mobile/ranger_mini/ranger_mini.usda
 ```
 
-车载 PNG 是按仓库相机外参和内参拍摄的 640×360 RGB，无导航时可用 `--pose X Y Z YAW_RAD` 手动指定拍摄位姿。使用 `--views` 可指定额外机位，见[果园机位配置](configs/modern_orchard_views.yaml)。交互查看和导航使用下方桥接入口。四种初版布局的实际生效 YAML、俯视图和同视角 Isaac 画面见[视觉验收报告](VISUAL_ACCEPTANCE.md)。
+车载 PNG 是按仓库相机外参和内参拍摄的 640×360 RGB。无导航时可用 `--pose X Y Z YAW_RAD` 手动指定拍摄位姿。四种初版布局的实际生效 YAML、俯视图和同视角 Isaac 画面见[视觉验收报告](VISUAL_ACCEPTANCE.md)。
 
 ## 布局和任务
 
@@ -57,7 +75,7 @@ python -m agri_scene_generator.validate_scene --scene agri_scene_generator/gener
 
 ## 资产
 
-默认 `visual` 使用公开授权的苹果树和绿卷心菜 USD。果园默认选结实期树，花期可设 `vegetation.variants: [apple_upright]`。用 `--asset-profile debug` 选择程序化模型，或在 YAML 写 `asset_profile: debug`。旧的初版输出保留在原路径，新生成使用新的 `--out`。许可证、源文件、尺寸、转换步骤及尚需登录的备选见[资产清单](assets/LICENSES.md)。
+默认 `visual` 使用公开授权的苹果树、绿卷心菜和番茄 USD。果园默认选结实期树，花期可设 `vegetation.variants: [apple_upright]`。调试苹果树和卷心菜时，可以用 `--asset-profile debug` 选择程序化资产，或在 YAML 写 `asset_profile: debug`。许可证、源文件、尺寸、转换步骤及尚需登录的备选见[资产清单](assets/LICENSES.md)。
 
 自有资产可通过 `--registry /path/to/registry.yaml` 选取。注册表保存米制 Z-up USD、可选根 `prim` 和贴图资源清单 `resources`。这些路径相对注册表，生成时会复制到场景目录并校验依赖。安装位置、碰撞代理和视觉包围盒分开登记，便于比较外观与可通行性。自定义注册表生成的配置标为 `asset_profile: custom`，再次生成时需传回相应的 `--registry`。
 

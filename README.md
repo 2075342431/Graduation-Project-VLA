@@ -5,6 +5,7 @@
 - 初次运行见[快速开始](#快速开始)和[基线指南](docs/baseline_guide.md)，日常操作与排错见[操作指令手册](docs/操作指令手册.md)。
 - 采集、训练与评测见 [Qwen-VLA 使用手册](docs/Qwen-VLA使用手册.md)。场景生成、预览和校验见 [AgriGen 使用说明](agri_scene_generator/README.md)。
 - [实验过程与结果](docs/research/EXPERIMENTS.md)覆盖田间视觉、Qwen 池化和果园停靠。数据字段、落盘位置和 Git 归档规则见[实验数据](docs/research/DATA.md)。
+- [精修果园基线](docs/research/ORCHARD_BASELINE.md)定义通道跟随、地头转向与目标停靠，并提供增量采集、数据快照和评测任务导出入口。
 
 ## 近期结果
 

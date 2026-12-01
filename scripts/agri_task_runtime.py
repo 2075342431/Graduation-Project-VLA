@@ -57,9 +57,16 @@ class TaskScore:
     def __init__(self, task):
         self.task = task
         self.zone = task.get("stop_zone")
-        self.radius = self.zone["radius"] if self.zone else 0.4
-        self.hold_s = self.zone["hold_s"] if self.zone else 1.0
-        self.speed_limit = self.zone["stop_speed_mps"] if self.zone else 0.05
+        acceptance = task.get("acceptance", {})
+        self.radius = acceptance.get("goal_radius_m", self.zone["radius"] if self.zone else 0.4)
+        self.hold_s = acceptance.get("hold_s", self.zone["hold_s"] if self.zone else 1.0)
+        self.speed_limit = acceptance.get("stop_speed_mps", self.zone["stop_speed_mps"] if self.zone else 0.05)
+        self.goal_yaw = task["goal"][2] if "yaw_deg" in acceptance else None
+        self.heading_limit = math.radians(acceptance.get("yaw_deg", 180))
+        self.yaw_rate_limit = acceptance.get("stop_yaw_rate_rad_s", math.inf)
+        self.branch = acceptance.get("branch")
+        self.seen_headland = False
+        self.branch_progress = 0.0
         self.center = self.zone["center"] if self.zone else task["goal"][:2]
         self.hold_start = {}
         self.stopped_plant_id = None
@@ -68,7 +75,7 @@ class TaskScore:
         self.error = math.inf
 
     def update(self, odom):
-        stamp, x, y, _, speed, _ = odom
+        stamp, x, y, yaw, speed, yaw_rate = odom
         if self.last_odom and stamp == self.last_odom[0]:
             return self.success
         xy = (x, y)
@@ -81,11 +88,21 @@ class TaskScore:
                 self.hold_start.clear()
         self.last_odom = odom
         self.error = math.dist(xy, self.center)
+        if self.branch:
+            entry_x, entry_y = self.branch["entry_xy"]
+            self.seen_headland |= x > entry_x
+            heading = abs(math.remainder(yaw - self.task["goal"][2], math.tau))
+            if self.seen_headland and abs(y - entry_y) <= self.branch["center_band_m"] and heading <= math.pi / 2:
+                self.branch_progress = max(self.branch_progress, entry_x - x)
+            self.success = self.branch_progress >= self.branch["min_progress_m"]
+            return self.success
         zones = [(None, self.error, self.radius)]
         zones.extend((z["plant_id"], math.dist(xy, z["center"]), z["radius"])
                      for z in self.task.get("other_zones", ()))
+        aligned = self.goal_yaw is None or abs(math.remainder(yaw - self.goal_yaw, math.tau)) <= self.heading_limit
         for plant_id, distance, radius in zones:
-            if measured_speed <= self.speed_limit and distance <= radius:
+            if (measured_speed <= self.speed_limit and distance <= radius and abs(yaw_rate) <= self.yaw_rate_limit
+                    and (plant_id is not None or aligned)):
                 start = self.hold_start.setdefault(plant_id, stamp)
                 if stamp - start >= self.hold_s:
                     if plant_id is None:

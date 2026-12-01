@@ -89,3 +89,7 @@ agrigen_orchard_qa: Isaac Sim 6.0.1 / Ranger 四项专家任务 / PhysX 端柱�
 agrigen_v02_environments: modern_orchard_refined / smart_farm / harvest_greenhouse
 agrigen_v02_surface: PBR 漫反射、法线和粗糙度 / 外围视觉作物实例化 / 物理种植床网格
 agrigen_v02_additional_assets: tevy Caged Tomato Plant v1 LOD1 CC0 / Apple Tree v1 LOD2 CC0 / Leafy Grass 和 Brown Mud 1K PBR
+
+# 精修果园基线数据协议 v1 2026-12-01
+refined_orchard_protocol: seed 42 / agri_e41e3aae6f22d1811661 / T1 通道跟随、T2 地头左右转向、T3 第三棵树参考位姿停靠
+refined_orchard_dataset: 增量采集和 SHA-256 快照 / v1 首版 4a9ec22173f8f2e8 / 20 条专家轨迹、4201 帧 / 12 train、1 val、7 test

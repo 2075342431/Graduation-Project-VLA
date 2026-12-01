@@ -134,6 +134,7 @@ class EvalVLA(Node):
         self.rec_traveled = 0.0
         self.physics = PhysicsMonitor()
         self.run_score = None
+        self.front_emergency = False
         self.create_subscription(String, "/agri/physics", self.physics.receive, 20)
 
         self.create_subscription(Odometry, "/odom", self.on_odom, 50)
@@ -164,6 +165,12 @@ class EvalVLA(Node):
 
     def on_scan(self, m):
         vals = np.asarray(m.ranges, dtype=np.float32)
+        if self.run_score is not None:
+            safety_front = self.run_score.task.get("acceptance", {}).get("safety_front_m")
+            if safety_front is not None:
+                angles = m.angle_min + np.arange(vals.size) * m.angle_increment
+                front = vals[np.isfinite(vals) & (vals > 0) & (np.abs(angles) <= math.radians(20))]
+                self.front_emergency |= bool(front.size and front.min() < safety_front)
         vals = vals[np.isfinite(vals) & (vals > 0)]
         if vals.size:
             self.min_scan = min(self.min_scan, float(vals.min()))
@@ -341,6 +348,7 @@ def main():
             results.append({"task": task["name"], "success": False, "error": "reset_failed"})
             continue
         node.min_scan = float("inf")
+        node.front_emergency = False
         node.traj = []
         score = TaskScore(task) if task.get("scene_id") else None
         contact_start = None
@@ -370,7 +378,8 @@ def main():
             final_speed = abs(node.odom[4])
             # 停稳才算成功：到点但高速冲过不算
             contacts = node.physics.count(task["scene_id"], node.sim_now()) if score else None
-            if score and (score.success or (contacts is not None and contacts != contact_start)):
+            if score and (score.success or node.front_emergency or
+                          (contacts is not None and contacts != contact_start)):
                 break
             if not score and final_dist < args.success_dist and final_speed < args.stop_speed:
                 break
@@ -393,7 +402,7 @@ def main():
                             and node.physics.sample["stamp"] >= end_stamp, 0.5, wall_guard=2.0)
             end_count = node.physics.count(task["scene_id"], node.sim_now())
             collision = None if end_count is None else end_count != contact_start
-            success = score.success and collision is False
+            success = score.success and collision is False and not node.front_emergency
             final_dist = score.error
             stopped = final_speed is not None and final_speed <= score.speed_limit
             score_details = {
@@ -405,6 +414,10 @@ def main():
                 "cte_mean_abs": (float(np.mean([abs(row[1]) for row in node.rec]))
                                  if node.rec else None),
             }
+            if score.branch:
+                score_details["branch_progress_m"] = score.branch_progress
+            if "safety_front_m" in task.get("acceptance", {}):
+                score_details["front_emergency"] = node.front_emergency
         metrics = recovery_metrics(node.rec)
         print(f"eval: final dist {final_dist:.2f} m, speed {final_speed:.2f} m/s, "
               f"sim {dur:.1f}s, min_scan {node.min_scan:.2f} m, success={success}",

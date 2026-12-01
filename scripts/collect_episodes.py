@@ -552,7 +552,15 @@ class Collector(Node):
                     return True, "succeeded"
                 if dist_goal < arrive_r or (stopped_at is not None and dist_goal <= score.radius):
                     stopped_at = now
-                    self.cmd_pub.publish(Twist())
+                    command = Twist()
+                    if score.goal_yaw is not None:
+                        align = math.remainder(score.goal_yaw - yaw, math.tau)
+                        if abs(align) > score.heading_limit * 0.65:
+                            if front < 0.30:
+                                self.cmd_pub.publish(Twist())
+                                return False, f"obstacle_{front:.2f}"
+                            command.angular.z = max(-0.24, min(0.24, 1.2 * align))
+                    self.cmd_pub.publish(command)
                     if now - t0 <= timeout and time.time() - w0 <= timeout * 5.0 + 60.0:
                         continue
             elif is_stop and x > goal[0] + 0.70:
