@@ -27,6 +27,8 @@ from sensor_msgs.msg import LaserScan
 from std_msgs.msg import Float64MultiArray, String
 from std_srvs.srv import Trigger
 
+from agri_task_runtime import PhysicsMonitor, TaskScore, agri_tasks
+
 
 def yaw_from_quat(q):
     return math.atan2(2 * (q.w * q.z + q.x * q.y), 1 - 2 * (q.y * q.y + q.z * q.z))
@@ -101,6 +103,9 @@ def recovery_metrics(rec):
 
 def load_tasks(path):
     cfg = json.loads(Path(path).read_text())
+    generated = agri_tasks(path, cfg)
+    if generated is not None:
+        return generated
     tasks = []
     for raw in cfg.get("tasks", []):
         t = dict(raw)
@@ -127,6 +132,9 @@ class EvalVLA(Node):
         self.run_centerline = []
         self.rec = []
         self.rec_traveled = 0.0
+        self.physics = PhysicsMonitor()
+        self.run_score = None
+        self.create_subscription(String, "/agri/physics", self.physics.receive, 20)
 
         self.create_subscription(Odometry, "/odom", self.on_odom, 50)
         self.create_subscription(LaserScan, "/scan", self.on_scan, qos_profile_sensor_data)
@@ -144,6 +152,8 @@ class EvalVLA(Node):
         self.odom = (stamp_s(m), p.x, p.y, yaw_from_quat(q),
                      m.twist.twist.linear.x, m.twist.twist.angular.z)
         self.traj.append(self.odom)
+        if self.run_score is not None:
+            self.run_score.update(self.odom)
         if self.run_centerline:
             if len(self.traj) >= 2:
                 prev = self.traj[-2]
@@ -192,7 +202,7 @@ class EvalVLA(Node):
     def clear_instruction(self):
         self.instruction_pub.publish(String())
 
-    def reset_and_seed(self, spawn):
+    def reset_and_seed(self, spawn, strict=False):
         # 先让策略 idle，避免 reset 后旧指令继续驱动
         self.clear_instruction()
         self.run_centerline = []
@@ -221,10 +231,12 @@ class EvalVLA(Node):
             fut = self.reset_cli.call_async(Trigger.Request())
             if not self.spin_until(lambda: fut.done(), 5.0, wall_guard=15.0):
                 return False
-            self.spin_until(
+            arrived = self.spin_until(
                 lambda: self.odom is not None and
                 math.hypot(self.odom[1] - spawn[0], self.odom[2] - spawn[1]) < 0.6,
                 8.0, wall_guard=20.0)
+            if strict and not arrived:
+                return False
         self.spin_until(lambda: False, 1.0, wall_guard=10.0)
         self.seed_amcl()
         self.spin_until(lambda: False, 1.0, wall_guard=10.0)
@@ -269,6 +281,7 @@ class EvalVLA(Node):
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--tasks", default="configs/tasks/orchard_approach.json")
+    ap.add_argument("--task-name", action="append", help="按给定顺序评测任务，可重复指定")
     ap.add_argument("--out", default="data/eval_vla")
     ap.add_argument("--timeout", type=float, default=0.0, help="0=用任务文件")
     ap.add_argument("--success-dist", type=float, default=0.5)
@@ -289,6 +302,14 @@ def main():
     args = ap.parse_args()
 
     tasks = load_tasks(args.tasks)
+    if args.task_name:
+        by_name = {task["name"]: task for task in tasks}
+        unknown = set(args.task_name) - by_name.keys()
+        if unknown:
+            ap.error(f"未知任务 {sorted(unknown)}")
+        tasks = [by_name[name] for name in args.task_name]
+    if any(task.get("scene_id") for task in tasks) and (args.oracle_goal or args.lighting):
+        ap.error("AgriGen 评测使用场景固有光照，策略只接收语言指令和传感器观测")
     if args.split:
         tasks = [t for t in tasks if t.get("split", "") == args.split]
     if args.layout:
@@ -316,15 +337,27 @@ def main():
         timeout = args.timeout or task["timeout_sim"]
         print(f"\neval: ==== {task['name']} -> {task['goal'][:2]} "
               f"(timeout {timeout:.0f} 仿真秒) ====", flush=True)
-        if not node.reset_and_seed(task["spawn"]):
+        if not node.reset_and_seed(task["spawn"], strict=bool(task.get("scene_id"))):
             results.append({"task": task["name"], "success": False, "error": "reset_failed"})
             continue
         node.min_scan = float("inf")
         node.traj = []
+        score = TaskScore(task) if task.get("scene_id") else None
+        contact_start = None
+        if score:
+            ready = node.spin_until(lambda: node.physics.count(task["scene_id"], node.sim_now()) is not None,
+                                    2.0, wall_guard=5.0)
+            if not ready:
+                results.append({"task": task["name"], "success": False, "error": "physics_scene_mismatch"})
+                continue
+            contact_start = node.physics.count(task["scene_id"], node.sim_now())
+            node.run_score = score
+            node.run_centerline = task.get("centerline", [])
         node.publish_task(task)
-        node.rec = []
-        node.rec_traveled = 0.0
-        node.run_centerline = task.get("centerline", [])
+        if not score:
+            node.rec = []
+            node.rec_traveled = 0.0
+            node.run_centerline = task.get("centerline", [])
 
         t0 = node.sim_now()
         w0 = time.time()
@@ -336,7 +369,10 @@ def main():
                                     node.odom[2] - task["goal"][1])
             final_speed = abs(node.odom[4])
             # 停稳才算成功：到点但高速冲过不算
-            if final_dist < args.success_dist and final_speed < args.stop_speed:
+            contacts = node.physics.count(task["scene_id"], node.sim_now()) if score else None
+            if score and (score.success or (contacts is not None and contacts != contact_start)):
+                break
+            if not score and final_dist < args.success_dist and final_speed < args.stop_speed:
                 break
             if node.sim_now() is not None and t0 is not None and node.sim_now() - t0 > timeout:
                 break
@@ -346,7 +382,29 @@ def main():
         stopped = final_speed is not None and final_speed < args.stop_speed
         success = (final_dist is not None and final_dist < args.success_dist
                    and stopped)
-        collided = node.min_scan < args.collision_dist
+        lidar_near = node.min_scan < args.collision_dist
+        collision = None
+        score_details = {}
+        if score:
+            # 接触与里程计来自不同 ROS 话题，等到当前物理步的接触计数。
+            end_stamp = node.sim_now()
+            node.run_score = None
+            node.spin_until(lambda: node.physics.sample is not None
+                            and node.physics.sample["stamp"] >= end_stamp, 0.5, wall_guard=2.0)
+            end_count = node.physics.count(task["scene_id"], node.sim_now())
+            collision = None if end_count is None else end_count != contact_start
+            success = score.success and collision is False
+            final_dist = score.error
+            stopped = final_speed is not None and final_speed <= score.speed_limit
+            score_details = {
+                "scene_id": task["scene_id"], "base_layout_id": task["base_layout_id"],
+                "plant_id": task.get("plant_id"), "parking_zone_id": task.get("parking_zone_id"),
+                "stopped_plant_id": score.stopped_plant_id, "obstacle_contact": collision,
+                "wrong_object": (score.stopped_plant_id is not None
+                                 and score.stopped_plant_id != task.get("plant_id")),
+                "cte_mean_abs": (float(np.mean([abs(row[1]) for row in node.rec]))
+                                 if node.rec else None),
+            }
         metrics = recovery_metrics(node.rec)
         print(f"eval: final dist {final_dist:.2f} m, speed {final_speed:.2f} m/s, "
               f"sim {dur:.1f}s, min_scan {node.min_scan:.2f} m, success={success}",
@@ -368,7 +426,9 @@ def main():
             **metrics,
             "final_dist": float(final_dist), "final_speed": float(final_speed),
             "stopped": bool(stopped), "duration_sim": float(dur),
-            "min_scan": float(node.min_scan), "collided": bool(collided),
+            "min_scan": float(node.min_scan), "lidar_near": bool(lidar_near),
+            "collided": collision if score else bool(lidar_near),
+            **score_details,
             "scene": task.get("scene", ""),
             "layout_id": task.get("layout_id", ""),
             "layout_seed": task.get("layout_seed", -1),

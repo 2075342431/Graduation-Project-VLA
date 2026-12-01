@@ -69,3 +69,23 @@ nav_vla_v3_stream: 桥接把 PhysX 位姿每帧同步回 USD base_link（tr+orie
 nav_vla_v3_data: 新增 data/episodes/coverage_v1（29 条）：s000 0.2/0.3/0.4 m/s 各 4；持续偏置 ±0.22 m 各 4（--path-offset/--offset-hold 0.6/--offset-blend 4，实测持偏段 cte +0.18±0.01 / −0.26±0.004）；窄垄 field_s100（clearance 1.10）与宽垄 field_s101（1.68）各 4；任务文件归档 configs/tasks/coverage/
 nav_vla_v3_train: runs/vla_qwen_cov_geom（geomfusion，field_v2+coverage_v1 共 52 条/48+4，15917/915 帧，30 epoch）；留出集恰为整组未见 s101 宽垄：best ADE 0.0915 m、CTE MAE 0.051 m、CTE corr 0.08（跨垄距外推仍弱）
 nav_vla_v3_eval: 0.4 m/s 4 初偏×{纯VLA, 雷达环} 8/8 成功无碰撞（data/eval_cov_geom）：纯 geom 横向末段 |CTE| 3–5 cm、回正 1.9–2.2 s（旧 geom3 为 1.17 m 撞作物）；geom_row 1.3–1.5 cm；全程 42–43 s、min_scan 1.16–1.37、均正常锁停
+
+# AgriGen V0.1 2026-12-01
+agrigen_runtime: Python 3.10+ / PyYAML / Matplotlib / OpenUSD
+agrigen_assets: Poly Haven brown_mud / farm_field / overcast_soil，1K CC0
+agrigen_interface: 独立 YAML 生成与校验，场景目录接入 Ranger，AgriGen 任务共用停靠区和 PhysX 接触
+
+# AgriGen V0.1 视觉验收 2026-12-01
+agrigen_visual_assets: tevy 苹果树结实期与花期 / Innerscene 绿卷心菜，CC0
+agrigen_asset_conversion: Blender 4.5.16 LTS / glTF Transform 4.3.0 / KTX-Software 4.4.2
+agrigen_visual_qa: Isaac Sim 6.0.1 / 原始 RGB 640×360 / 第三人称 1280×720 / 两种 HDRI 水平地平线
+
+# AgriGen V0.2 平地果园标杆 2026-12-01
+agrigen_modern_orchard: 可修改 YAML / 物理棚架立柱 / 果园土壤与草地过渡 / 东侧地头换行
+agrigen_orchard_assets: Poly Haven Leafy Grass 1K CC0 / tevy 结果期苹果窄冠派生 / NumPy 与 Pillow 地表图
+agrigen_orchard_qa: Isaac Sim 6.0.1 / Ranger 四项专家任务 / PhysX 端柱触碰 / 晴天与阴天固定机位
+
+# AgriGen V0.2 三类可生成农业环境
+agrigen_v02_environments: modern_orchard_refined / smart_farm / harvest_greenhouse
+agrigen_v02_surface: PBR 漫反射、法线和粗糙度 / 外围视觉作物实例化 / 物理种植床网格
+agrigen_v02_additional_assets: tevy Caged Tomato Plant v1 LOD1 CC0 / Apple Tree v1 LOD2 CC0 / Leafy Grass 和 Brown Mud 1K PBR

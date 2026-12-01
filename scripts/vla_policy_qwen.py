@@ -70,13 +70,15 @@ class QwenPolicy(Node):
             self.config = ckpt["config"]
             bb = self.config["backbone"]
             self.use_goal = bool(self.config.get("use_goal", False))
+            arch = self.config.get("arch", "mlp")
+            if args.agri_observations and (self.use_goal or arch not in ("mlp", "spatial")):
+                raise ValueError("AgriGen 主实验需要目标坐标关闭且无雷达特征的 checkpoint")
             self.backbone = Qwen3VLBackbone(
                 model_path=bb["model"], max_edge=bb.get("max_edge", 448),
                 pooling=bb.get("pooling", "last_token"),
                 pool_grid=int(bb.get("pool_grid", 8)), device=self.device,
                 revision=bb.get("revision"), attn=bb.get("attn", "sdpa"),
             )
-            arch = self.config.get("arch", "mlp")
             if arch in ("fusion", "geomfusion"):
                 head_cls = (QwenGeomFusionHead if arch == "geomfusion"
                             else QwenFusionHead)
@@ -143,7 +145,8 @@ class QwenPolicy(Node):
             String, "/task/instruction", self.on_instruction,
             QoSProfile(depth=1, durability=DurabilityPolicy.TRANSIENT_LOCAL,
                        reliability=ReliabilityPolicy.RELIABLE))
-        self.create_subscription(PoseStamped, "/vla/goal", self.on_goal, 10)
+        if not args.agri_observations:
+            self.create_subscription(PoseStamped, "/vla/goal", self.on_goal, 10)
         self.cmd_pub = self.create_publisher(Twist, args.topic, 10)
         self.create_timer(1.0 / args.rate, self.control_tick)
         # 仿真 RTF 可低至 0.25，桥接 0.5s 仿真时间无指令即停车；VLM 推理会阻塞
@@ -243,13 +246,13 @@ class QwenPolicy(Node):
         _, x, y, yaw, v, _ = self.latest_odom
         t0 = time.time()
         feature = self.backbone.encode(image_to_pil(self.latest_image), self.instruction)
-        goal = self._goal_tensor(x, y, yaw)
+        goal = self._goal_tensor(x, y, yaw)[None].to(self.device) if self.use_goal else None
         with torch.inference_mode():
             kw = {}
             if self.config.get("arch", "mlp") in ("fusion", "geomfusion"):
                 kw["lidar"] = self._lidar_tensor()[None].to(self.device)
             aux = self.model(
-                feature[None].to(self.device), goal[None].to(self.device),
+                feature[None].to(self.device), goal,
                 torch.tensor([[v]], dtype=torch.float32, device=self.device),
                 return_aux=self.args.vision_cte, **kw)
         wp, stop_logit = aux[0], aux[1]
@@ -472,6 +475,8 @@ def main():
     ap.add_argument("--ckpt", default="runs/vla_qwen/best.pt")
     ap.add_argument("--instruction", default="")
     ap.add_argument("--goal", type=float, nargs=2, default=None)
+    ap.add_argument("--agri-observations", action="store_true",
+                    help="AgriGen 主实验仅使用 RGB、语言和车速，保留独立雷达安全停车")
     ap.add_argument("--topic", default="/cmd_vel")
     ap.add_argument("--device", default="cuda")
     ap.add_argument("--no-vla", action="store_true",
@@ -505,6 +510,9 @@ def main():
     ap.add_argument("--dry-run", action="store_true")
     ap.add_argument("--verbose", action="store_true")
     args = ap.parse_args()
+    if args.agri_observations and (args.goal or args.row_follow or args.stop_travel
+                                   or args.cruise_v or args.no_vla):
+        ap.error("--agri-observations 不能与目标坐标、雷达跟行、规则停车或巡航覆盖同时启用")
 
     rclpy.init()
     node = QwenPolicy(args)

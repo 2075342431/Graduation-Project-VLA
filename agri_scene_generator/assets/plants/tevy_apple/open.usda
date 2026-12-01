@@ -1,0 +1,69 @@
+#usda 1.0
+(
+    defaultPrim = "Plant"
+    metersPerUnit = 1
+    upAxis = "Z"
+)
+
+def Xform "Plant" (
+    prepend references = @./plant.usdc@
+)
+{
+    double3 xformOp:scale = (1.07, 0.81, 0.93)
+    uniform token[] xformOpOrder = ["xformOp:scale"]
+    over "_materials"
+    {
+        over "apple_leaves_lod1"
+        {
+            over "Image_Texture"
+            {
+                float4 inputs:scale = (1.13, 1.23, 1.11, 1)
+            }
+            over "Image_Texture_001"
+            {
+                float4 inputs:scale = (1.40, 1.40, 2, 2)
+                float4 inputs:bias = (-0.70, -0.70, -1, -1)
+            }
+        }
+        over "apple_bark_lod1"
+        {
+            def Shader "BarkUV"
+            {
+                uniform token info:id = "UsdTransform2d"
+                float2 inputs:in.connect = </Plant/_materials/apple_bark_lod1/uvmap.outputs:result>
+                float2 inputs:scale = (2.4, 1.35)
+                float2 outputs:result
+            }
+            over "Image_Texture"
+            {
+                float2 inputs:st.connect = </Plant/_materials/apple_bark_lod1/BarkUV.outputs:result>
+            }
+            over "Image_Texture_001"
+            {
+                float2 inputs:st.connect = </Plant/_materials/apple_bark_lod1/BarkUV.outputs:result>
+                float4 inputs:scale = (1.05, 1.05, 2, 2)
+                float4 inputs:bias = (-0.525, -0.525, -1, -1)
+            }
+        }
+        over "apple_twig_lod1"
+        {
+            def Shader "BarkUV"
+            {
+                uniform token info:id = "UsdTransform2d"
+                float2 inputs:in.connect = </Plant/_materials/apple_twig_lod1/uvmap.outputs:result>
+                float2 inputs:scale = (2.4, 1.35)
+                float2 outputs:result
+            }
+            over "Image_Texture"
+            {
+                float2 inputs:st.connect = </Plant/_materials/apple_twig_lod1/BarkUV.outputs:result>
+            }
+            over "Image_Texture_001"
+            {
+                float2 inputs:st.connect = </Plant/_materials/apple_twig_lod1/BarkUV.outputs:result>
+                float4 inputs:scale = (1.05, 1.05, 2, 2)
+                float4 inputs:bias = (-0.525, -0.525, -1, -1)
+            }
+        }
+    }
+}

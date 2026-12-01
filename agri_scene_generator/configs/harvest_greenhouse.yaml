@@ -1,0 +1,15 @@
+template: harvest_greenhouse
+scene_type: greenhouse
+terrain: {length: 35, width: 17, material: loam_pbr}
+layout: {type: straight, origin: [6.0, 4.12], length: 23.0, row_count: 4, row_spacing: 2.92}
+beds: {width: 1.27, height: 0.27, top_fraction: 0.64, irrigation: true}
+greenhouse: {inset: 2.1, wall_height: 3.0, roof_rise: 2.1, bay_spacing: 3.0, door_width: 2.14, door_height: 2.65, diffuse_fill: 660}
+vegetation:
+  crop_type: tomato
+  plant_spacing: 1.33
+  position_jitter: 0.06
+  missing_rate: 0.025
+  scale_range: [0.89, 1.08]
+navigation: {mode: auto}
+surface: {cover_material: orchard_sward, alley: compacted, track_strength: 0.14, track_half_gauge: 0.35, margin: 18}
+lighting: {preset: greenhouse_diffuse}

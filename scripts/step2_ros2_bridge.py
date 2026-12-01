@@ -46,10 +46,18 @@ parser.add_argument("--autodrive", action="store_true", help="不依赖 ROS 指�
 parser.add_argument("--robot", choices=["nova_carter", "ranger"], default="nova_carter",
                     help="nova_carter: 仓库 + Nova Carter；ranger: 果园/田间 + Ranger Mini")
 parser.add_argument("--layout", default="", help="configs/scenes/*.json（果园/田间参数化场景）")
+parser.add_argument("--scene-dir", type=Path, help="AgriGen 导出的场景目录")
+parser.add_argument("--ranger-usd", type=Path, help="Ranger Mini USD，可指向本机解包资源")
 parser.add_argument("--lighting", default="", help="光照预设，覆盖 layout.lighting_id")
 AppLauncher.add_app_launcher_args(parser)
 args_cli = parser.parse_args()
 args_cli.enable_cameras = True
+if args_cli.scene_dir and (args_cli.layout or args_cli.robot != "ranger"):
+    parser.error("--scene-dir 需要 --robot ranger，并与 --layout 互斥")
+if args_cli.scene_dir and args_cli.lighting:
+    parser.error("AgriGen 光照由场景 USD 定义，请修改 YAML 后重新生成")
+if args_cli.ranger_usd and args_cli.robot != "ranger":
+    parser.error("--ranger-usd 需要 --robot ranger")
 
 if args_cli.robot == "ranger":
     import configs.step5_config as P
@@ -83,7 +91,7 @@ from rclpy.node import Node
 from rclpy.qos import DurabilityPolicy, HistoryPolicy, QoSProfile, ReliabilityPolicy, qos_profile_sensor_data
 from rosgraph_msgs.msg import Clock
 from sensor_msgs.msg import CameraInfo, Image, LaserScan
-from std_msgs.msg import Float64MultiArray, Header
+from std_msgs.msg import Float64MultiArray, Header, String
 from std_srvs.srv import Trigger
 from tf2_msgs.msg import TFMessage
 
@@ -185,7 +193,21 @@ def main():
     log = lambda m: print(f"[bridge] {m}", flush=True)  # noqa: E731
     ranger = args_cli.robot == "ranger"
 
-    layout = None
+    layout, agri = None, None
+    if args_cli.scene_dir:
+        scene_dir = Path(PROJECT_ROOT) / args_cli.scene_dir
+        agri = json.loads((scene_dir / "metadata.json").read_text())
+        if agri.get("schema_version") != 1 or not (scene_dir / "scene.usd").is_file():
+            raise SystemExit(f"无效 AgriGen 场景目录: {scene_dir}")
+        nav = agri.get("navigation")
+        if nav:
+            spawn = nav["spawn"]
+        else:
+            spawn = (agri["terrain"]["length"] / 2, agri["terrain"]["width"] / 2, 0.0)
+        # Ranger 轮底约在 base_link 下 0.315 m。给零高程地面留出下落空间，
+        # 避免沿用原果园地面高度时初始轮子嵌入地面。
+        layout = {"usd": str(scene_dir / "scene.usd"), "spawn": spawn, "spawn_z": 0.34}
+        log(f"AgriGen {agri['scene_id']} {agri['base_layout_id']}")
     if args_cli.layout:
         if not ranger:
             raise SystemExit("--layout 只支持 --robot ranger（果园/田间场景）")
@@ -205,6 +227,11 @@ def main():
     log(f"creating scene robot={args_cli.robot}")
     if ranger:
         scene_cfg = scene_orchard.OrchardRangerSceneCfg(num_envs=1, env_spacing=0.0)
+        if args_cli.ranger_usd:
+            robot_path = Path(PROJECT_ROOT) / args_cli.ranger_usd
+            if not robot_path.is_file():
+                raise SystemExit(f"缺少 Ranger USD: {robot_path}")
+            scene_cfg.robot.spawn.usd_path = str(robot_path)
         spawn_pos, spawn_rot = P.SPAWN_POS, P.SPAWN_ROT
         spawn_yaw = 0.0
         if layout is not None:
@@ -229,12 +256,38 @@ def main():
         robot_mark = ROBOT_PRIM_MARK
         wheel_r, wheel_base = C.WHEEL_RADIUS, C.WHEEL_BASE
         scan_offset, cam_pos, cam_rot = R.SCAN_OFFSET, C.CAM_POS, C.CAM_ROT
-    if ranger:
+    contact_count = 0
+    contact_active = False
+    contact_view = None
+    reporters = []
+    if agri:
+        import omni.usd
+        from pxr import PhysxSchema, Usd, UsdPhysics
+
+        stage = omni.usd.get_context().get_stage()
+        robot_prim = stage.GetPrimAtPath("/World/envs/env_0/RangerMini")
+        reporters = [p for p in Usd.PrimRange(robot_prim) if p.HasAPI(UsdPhysics.RigidBodyAPI)]
+        for prim in reporters:
+            PhysxSchema.PhysxContactReportAPI.Apply(prim).CreateThresholdAttr(0.0)
+        if not reporters:
+            raise RuntimeError("Ranger USD 缺少可报告接触的刚体")
+
+    elif ranger:
         if layout is not None:
             log(f"layout colliders added: {add_layout_colliders(layout)}")
         else:
             log(f"trunk colliders added: {P.add_trunk_colliders()}")
     sim.reset()
+    if agri and agri["obstacles"]:
+        import omni.physics.tensors as physics_tensors
+
+        sensors = [str(prim.GetPath()) for prim in reporters]
+        obstacles = [f"/World/envs/env_0/Orchard/Obstacles/{entry['id']}" for entry in agri["obstacles"]]
+        tensor_sim = physics_tensors.create_simulation_view("torch")
+        contact_view = tensor_sim.create_rigid_contact_view(sensors, [obstacles] * len(sensors))
+        if (contact_view.sensor_count, contact_view.filter_count) != (len(sensors), len(obstacles)):
+            raise RuntimeError("PhysX 接触视图与 AgriGen 车体及障碍物不匹配")
+        log(f"AgriGen PhysX contact monitoring on {len(sensors)} rigid bodies × {len(obstacles)} obstacles")
     log("sim reset done")
 
     lighting = args_cli.lighting or (layout.get("lighting_id") if layout else "")
@@ -469,6 +522,7 @@ def main():
     pub_depth = node.create_publisher(Image, R.TOPIC_DEPTH, qos_profile_sensor_data)
     pub_cam_info = node.create_publisher(CameraInfo, R.TOPIC_CAM_INFO, qos_default)
     pub_depth_info = node.create_publisher(CameraInfo, R.TOPIC_DEPTH_INFO, qos_default)
+    pub_agri = node.create_publisher(String, "/agri/physics", qos_default) if agri else None
 
     cmd = {"v": 0.0, "w": 0.0, "t": -1e9}
 
@@ -630,6 +684,11 @@ def main():
         scene.write_data_to_sim()
         sim.step(render=True)
         scene.update(sim_dt)
+        if contact_view is not None:
+            forces = contact_view.get_contact_force_matrix(dt=sim_dt)
+            touching = bool(forces.abs().amax().item() > 0.01)
+            contact_count += int(touching and not contact_active)
+            contact_active = touching
         follow_camera()
         sim_step += 1
         t_sim = sim_step * sim_dt
@@ -686,6 +745,10 @@ def main():
             odom.twist.twist.linear = Vector3(x=float(vb[0]), y=float(vb[1]), z=0.0)
             odom.twist.twist.angular = Vector3(x=0.0, y=0.0, z=float(av[2]))
             pub_odom.publish(odom)
+            if pub_agri is not None:
+                pub_agri.publish(String(data=json.dumps({
+                    "scene_id": agri["scene_id"], "stamp": t_sim, "obstacle_contacts": contact_count,
+                })))
             counts["odom"] += 1
 
             tfm = TFMessage()

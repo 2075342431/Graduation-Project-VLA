@@ -1,0 +1,121 @@
+{
+  "source_format": ".glb",
+  "source_name": "tomato_decoded.glb",
+  "source_sha256": "62dfca16a2b7d0a77bc52e9dbfc017a9ad5d8784e20852a1c6361868e5bef19f",
+  "blender_version": "4.5.16 LTS",
+  "import_axes": "Z-up (Blender)",
+  "source_imported_bounds_m": {
+    "min": [
+      -0.481342613697052,
+      -0.5409139394760132,
+      -0.03786671161651611
+    ],
+    "max": [
+      0.5451363921165466,
+      0.5811203718185425,
+      1.1757229566574097
+    ],
+    "dimensions": [
+      1.0264790058135986,
+      1.1220343112945557,
+      1.2135896682739258
+    ]
+  },
+  "source_meshes": [
+    {
+      "name": "tomato_cage_mature",
+      "min": [
+        -0.481342613697052,
+        -0.5409139394760132,
+        -0.03786671161651611
+      ],
+      "max": [
+        0.5451363921165466,
+        0.5811203718185425,
+        1.1757229566574097
+      ],
+      "dimensions": [
+        1.0264790058135986,
+        1.1220343112945557,
+        1.2135896682739258
+      ],
+      "triangles": 6456,
+      "materials": [
+        "veg_leaf_tomato_cage_mature_lod1",
+        "veg_solid_tomato_cage_mature_lod1"
+      ],
+      "uv_layers": [
+        "UVMap"
+      ]
+    }
+  ],
+  "excluded_meshes": [],
+  "normalized_bounds_m": {
+    "min": [
+      -0.481342613697052,
+      -0.5409139394760132,
+      2.980232238769531e-07
+    ],
+    "max": [
+      0.5451363921165466,
+      0.5811203718185425,
+      1.2135899066925049
+    ],
+    "dimensions": [
+      1.0264790058135986,
+      1.1220343112945557,
+      1.213589608669281
+    ]
+  },
+  "normalized_meshes": [
+    {
+      "name": "tomato_cage_mature",
+      "min": [
+        -0.481342613697052,
+        -0.5409139394760132,
+        2.980232238769531e-07
+      ],
+      "max": [
+        0.5451363921165466,
+        0.5811203718185425,
+        1.2135899066925049
+      ],
+      "dimensions": [
+        1.0264790058135986,
+        1.1220343112945557,
+        1.213589608669281
+      ],
+      "triangles": 6456,
+      "materials": [
+        "veg_leaf_tomato_cage_mature_lod1",
+        "veg_solid_tomato_cage_mature_lod1"
+      ],
+      "uv_layers": [
+        "UVMap"
+      ]
+    }
+  ],
+  "anchor_before_normalization_m": [
+    0.0,
+    0.0,
+    -0.037867
+  ],
+  "scale_applied": 1.0,
+  "xy_scale_applied": 1.0,
+  "radius_m": 0.6508358304517111,
+  "above_ground_radius_at_or_below_m": {
+    "0.08": 0.18475063133541741,
+    "0.15": 0.373716597894786,
+    "0.35": 0.5189381352867264,
+    "0.75": 0.61013094503232,
+    "0.8": 0.6120686604460802
+  },
+  "output_axes": "Z-up, metres",
+  "triangles": 6456,
+  "files": {
+    "plant.usdc": 961029,
+    "textures/veg_leaf_color_tomato_cage_256.png": 27743,
+    "textures/veg_leaf_normal_tomato_cage_128.png": 27490,
+    "textures/veg_solid_color_tomato_cage_256.png": 8918
+  }
+}

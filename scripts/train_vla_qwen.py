@@ -17,6 +17,7 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 
 from vla.data.episode_dataset import HORIZON, filter_success, list_episodes, split_paths  # noqa: E402
+from vla.data.experiment_manifest import load_experiment_split  # noqa: E402
 from vla.data.feature_dataset import FeatureEpisodeDataset  # noqa: E402
 from vla.model_qwen import (  # noqa: E402
     QwenFusionHead, QwenGeomFusionHead, QwenSpatialHead, QwenVLAHead)
@@ -85,6 +86,7 @@ def main():
     ap.add_argument("--data", default="data/episodes",
                     help="episode 根目录，可用逗号分隔多个（如 field_v2 + coverage_v1）")
     ap.add_argument("--episodes-root", default="", help="特征路径映射根，默认同 --data")
+    ap.add_argument("--experiment-manifest", help="按显式场景和 episode 清单训练与验证")
     ap.add_argument("--features", default="data/vlm_features/qwen3vl2b",
                     help="特征根目录；多个 --data 时用逗号一一对应，或给一个公共根")
     ap.add_argument("--backbone-config", default="configs/vlm_qwen3vl_2b.json")
@@ -121,6 +123,9 @@ def main():
                     help="按中心线重算前视 waypoint（示范自身回正太慢时使用）")
     ap.add_argument("--seed", type=int, default=0)
     args = ap.parse_args()
+    if args.experiment_manifest and (args.use_goal or args.ideal_waypoints or args.limit
+                                     or args.arch in ("fusion", "geomfusion")):
+        ap.error("清单训练使用 RGB、语言和车速输入，路点来自专家实际轨迹")
 
     torch.manual_seed(args.seed)
     out = Path(args.out)
@@ -131,7 +136,17 @@ def main():
     paths = []
     for d in data_roots:
         paths.extend(list_episodes(d))
-    if not args.include_failed:
+    if args.experiment_manifest:
+        try:
+            train_paths, val_paths = load_experiment_split(args.experiment_manifest, paths)
+            if not args.include_failed:
+                train_paths, val_paths = filter_success(train_paths), filter_success(val_paths)
+            if not train_paths or not val_paths:
+                raise ValueError("清单训练与验证都需要至少一条可用 episode")
+        except (OSError, ValueError, KeyError) as exc:
+            ap.error(str(exc))
+        paths = train_paths + val_paths
+    elif not args.include_failed:
         good = filter_success(paths)
         print(f"data: {len(good)}/{len(paths)} successful episodes", flush=True)
         paths = good
@@ -139,9 +154,10 @@ def main():
         raise SystemExit(f"no episodes under {args.data}")
     if args.limit:
         paths = paths[:args.limit]
-    train_paths, val_paths = split_paths(paths, args.val_frac, args.seed)
-    if not val_paths:
-        val_paths = train_paths
+    if not args.experiment_manifest:
+        train_paths, val_paths = split_paths(paths, args.val_frac, args.seed)
+        if not val_paths:
+            val_paths = train_paths
     episodes_root = args.episodes_root or args.data
     print(f"data: {len(paths)} episodes ({len(train_paths)} train / {len(val_paths)} val)",
           flush=True)

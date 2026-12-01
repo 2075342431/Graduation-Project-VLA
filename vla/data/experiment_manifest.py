@@ -1,0 +1,82 @@
+"""从显式实验清单验证场景划分及 episode 归属。"""
+
+import json
+from collections import Counter
+from pathlib import Path
+
+import h5py
+
+
+SCENE_COUNTS = {
+    "train": 30, "validation": 6, "test_id": 6, "test_ood_layout": 6,
+    "test_ood_light": 6, "test_ood_crop": 6,
+}
+
+
+def load_experiment_split(manifest_path, discovered):
+    manifest_path = Path(manifest_path).resolve()
+    record = json.loads(manifest_path.read_text(encoding="utf-8"))
+    if record.get("schema_version") != 1:
+        raise ValueError(f"{manifest_path}: 不支持的清单版本")
+    root = manifest_path.parent
+    layouts, scene_ids, assignments = {}, set(), {}
+    scenes = {name: [] for name in SCENE_COUNTS}
+    for item in record["scenes"]:
+        split = item["split"]
+        if split not in scenes:
+            raise ValueError(f"未知实验划分 {split}")
+        path = root / item["metadata"]
+        metadata = json.loads(path.read_text(encoding="utf-8"))
+        scene_id, layout_id = metadata["scene_id"], metadata["base_layout_id"]
+        if scene_id in scene_ids or not scene_id or not layout_id:
+            raise ValueError(f"{path}: 场景 ID 重复或基础布局缺失")
+        scene_ids.add(scene_id)
+        group = "test" if split.startswith("test_") else split
+        if layouts.setdefault(layout_id, group) != group:
+            raise ValueError(f"{layout_id}: 基础布局在 {layouts[layout_id]} 和 {group} 中重复")
+        scenes[split].append(metadata)
+        tasks = {t["name"] for t in metadata.get("navigation", {}).get("tasks", [])}
+        for relative in item["episodes"]:
+            episode = (root / relative).resolve()
+            if episode in assignments:
+                raise ValueError(f"{episode}: episode 在清单中重复")
+            with h5py.File(episode, "r") as handle:
+                expected = {"scene_id": scene_id, "base_layout_id": layout_id}
+                if any(str(handle.attrs.get(key, "")) != value for key, value in expected.items()):
+                    raise ValueError(f"{episode}: 场景或基础布局归属与清单不一致")
+                if str(handle.attrs.get("task_name", "")) not in tasks:
+                    raise ValueError(f"{episode}: 任务不在 {path} 中")
+            assignments[episode] = split
+    if record.get("protocol") == "agrigen-v0.1":
+        counts = Counter({key: len(value) for key, value in scenes.items()})
+        if counts != SCENE_COUNTS:
+            raise ValueError(f"AgriGen V0.1 实验场景数量不一致: {dict(counts)}")
+    elif "protocol" in record:
+        raise ValueError(f"未知实验协议 {record['protocol']}")
+
+    baselines = {scene["base_layout_id"]: scene for scene in scenes["test_id"]}
+    for scene in scenes["test_ood_light"]:
+        reference = baselines.get(scene["base_layout_id"])
+        shared = ("terrain", "crop_rows", "plant_instances", "obstacles", "navigation")
+        if (reference is None or scene["lighting_id"] == reference["lighting_id"]
+                or any(scene.get(key) != reference.get(key) for key in shared)):
+            raise ValueError(f"{scene['scene_id']}: 光照场景需与 Test-ID 配对，仅更改光照")
+    seen_species = {p["crop_type"] for split in ("train", "validation") for scene in scenes[split]
+                    for p in scene["plant_instances"]}
+    for scene in scenes["test_ood_crop"]:
+        species = {plant["crop_type"] for plant in scene["plant_instances"]}
+        if not species or species & seen_species:
+            raise ValueError(f"{scene['scene_id']}: 作物 OOD 包含已见物种或缺少实际植株")
+
+    found = {Path(path).resolve(): path for path in discovered}
+    unassigned = found.keys() - assignments.keys()
+    if unassigned:
+        raise ValueError(f"缺少清单归属的 episode: {min(unassigned)}")
+    required = {p for p, split in assignments.items() if split in ("train", "validation")}
+    if required - found.keys():
+        raise ValueError(f"训练或验证 episode 不在 --data 下: {min(required - found.keys())}")
+    result = tuple([found[p] for p in sorted(required) if assignments[p] == split]
+                   for split in ("train", "validation"))
+    if not all(result):
+        raise ValueError("显式清单需要独立且非空的训练集和验证集")
+    return result

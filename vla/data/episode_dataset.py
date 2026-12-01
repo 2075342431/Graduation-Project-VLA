@@ -174,6 +174,8 @@ class EpisodeDataset(Dataset):
                 goal_global = np.asarray(f.attrs.get("goal_global", [np.nan, np.nan]),
                                          dtype=np.float64)
                 success = int(f.attrs.get("success", 0))
+                stop_zone = json.loads(f.attrs["stop_zone"]) if (
+                    "scene_id" in f.attrs and "stop_zone" in f.attrs) else None
                 centerline = None
                 raw_cl = f.attrs.get("centerline", "")
                 if self.ideal_waypoints and raw_cl:
@@ -219,6 +221,8 @@ class EpisodeDataset(Dataset):
                 stop = 1.0 if dist_goal < 0.35 else 0.0
                 if t[i] + 2.0 > sim_end and dist_goal < 0.5:
                     stop = 1.0
+                if stop_zone is not None:
+                    stop = float(dist_goal <= stop_zone["radius"] and abs(v) <= stop_zone["stop_speed_mps"])
 
                 # Drop idle frames where the expert has not started moving yet;
                 # keeping them teaches the policy to freeze while far from the goal.

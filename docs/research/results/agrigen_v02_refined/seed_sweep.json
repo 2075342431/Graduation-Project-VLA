@@ -1,0 +1,128 @@
+{
+  "modern_orchard_refined": [
+    {
+      "seed": 0,
+      "errors": [],
+      "plants": 60
+    },
+    {
+      "seed": 1,
+      "errors": [],
+      "plants": 60
+    },
+    {
+      "seed": 2,
+      "errors": [],
+      "plants": 60
+    },
+    {
+      "seed": 3,
+      "errors": [],
+      "plants": 60
+    },
+    {
+      "seed": 4,
+      "errors": [],
+      "plants": 60
+    },
+    {
+      "seed": 5,
+      "errors": [],
+      "plants": 60
+    },
+    {
+      "seed": 6,
+      "errors": [],
+      "plants": 60
+    },
+    {
+      "seed": 7,
+      "errors": [],
+      "plants": 60
+    }
+  ],
+  "smart_farm": [
+    {
+      "seed": 0,
+      "errors": [],
+      "plants": 1066
+    },
+    {
+      "seed": 1,
+      "errors": [],
+      "plants": 1072
+    },
+    {
+      "seed": 2,
+      "errors": [],
+      "plants": 1050
+    },
+    {
+      "seed": 3,
+      "errors": [],
+      "plants": 1076
+    },
+    {
+      "seed": 4,
+      "errors": [],
+      "plants": 1062
+    },
+    {
+      "seed": 5,
+      "errors": [],
+      "plants": 1074
+    },
+    {
+      "seed": 6,
+      "errors": [],
+      "plants": 1074
+    },
+    {
+      "seed": 7,
+      "errors": [],
+      "plants": 1065
+    }
+  ],
+  "harvest_greenhouse": [
+    {
+      "seed": 0,
+      "errors": [],
+      "plants": 71
+    },
+    {
+      "seed": 1,
+      "errors": [],
+      "plants": 68
+    },
+    {
+      "seed": 2,
+      "errors": [],
+      "plants": 70
+    },
+    {
+      "seed": 3,
+      "errors": [],
+      "plants": 71
+    },
+    {
+      "seed": 4,
+      "errors": [],
+      "plants": 70
+    },
+    {
+      "seed": 5,
+      "errors": [],
+      "plants": 71
+    },
+    {
+      "seed": 6,
+      "errors": [],
+      "plants": 67
+    },
+    {
+      "seed": 7,
+      "errors": [],
+      "plants": 69
+    }
+  ]
+}

@@ -1,0 +1,17 @@
+template: apple_orchard
+scene_type: orchard
+terrain: {length: 28, width: 18}
+vegetation:
+  crop_type: apple_tree
+  plant_spacing: 2.5
+  plants_per_row: 8
+  position_jitter: 0.06
+  scale_range: [0.95, 1.05]
+layout:
+  type: straight
+  origin: [3, 3]
+  length: 22
+  row_count: 4
+  row_spacing: 4.5
+navigation: {mode: auto, parking: true}
+lighting: {preset: daylight}

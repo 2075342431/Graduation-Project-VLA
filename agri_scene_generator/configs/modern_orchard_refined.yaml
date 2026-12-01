@@ -1,0 +1,32 @@
+template: modern_orchard_refined
+scene_type: orchard
+terrain: {length: 34, width: 20, material: loam_pbr}
+layout:
+  type: straight
+  origin: [6, 3.25]
+  length: 22
+  row_count: 4
+  row_spacing: 4.5
+vegetation:
+  crop_type: apple_tree
+  variants: [apple_round, apple_narrow, apple_open]
+  plant_spacing: 1.5
+  position_jitter: 0.06
+  scale_range: [0.95, 1.05]
+  yaw_range_deg: [-12, 12]
+navigation: {mode: auto, parking: true}
+orchard:
+  tree_strip_width: 1.2
+  headland_depth: 6
+  grass_material: leafy_grass
+  surroundings_margin: 0
+  trellis: {spacing: 6, height: 2.9, radius: 0.072, row_offset: 0.33, end_extension: 0.48, wire_radius: 0.002, post_material: wood}
+  irrigation: {radius: 0.014, row_offset: -0.28}
+surface:
+  cover_material: orchard_sward
+  alley: grass
+  track_strength: 0.56
+  track_half_gauge: 0.39
+  margin: 47
+  context: {variant: apple_far, row_spacing: 4.5, plant_spacing: 1.5, road_width: 5.0, block_depth: 35}
+lighting: {preset: orchard_soft_daylight}

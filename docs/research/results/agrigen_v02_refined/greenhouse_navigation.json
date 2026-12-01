@@ -1,0 +1,28 @@
+{
+  "episodes": [
+    {
+      "task": "greenhouse_transit",
+      "instruction": "Enter the greenhouse along the central aisle and exit through the far door.",
+      "task_type": "follow_lane",
+      "path": "data/qa/agrigen_v02_refined/greenhouse_navigation/greenhouse_transit_20261201_150310.h5",
+      "frames": 244,
+      "duration_sim": 81.0,
+      "success": true,
+      "status": "succeeded",
+      "layout_id": "layout_cabed492c0ff83ececb0",
+      "lighting_id": "greenhouse_diffuse",
+      "split": "",
+      "trajectory_id": "",
+      "scene_id": "agri_04b79944fe91dd5d7672",
+      "base_layout_id": "layout_cabed492c0ff83ececb0",
+      "plant_id": null,
+      "parking_zone_id": null,
+      "stopped_plant_id": null,
+      "wrong_object": false,
+      "obstacle_contact": false,
+      "final_dist": 0.1411246420032169,
+      "min_lidar_m": 0.8617753386497498,
+      "cte_mean_abs": 0.03161657418614286
+    }
+  ]
+}

@@ -40,6 +40,8 @@ from sensor_msgs.msg import CameraInfo, Image, LaserScan
 from std_msgs.msg import Float64MultiArray, String
 from std_srvs.srv import Trigger
 
+from agri_task_runtime import PhysicsMonitor, TaskScore, agri_tasks
+
 STATUS_NAMES = {
     GoalStatus.STATUS_SUCCEEDED: "succeeded",
     GoalStatus.STATUS_ABORTED: "aborted",
@@ -226,6 +228,11 @@ class Episode:
             a["scene"] = self.task.get("scene", "orchard")
             a["scene_family"] = self.task.get("scene", "orchard")
             a["layout_id"] = self.task.get("layout_id", "")
+            for key in ("scene_id", "base_layout_id", "lane_id", "plant_id", "parking_zone_id"):
+                if key in self.task:
+                    a[key] = self.task[key]
+            if "agri_score" in self.task:
+                a["agri_score"] = json.dumps(self.task["agri_score"], ensure_ascii=False)
             a["layout_json"] = self.task.get("layout_json", "")
             a["layout_seed"] = int(self.task.get("layout_seed", -1))
             a["lighting_id"] = self.task.get("lighting_id", "")
@@ -302,6 +309,8 @@ class Collector(Node):
         self.cam_info = None
         self.goal = None
         self._latest_scan_ranges = None
+        self.physics = PhysicsMonitor()
+        self.create_subscription(String, "/agri/physics", self.physics.receive, 20)
 
         self.create_subscription(Image, "/camera/color/image_raw",
                                  self.on_image, qos_profile_sensor_data)
@@ -397,7 +406,7 @@ class Collector(Node):
             self.spin_until(lambda: False, 0.2, wall_guard=8.0)
         return True
 
-    def reset_and_seed(self, spawn, lateral=0.0, yaw_offset=0.0):
+    def reset_and_seed(self, spawn, lateral=0.0, yaw_offset=0.0, strict=False):
         spawn = list(spawn) + [0.0] * (3 - len(spawn))
         if abs(lateral) > 1e-6 or abs(yaw_offset) > 1e-6:
             # 正 lateral = 车头方向左侧；用于生成偏移后自己回正的数据。
@@ -418,10 +427,13 @@ class Collector(Node):
             fut = self.reset_cli.call_async(Trigger.Request())
             if not self.spin_until(lambda: fut.done(), 5.0, wall_guard=15.0):
                 return False
-        self.spin_until(
+        arrived = self.spin_until(
             lambda: self.latest_odom is not None and
-            math.hypot(self.latest_odom[1] - spawn[0], self.latest_odom[2] - spawn[1]) < 0.6,
+            math.hypot(self.latest_odom[1] - spawn[0], self.latest_odom[2] - spawn[1]) < (0.30 if strict else 0.60)
+            and (not strict or abs(math.remainder(self.latest_odom[3] - spawn[2], math.tau)) < 0.30),
             8.0, wall_guard=20.0)
+        if strict and not arrived:
+            return False
         self.spin_until(lambda: False, 1.0, wall_guard=10.0)
         self.seed_amcl()
         self.spin_until(lambda: False, 1.0, wall_guard=10.0)
@@ -441,7 +453,7 @@ class Collector(Node):
         vals = [v for v in vals if np.isfinite(v) and v > 0]
         return float(min(vals)) if vals else float("inf")
 
-    def drive_centerline(self, task, timeout):
+    def drive_centerline(self, task, timeout, score=None, contact_start=None):
         """Pure-pursuit expert along task.centerline; publishes /cmd_vel.
 
         Used when Nav2 is not available in the deployment container. The
@@ -454,6 +466,8 @@ class Collector(Node):
         is_follow = task_type.startswith("follow")
         zone_r = float(task.get("stop_zone", {}).get("radius", 0.7))
         arrive_r = 0.36 if is_stop else 0.60
+        if score:
+            arrive_r = min(0.24, 0.70 * score.radius)
         pts = task.get("centerline") or [task["spawn"][:2], task["goal"][:2]]
         pts = [(float(x), float(y)) for x, y in pts]
         if len(pts) < 2:
@@ -528,11 +542,24 @@ class Collector(Node):
             s = nearest_s(x, y)
             front = self._front_min()
 
-            if is_stop and x > goal[0] + 0.70:
+            if score:
+                contacts = self.physics.count(task["scene_id"], now)
+                if contacts is not None and contacts != contact_start:
+                    self.cmd_pub.publish(Twist())
+                    return False, "obstacle_contact"
+                if score.update(self.latest_odom) and contacts is not None:
+                    self.cmd_pub.publish(Twist())
+                    return True, "succeeded"
+                if dist_goal < arrive_r or (stopped_at is not None and dist_goal <= score.radius):
+                    stopped_at = now
+                    self.cmd_pub.publish(Twist())
+                    if now - t0 <= timeout and time.time() - w0 <= timeout * 5.0 + 60.0:
+                        continue
+            elif is_stop and x > goal[0] + 0.70:
                 self.cmd_pub.publish(Twist())
                 return False, "overshoot"
             # follow 任务按路径进度停车，避免终点附近为对准目标点而转向
-            if dist_goal < arrive_r or (is_follow and total - s < 0.50):
+            if score is None and (dist_goal < arrive_r or (is_follow and total - s < 0.50)):
                 if stopped_at is None:
                     stopped_at = now
                     stop_samples = []
@@ -638,6 +665,7 @@ class Collector(Node):
             "lighting_id": rec.task.get("lighting_id", ""),
             "split": rec.task.get("split", ""),
             "trajectory_id": rec.task.get("trajectory_id", ""),
+            **rec.task.get("agri_score", {}),
         }
         if self.summary_path.exists():
             summary = json.loads(self.summary_path.read_text())
@@ -652,6 +680,9 @@ class Collector(Node):
 
 def load_tasks(path):
     cfg = json.loads(Path(path).read_text())
+    generated = agri_tasks(path, cfg)
+    if generated is not None:
+        return generated
     tasks = []
     for raw in cfg.get("tasks", []):
         task = dict(raw)
@@ -699,6 +730,7 @@ def self_test(out):
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--tasks", default="configs/tasks/orchard_approach.json")
+    ap.add_argument("--task-name", action="append", help="按给定顺序采集任务，可重复指定")
     ap.add_argument("--out", default="data/episodes/orchard")
     ap.add_argument("--fps", type=float, default=5.0, help="图像采样率（仿真时间）")
     ap.add_argument("--max-episodes", type=int, default=0, help="0=全部")
@@ -743,6 +775,15 @@ def main():
         return 0
 
     tasks = load_tasks(args.tasks)
+    if args.task_name:
+        by_name = {task["name"]: task for task in tasks}
+        unknown = set(args.task_name) - by_name.keys()
+        if unknown:
+            ap.error(f"未知任务 {sorted(unknown)}")
+        tasks = [by_name[name] for name in args.task_name]
+    if any(task.get("scene_id") for task in tasks) and (
+            args.expert != "centerline" or args.goal_jitter or args.lighting or args.continuous):
+        ap.error("AgriGen 任务需要 --expert centerline、逐任务重置和场景固有光照与目标")
     if args.split:
         tasks = [t for t in tasks if t.get("split", "") == args.split]
     if args.layout:
@@ -810,19 +851,46 @@ def main():
         print(f"\ncollect: ==== {task['name']} -> {task['goal']} "
               f"(timeout {timeout:.0f} 仿真秒) ====", flush=True)
         if task_i == 0 or not args.continuous:
-            if not node.reset_and_seed(task["spawn"], spawn_lat, args.yaw_offset):
+            if not node.reset_and_seed(task["spawn"], spawn_lat, args.yaw_offset,
+                                       strict=bool(task.get("scene_id"))):
                 print("collect: reset 失败，跳过", flush=True)
                 continue
         else:
             node.spin_until(lambda: False, 1.0, wall_guard=10.0)
 
+        score = TaskScore(task) if task.get("scene_id") else None
+        contact_start = None
+        if score:
+            ready = node.spin_until(lambda: node.physics.count(task["scene_id"], node.sim_now()) is not None,
+                                    2.0, wall_guard=5.0)
+            if not ready:
+                raise SystemExit(f"collect: /agri/physics 缺失或仿真场景与任务不匹配 {task['scene_id']}")
+            contact_start = node.physics.count(task["scene_id"], node.sim_now())
         node.start(task, task["goal"][:2])
         node.spin_until(lambda: node.rec is not None and len(node.rec.t) >= 3,
                         3.0, wall_guard=15.0)
 
         if args.expert == "centerline":
-            success, status_name = node.drive_centerline(task, timeout)
+            success, status_name = node.drive_centerline(task, timeout, score, contact_start)
             node.spin_until(lambda: False, 1.0, wall_guard=10.0)
+            if score:
+                end_count = node.physics.count(task["scene_id"], node.sim_now())
+                contact = None if end_count is None else end_count != contact_start
+                if contact is not False:
+                    success = False
+                    status_name = "contact_stream_missing" if contact is None else "obstacle_contact"
+                cte = [abs(path_errors(task["centerline"], *row[1:4])[1]) for row in node.rec.odom]
+                ranges = np.asarray(node.rec.scan)
+                valid_ranges = ranges[np.isfinite(ranges) & (ranges > 0)]
+                task["agri_score"] = {"scene_id": task["scene_id"], "base_layout_id": task["base_layout_id"],
+                                      "plant_id": task.get("plant_id"),
+                                      "parking_zone_id": task.get("parking_zone_id"),
+                                      "stopped_plant_id": score.stopped_plant_id,
+                                      "wrong_object": (score.stopped_plant_id is not None
+                                                       and score.stopped_plant_id != task.get("plant_id")),
+                                      "obstacle_contact": contact, "final_dist": score.error,
+                                      "min_lidar_m": float(valid_ranges.min()) if valid_ranges.size else None,
+                                      "cte_mean_abs": sum(cte) / len(cte) if cte else None}
             path = node.stop(success, status_name)
             if path is not None:
                 saved += 1

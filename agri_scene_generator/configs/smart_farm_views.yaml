@@ -1,0 +1,4 @@
+views:
+  - {name: field_overview, eye: [1.8, -12, 17], target: [29, 16, 0.5], focal_mm: 13, far_clip_m: 500}
+  - {name: bed_detail, eye: [14, 5.53, 0.77], target: [17.5, 4.45, 0.19], focal_mm: 19}
+  - {name: service_road, eye: [1.45, 6.0, 4.3], target: [8.0, 15.2, 0.35], focal_mm: 17}
