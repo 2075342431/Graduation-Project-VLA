@@ -29,6 +29,13 @@ SCAN_RANGE = 25.0
 SCAN_MIN_RANGE = 0.15
 SCAN_OFFSET = (0.026, 0.0, 0.45)   # chassis_link 系，对应 USD 里前 RPLidar 的安装高度
 
+# 仿真多线 LiDAR。0° 通道同时供现有二维 SLAM。
+TOPIC_LIDAR_POINTS = "/lidar/points"
+LIDAR_3D_DIV = 10  # 6 Hz，2 Hz 相机帧有同期点云
+LIDAR_3D_AZIMUTH_STRIDE = 3
+LIDAR_3D_ELEVATIONS_DEG = (-24, -20, -16, -12, -9, -6, -3, 0, 3, 6, 10, 15, 20, 25, 30, 35)
+
+
 # cmd_vel 超时（仿真秒）
 CMD_TIMEOUT = 0.5
 

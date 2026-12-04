@@ -43,6 +43,10 @@ from episode_start import RESET_APPLIED, RESET_REQUEST
 
 parser = argparse.ArgumentParser(description="Stage2/5 ROS2 bridge")
 parser.add_argument("--duration", type=float, default=0.0, help="仿真运行秒数，0 表示一直跑")
+parser.add_argument("--headless-sparse-camera", action="store_true",
+                    help="无串流时以 2 Hz 仿真频率渲染并发布 RGB 与深度")
+parser.add_argument("--lidar-3d", action="store_true",
+                    help="用 PhysX 模拟多线 3D LiDAR，输出点云及 0° 水平扫描")
 parser.add_argument("--autodrive", action="store_true", help="不依赖 ROS 指令，脚本化行驶（冒烟测试）")
 parser.add_argument("--robot", choices=["nova_carter", "ranger"], default="nova_carter",
                     help="nova_carter: 仓库 + Nova Carter；ranger: 果园/田间 + Ranger Mini")
@@ -55,6 +59,10 @@ parser.add_argument("--lighting", default="", help="光照预设，覆盖 layout
 AppLauncher.add_app_launcher_args(parser)
 args_cli = parser.parse_args()
 args_cli.enable_cameras = True
+if args_cli.headless_sparse_camera and (
+    not args_cli.headless or int(os.environ.get("LIVESTREAM", "0")) or args_cli.livestream > 0
+):
+    parser.error("--headless-sparse-camera 仅用于无串流的 headless 桥接")
 if args_cli.scene_dir and (args_cli.layout or args_cli.robot != "ranger"):
     parser.error("--scene-dir 需要 --robot ranger，并与 --layout 互斥")
 if args_cli.scene_dir and args_cli.lighting:
@@ -93,7 +101,7 @@ from nav_msgs.msg import Odometry
 from rclpy.node import Node
 from rclpy.qos import DurabilityPolicy, HistoryPolicy, QoSProfile, ReliabilityPolicy, qos_profile_sensor_data
 from rosgraph_msgs.msg import Clock
-from sensor_msgs.msg import CameraInfo, Image, LaserScan
+from sensor_msgs.msg import CameraInfo, Image, LaserScan, PointCloud2, PointField
 from std_msgs.msg import Float64MultiArray, Header, String
 from std_srvs.srv import Trigger
 from tf2_msgs.msg import TFMessage
@@ -529,6 +537,8 @@ def main():
     pub_tf = node.create_publisher(TFMessage, R.TOPIC_TF, qos_default)
     pub_tf_static = node.create_publisher(TFMessage, R.TOPIC_TF_STATIC, qos_latched)
     pub_scan = node.create_publisher(LaserScan, R.TOPIC_SCAN, qos_profile_sensor_data)
+    pub_points = (node.create_publisher(PointCloud2, R.TOPIC_LIDAR_POINTS, qos_profile_sensor_data)
+                  if args_cli.lidar_3d else None)
     pub_img = node.create_publisher(Image, R.TOPIC_IMG, qos_profile_sensor_data)
     pub_depth = node.create_publisher(Image, R.TOPIC_DEPTH, qos_profile_sensor_data)
     pub_cam_info = node.create_publisher(CameraInfo, R.TOPIC_CAM_INFO, qos_default)
@@ -645,12 +655,32 @@ def main():
     qi = omni.physx.get_physx_scene_query_interface()
     beams = R.SCAN_BEAMS
     angles = -math.pi + np.arange(beams) * (2.0 * math.pi / beams)
+    horizontal = np.column_stack((np.cos(angles), np.sin(angles), np.zeros(beams)))
+    zero_ring = R.LIDAR_3D_ELEVATIONS_DEG.index(0)
+    if pub_points is not None:
+        oblique_groups, ring_ids = [], []
+        azimuth = angles[::R.LIDAR_3D_AZIMUTH_STRIDE]
+        for ring, elevation_deg in enumerate(R.LIDAR_3D_ELEVATIONS_DEG):
+            if ring == zero_ring:
+                continue
+            elev = math.radians(elevation_deg)
+            oblique_groups.append(np.column_stack((
+                np.cos(azimuth) * math.cos(elev), np.sin(azimuth) * math.cos(elev),
+                np.full(len(azimuth), math.sin(elev)),
+            )))
+            ring_ids.extend([ring] * len(azimuth))
+        cloud_dirs = np.concatenate((horizontal, *oblique_groups))
+        cloud_rings = np.array([zero_ring] * beams + ring_ids, dtype=np.uint16)
+        xyz_ring = np.dtype({"names": ["x", "y", "z", "ring"],
+                             "formats": ["<f4", "<f4", "<f4", "<u2"],
+                             "offsets": [0, 4, 8, 12], "itemsize": 16})
+        log(f"3D lidar rings={len(R.LIDAR_3D_ELEVATIONS_DEG)} rays={len(cloud_dirs)} topic={R.TOPIC_LIDAR_POINTS}")
 
-    def cast_scan(pos, rot):
-        origin = pos + rot @ np.asarray(scan_offset)
-        ranges = np.full(beams, np.inf, dtype=np.float32)
-        for i, ang in enumerate(angles):
-            d = rot @ np.array([math.cos(ang), math.sin(ang), 0.0])
+    def cast_ranges(pos, rot, local_dirs):
+        origin = carb.Float3(*(pos + rot @ np.asarray(scan_offset)))
+        world_dirs = local_dirs @ rot.T
+        ranges = np.full(len(local_dirs), np.inf, dtype=np.float32)
+        for i, d in enumerate(world_dirs):
             best = [R.SCAN_RANGE]
 
             def report(h, best=best):
@@ -659,7 +689,7 @@ def main():
                 best[0] = min(best[0], h.distance)
                 return True
 
-            qi.raycast_all(carb.Float3(*origin), carb.Float3(*d), R.SCAN_RANGE, report)
+            qi.raycast_all(origin, carb.Float3(*d), R.SCAN_RANGE, report)
             ranges[i] = best[0] if best[0] < R.SCAN_RANGE else np.inf
         near = ranges < R.SCAN_MIN_RANGE
         ranges[near] = R.SCAN_MIN_RANGE
@@ -668,6 +698,7 @@ def main():
     t0 = time.perf_counter()
     last_report = 0.0
     scan = None
+    camera_div = round(0.5 / sim_dt) if args_cli.headless_sparse_camera else R.CAM_DIV
     counts = {"odom": 0, "scan": 0, "img": 0}
     v_app, w_app = 0.0, 0.0
 
@@ -711,7 +742,7 @@ def main():
 
         write_cmd(v_app, w_app)
         scene.write_data_to_sim()
-        sim.step(render=True)
+        sim.step(render=not args_cli.headless_sparse_camera)
         scene.update(sim_dt)
         if contact_view is not None:
             forces = contact_view.get_contact_force_matrix(dt=sim_dt)
@@ -789,10 +820,36 @@ def main():
             tfm.transforms = [tf_msg(R.FRAME_ODOM, R.FRAME_BASE, pos, tuple(quat), t_sim)]
             pub_tf.publish(tfm)
 
-        if sim_step % R.SCAN_DIV == 0:
-            scan = cast_scan(pos, rot)
+        scan_due = sim_step % R.SCAN_DIV == 0
+        cloud_due = pub_points is not None and sim_step % R.LIDAR_3D_DIV == 0
+        if cloud_due:
+            volume_ranges = cast_ranges(pos, rot, cloud_dirs)
+            scan = volume_ranges[:beams]
+            valid = np.isfinite(volume_ranges)
+            xyz = cloud_dirs[valid] * volume_ranges[valid, None]
+            points = np.zeros(len(xyz), dtype=xyz_ring)
+            points["x"], points["y"], points["z"] = xyz.T
+            points["ring"] = cloud_rings[valid]
+            cloud = PointCloud2()
+            cloud.header = header(R.FRAME_LASER, t_sim)
+            cloud.height, cloud.width = 1, len(points)
+            cloud.fields = [
+                PointField(name=name, offset=offset, datatype=datatype, count=1)
+                for name, offset, datatype in (
+                    ("x", 0, PointField.FLOAT32), ("y", 4, PointField.FLOAT32),
+                    ("z", 8, PointField.FLOAT32), ("ring", 12, PointField.UINT16),
+                )
+            ]
+            cloud.is_bigendian = False
+            cloud.point_step = xyz_ring.itemsize
+            cloud.row_step = len(points) * cloud.point_step
+            cloud.data = points.tobytes()
+            cloud.is_dense = True
+            pub_points.publish(cloud)
+        elif scan_due:
+            scan = cast_ranges(pos, rot, horizontal)
 
-        if scan is not None and sim_step % R.SCAN_DIV == 0:
+        if scan_due:
             ls = LaserScan()
             ls.header = header(R.FRAME_LASER, t_sim)
             ls.angle_min = -math.pi
@@ -806,8 +863,11 @@ def main():
             pub_scan.publish(ls)
             counts["scan"] += 1
 
-        out = camera.data.output
-        if sim_step % R.CAM_DIV == 0 and out is not None and "rgb" in out:
+        camera_due = sim_step % camera_div == 0
+        if args_cli.headless_sparse_camera and camera_due:
+            sim.render()
+        out = camera.data.output if camera_due or not args_cli.headless_sparse_camera else None
+        if camera_due and out is not None and "rgb" in out:
             t_now = sim_step * sim_dt
             rgb = out["rgb"].torch[0, :, :, :3].cpu().numpy()
             depth = out["distance_to_image_plane"].torch[0, :, :, 0].cpu().numpy()

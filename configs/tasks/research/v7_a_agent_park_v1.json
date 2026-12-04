@@ -1,0 +1,18 @@
+{
+  "scene_id": "agri_vln_v7_orchard_A_row_guarded_60c71669ce6a",
+  "memory_id": "v7_a_memory_retrieval_v1",
+  "parking_landmark": "supply",
+  "catalog": {
+    "north_barn": {"name": "北侧红谷仓", "position_map": [-15.75, 26.3]},
+    "irrigation": {"name": "红色灌溉罐", "position_map": [-11.85, 4.69]},
+    "supply": {"name": "蓝顶物资棚", "position_map": [11.85, 4.69]}
+  },
+  "relative_min_lateral_m": 0.5,
+  "visual_confirmation": {
+    "reference_max_distance_m": 3.0,
+    "reference_max_heading_deg": 50.0,
+    "required_consecutive_frames": 3,
+    "max_frame_gap_s": 0.8,
+    "max_localization_age_s": 1.2
+  }
+}

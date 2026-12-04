@@ -1,0 +1,493 @@
+{
+  "scene_id": "agri_vln_v7_orchard_A_row_guarded_60c71669ce6a",
+  "memory_id": "v7_a_memory_retrieval_v1",
+  "scene_dir": "assets/agri_vln_v7/orchard_a_row_guarded",
+  "landmarks": {
+    "north_barn": {
+      "name_zh": "北侧红谷仓",
+      "description": "北侧地头的红色木质谷仓，有斜屋顶、白边大门和窗，旁边有筒仓。",
+      "keywords": [
+        "北侧",
+        "北地头",
+        "红谷仓",
+        "谷仓",
+        "仓房",
+        "红色建筑",
+        "红屋",
+        "红色",
+        "筒仓",
+        "白边大门",
+        "设施"
+      ],
+      "reference_frames": [
+        452,
+        465,
+        473,
+        482,
+        490,
+        692,
+        709,
+        717,
+        732,
+        750
+      ]
+    },
+    "irrigation": {
+      "name_zh": "红色灌溉罐",
+      "description": "果园西侧外行旁的红色圆柱灌溉水罐，有白色边线、梯子和混凝土底座。",
+      "keywords": [
+        "灌溉",
+        "灌溉站",
+        "灌溉罐",
+        "水罐",
+        "水箱",
+        "储水",
+        "红色",
+        "圆柱",
+        "梯子",
+        "水塔",
+        "设施"
+      ],
+      "reference_frames": [
+        509,
+        647,
+        655,
+        663,
+        675
+      ]
+    },
+    "supply": {
+      "name_zh": "蓝顶物资棚",
+      "description": "果园东侧外行旁的蓝顶物资棚，棚内放木箱和纸箱，沿路一侧有蓝色立柱。",
+      "keywords": [
+        "蓝顶",
+        "蓝色",
+        "物资棚",
+        "物资",
+        "棚子",
+        "货棚",
+        "木箱",
+        "纸箱",
+        "货箱",
+        "蓝棚",
+        "设施"
+      ],
+      "reference_frames": [
+        163,
+        185,
+        317,
+        325,
+        339,
+        347,
+        355
+      ]
+    }
+  },
+  "clips": [
+    {
+      "id": "barn_cal",
+      "split": "calibration",
+      "place": "north_barn",
+      "view": "近处斜视",
+      "spawn": [
+        -6.8,
+        19.85,
+        2.48
+      ],
+      "text_query": "去红色设施旁"
+    },
+    {
+      "id": "irrigation_cal",
+      "split": "calibration",
+      "place": "irrigation",
+      "view": "向北",
+      "spawn": [
+        -9.25,
+        -2.05,
+        1.5708
+      ],
+      "text_query": "去红色设施旁"
+    },
+    {
+      "id": "supply_cal",
+      "split": "calibration",
+      "place": "supply",
+      "view": "向北",
+      "spawn": [
+        9.25,
+        -2.05,
+        1.5708
+      ],
+      "text_query": "到设施旁核对"
+    },
+    {
+      "id": "middle_cal",
+      "split": "calibration",
+      "place": null,
+      "view": "无目标",
+      "spawn": [
+        0,
+        5.55,
+        1.5708
+      ],
+      "text_query": "去红色设施旁"
+    },
+    {
+      "id": "greenhouse_cal",
+      "split": "calibration",
+      "place": null,
+      "view": "无目标",
+      "spawn": [
+        9.25,
+        -10.0,
+        0.83
+      ],
+      "text_query": "到设施旁核对"
+    },
+    {
+      "id": "south_cal",
+      "split": "calibration",
+      "place": null,
+      "view": "无目标",
+      "spawn": [
+        0,
+        -12.9,
+        -1.5708
+      ],
+      "text_query": "去红色设施旁"
+    },
+    {
+      "id": "barn_east",
+      "split": "test",
+      "place": "north_barn",
+      "view": "较远斜视",
+      "spawn": [
+        1.0,
+        19.65,
+        2.6
+      ],
+      "text_query": "去红色设施旁"
+    },
+    {
+      "id": "barn_west",
+      "split": "test",
+      "place": "north_barn",
+      "view": "近处斜视",
+      "spawn": [
+        -8.65,
+        19.3,
+        2.37
+      ],
+      "text_query": "去红色设施旁"
+    },
+    {
+      "id": "irrigation_n",
+      "split": "test",
+      "place": "irrigation",
+      "view": "向北",
+      "spawn": [
+        -9.35,
+        -3.35,
+        1.5708
+      ],
+      "text_query": "去红色设施旁"
+    },
+    {
+      "id": "irrigation_s",
+      "split": "test",
+      "place": "irrigation",
+      "view": "向南",
+      "spawn": [
+        -9.1,
+        11.9,
+        -1.5708
+      ],
+      "text_query": "去红色设施旁"
+    },
+    {
+      "id": "supply_n",
+      "split": "test",
+      "place": "supply",
+      "view": "向北",
+      "spawn": [
+        9.4,
+        -3.65,
+        1.5708
+      ],
+      "text_query": "到设施旁核对"
+    },
+    {
+      "id": "supply_s",
+      "split": "test",
+      "place": "supply",
+      "view": "向南",
+      "spawn": [
+        9.15,
+        12.25,
+        -1.5708
+      ],
+      "text_query": "到设施旁核对"
+    },
+    {
+      "id": "unknown_center_n",
+      "split": "test",
+      "place": null,
+      "view": "无目标",
+      "spawn": [
+        5.12,
+        7.4,
+        1.5708
+      ],
+      "text_query": "去红色设施旁"
+    },
+    {
+      "id": "unknown_center_s",
+      "split": "test",
+      "place": null,
+      "view": "无目标",
+      "spawn": [
+        -5.1,
+        10.6,
+        -1.5708
+      ],
+      "text_query": "去红色设施旁"
+    },
+    {
+      "id": "unknown_south",
+      "split": "test",
+      "place": null,
+      "view": "无目标",
+      "spawn": [
+        -5.05,
+        -10.7,
+        -2.72
+      ],
+      "text_query": "到设施旁核对"
+    },
+    {
+      "id": "row1_n",
+      "split": "test",
+      "lane": 1,
+      "view": "向北",
+      "spawn": [
+        -9.25,
+        5.85,
+        1.5708
+      ]
+    },
+    {
+      "id": "row1_s",
+      "split": "test",
+      "lane": 1,
+      "view": "向南",
+      "spawn": [
+        -9.15,
+        9.45,
+        -1.5708
+      ]
+    },
+    {
+      "id": "row2_n",
+      "split": "test",
+      "lane": 2,
+      "view": "向北",
+      "spawn": [
+        -5.15,
+        4.25,
+        1.5708
+      ]
+    },
+    {
+      "id": "row2_s",
+      "split": "test",
+      "lane": 2,
+      "view": "向南",
+      "spawn": [
+        -5.05,
+        10.05,
+        -1.5708
+      ]
+    },
+    {
+      "id": "row3_n",
+      "split": "test",
+      "lane": 3,
+      "view": "向北",
+      "spawn": [
+        0.15,
+        4.55,
+        1.5708
+      ]
+    },
+    {
+      "id": "row3_s",
+      "split": "test",
+      "lane": 3,
+      "view": "向南",
+      "spawn": [
+        -0.15,
+        10.75,
+        -1.5708
+      ]
+    },
+    {
+      "id": "row4_n",
+      "split": "test",
+      "lane": 4,
+      "view": "向北",
+      "spawn": [
+        5.07,
+        3.95,
+        1.5708
+      ]
+    },
+    {
+      "id": "row4_s",
+      "split": "test",
+      "lane": 4,
+      "view": "向南",
+      "spawn": [
+        5.25,
+        10.2,
+        -1.5708
+      ]
+    },
+    {
+      "id": "row5_n",
+      "split": "test",
+      "lane": 5,
+      "view": "向北",
+      "spawn": [
+        9.1,
+        5.7,
+        1.5708
+      ]
+    },
+    {
+      "id": "row5_s",
+      "split": "test",
+      "lane": 5,
+      "view": "向南",
+      "spawn": [
+        9.34,
+        9.3,
+        -1.5708
+      ]
+    }
+  ],
+  "text_cases": [
+    {
+      "id": "nb1",
+      "text": "去北地头的红色建筑旁",
+      "expected": [
+        "north_barn"
+      ],
+      "kind": "unique"
+    },
+    {
+      "id": "nb2",
+      "text": "到白边大门前",
+      "expected": [
+        "north_barn"
+      ],
+      "kind": "unique"
+    },
+    {
+      "id": "nb3",
+      "text": "到北面的红谷仓看看",
+      "expected": [
+        "north_barn"
+      ],
+      "kind": "unique"
+    },
+    {
+      "id": "nb4",
+      "text": "去粮食仓库那里",
+      "expected": [
+        "north_barn"
+      ],
+      "kind": "unique"
+    },
+    {
+      "id": "it1",
+      "text": "去红色水罐旁",
+      "expected": [
+        "irrigation"
+      ],
+      "kind": "unique"
+    },
+    {
+      "id": "it2",
+      "text": "到灌溉站看看",
+      "expected": [
+        "irrigation"
+      ],
+      "kind": "unique"
+    },
+    {
+      "id": "it3",
+      "text": "找那个带梯子的圆柱设施",
+      "expected": [
+        "irrigation"
+      ],
+      "kind": "unique"
+    },
+    {
+      "id": "bs1",
+      "text": "去蓝顶的物资棚旁",
+      "expected": [
+        "supply"
+      ],
+      "kind": "unique"
+    },
+    {
+      "id": "bs2",
+      "text": "到堆着纸箱的棚子边",
+      "expected": [
+        "supply"
+      ],
+      "kind": "unique"
+    },
+    {
+      "id": "bs3",
+      "text": "往有木箱的货棚走",
+      "expected": [
+        "supply"
+      ],
+      "kind": "unique"
+    },
+    {
+      "id": "amb1",
+      "text": "去红色设施旁",
+      "expected": [
+        "north_barn",
+        "irrigation"
+      ],
+      "kind": "ambiguous"
+    },
+    {
+      "id": "amb2",
+      "text": "从果树通道过去",
+      "expected": [
+        "lane_1",
+        "lane_2",
+        "lane_3",
+        "lane_4",
+        "lane_5"
+      ],
+      "kind": "ambiguous"
+    },
+    {
+      "id": "unknown1",
+      "text": "去白色温室里",
+      "expected": [],
+      "kind": "unindexed"
+    },
+    {
+      "id": "unknown2",
+      "text": "去砖砌的住宅门口",
+      "expected": [],
+      "kind": "unindexed"
+    }
+  ]
+}
