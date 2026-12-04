@@ -1,258 +1,99 @@
-# nav-platform
+# nav-platform · 农业 VLA 导航
 
-面向田间垄道、果园行间等农业环境的 VLA 导航科研平台。在 Isaac Sim 中用四轮独立转向、四轮驱动的 Ranger Mini 开展通道跟随与语言条件停靠实验。仓库包含 ROS 2 桥接、专家示范采集、Qwen3-VL-2B 基线、训练与闭环评测，以及可从 YAML 生成场景的 AgriGen。
+面向果园、田间和温室的视觉语言动作导航科研平台。项目在 Isaac Sim 中使用 Ranger Mini 四轮转向底盘，研究通道跟随、地标停靠、空间记忆和有序巡检。当前巡检主线以 **V7 Orchard A 围栏修正版**为基线，学习策略沿用精修果园 V2 的独立数据协议。
 
-- 初次运行见[快速开始](#快速开始)和[基线指南](docs/baseline_guide.md)，日常操作与排错见[操作指令手册](docs/操作指令手册.md)。
-- 采集、训练与评测见 [Qwen-VLA 使用手册](docs/Qwen-VLA使用手册.md)。场景生成、预览和校验见 [AgriGen 使用说明](agri_scene_generator/README.md)。
-- [实验过程与结果](docs/research/EXPERIMENTS.md)覆盖田间视觉、Qwen 池化和果园停靠。数据字段、落盘位置和 Git 归档规则见[实验数据](docs/research/DATA.md)。
-- [精修果园基线](docs/research/ORCHARD_BASELINE.md)定义通道跟随、地头转向与目标停靠，并提供增量采集、数据快照和评测任务导出入口。
+[巡检架构](docs/research/INSPECTION_ARCHITECTURE.md) · [执行清单](docs/research/INSPECTION_EXECUTION_PLAN.md) · [V7 实测和复现](docs/research/V7_ORCHARD_BASELINE.md) · [操作手册](docs/操作指令手册.md)
 
-精修果园 V2 的任务与标签口径、严格产物清单以及复现步骤见[精修果园 V2 协议](docs/research/REFINED_ORCHARD_V2.md)。使用历史 Qwen 缓存训练或加载历史 checkpoint 时，分别在训练与策略命令加 `--legacy-artifacts`。
+## 当前进展
 
-## 近期结果
+以下为 V7 A 同一布局下的仿真结果。每个环节的起点、阈值、样本数和原始产物位置见 V7 基线记录。
 
-- **田间视觉。** 在 `field_s101` 的 54 张联合采样图上，原始 8×14 Qwen 网格与 8×8 池化网格的横向偏差 MAE 分别为 0.1447 m 和 0.1460 m，零预测为 0.1334 m。两个扰动同时非零的 24 张另有统计。
-- **果园语言与停靠。** 成对示范上，自然语言和 Task ID 都能在共享观测下拟合左右路点。困难负样本组在两个独立起点的四次 `orchard_s000` 测试中消除了提前锁停，停靠完成为 2/4，与动态聚合组相同。三组语言条件的闭环对照及跨布局评估待完成。
-- **AgriGen。** V0.2 平地果园完成四项专家导航任务、立柱接触验证和 32 个种子的几何校验。新增精修果园、大田及温室模板，大田与温室各完成一次专家通行。[平地果园验收](agri_scene_generator/MODERN_ORCHARD.md) · [三类环境](agri_scene_generator/ENVIRONMENTS_V02.md)
+| 环节 | 已有结果 |
+| --- | --- |
+| [自主探索与建库](docs/research/V7_ORCHARD_BASELINE.md#2026-12-03-围栏修正版三维雷达重扫) | 连续种植带碰撞体与 16 线模拟雷达接入。空图探索到达 37 个自主目标，采集 842 帧同步空间观测，实际经过五条果行的 120/120 个 1 m 分段。 |
+| [地标检索](docs/research/V7_ORCHARD_BASELINE.md#2026-12-03-文本召回与图像匹配对照) | 核对后的关键词召回命中 9/10。地标文字召回、现场图像确认和无目标拒绝分别评测。 |
+| [单地标停靠](docs/research/V7_ORCHARD_BASELINE.md#2026-12-04-deepseek-单地标闭环) | 固定目标与 DeepSeek 自然语言两次物资棚闭环均通过，分别连续停稳 2.20 s 和 2.37 s。 |
+| [离线增量训练](docs/research/V7_ORCHARD_BASELINE.md#2026-12-04-第二轮采集与离线增量训练) | 第二轮采集 60 个回合、983 帧 RGB。共用相同阈值时，补记忆使地标正确确认从 15/18 提到 18/18。新增的匹配权重在这批留出数据上没有进一步提高成绩。 |
+| [双地标有序巡检](docs/research/V7_ORCHARD_BASELINE.md#2026-12-04-双地标有序巡检) | 固定序列、自然语言和提前看到终点三组均通过。提前见棚回合在 2.5 s 识别物资棚，经过灌溉罐后在 94.8 s 转入停靠。 |
 
-系统设计见[架构规划](docs/架构规划_VLA导航.md)和[泛化路线图](docs/架构与泛化路线图.md)，基线接入见 [Qwen3-VL-2B 接入方案](docs/Qwen3-VL-2B基线接入方案.md)与[论文算法移植指南](docs/论文算法移植指南.md)。
+下一项验收是让指定果行的**本轮实际覆盖**决定何时转入停靠。进度及验收条件见[巡检执行清单](docs/research/INSPECTION_EXECUTION_PLAN.md)。
 
-## 阶段
+## 系统怎么工作
 
-| 阶段 | 做什么 | 完成标志 | 状态 |
-|---|---|---|---|
-| 1 | 固定版本，跑小车与场景 | 能遥控，图像与深度正常 | ✅ |
-| 2 | 接通一个已有导航基线 | 动作影响下一帧观察，能到达目标 | ✅ |
-| 3 | 任务重置与批量评估 | 固定任务集可重复运行，输出逐任务结果 | ✅ 5/5 |
-| 4 | 保存数据 | 图像、动作、时间戳、机器人状态对齐 | HDF5 示范采集、动态接管记录与静态同步审计已运行 |
-| 5 | 换农业场景 | 作物行、障碍物、碰撞与传感器正常 | ✅ Nav2 5/5 |
-| 6 | 接论文算法或训练流程 | 同一任务集比较基线与改进 | 田间几何融合闭环与果园停靠小试已运行，正式跨场景验证待完成 |
+~~~mermaid
+flowchart LR
+    Sensors["相机、雷达与里程计"] --> Survey["SLAM 与空间观测采集"]
+    Survey --> Map["地图与多视角记忆"]
+    Request["自然语言任务"] --> Agent["Agent 解析有序子任务"]
+    Agent --> Search["本地检索与地标落位"]
+    Map --> Search
+    Sensors --> Confirm["现场图像与定位核对"]
+    Search --> Gate["阶段执行与确认"]
+    Confirm --> Gate
+    Gate --> Nav["Nav2 规划、跟踪与停靠"]
+    Nav --> Bridge["ROS 2 桥接与 Ranger"]
+~~~
 
-## 版本（已固定）
-
-以 `env/versions.txt` 为准，当前基线：
-
-| 组件 | 版本 |
-|---|---|
-| Isaac Sim | 6.0.1-rc.7（官方配套为正式版 6.0.1.0，遇到渲染问题再换） |
-| Isaac Lab | 3.0.0（`/workspace/IsaacLab` 源码） |
-| Python | 3.12 |
-| PyTorch | 2.10.0+cu128（sm_120 / Blackwell 可识别） |
-| GPU / 驱动 | RTX 5090 / 595.71.05 |
-
-不要在这个环境里随意 `pip install -U`，升级前先记录到 `env/versions.txt`。
+记忆保存历史图像、描述或关键词、视觉向量、位姿和对应的雷达观测。DeepSeek 解析任务阶段与检索词，本地代码选择已登记的目标和航点。当前有序巡检由 AMCL、Nav2 和阶段门控执行。VLA 训练链使用冻结的 Qwen3-VL-2B 特征和轻量动作头，单独评测局部路点与停车预测。详见[架构与模块职责](docs/research/INSPECTION_ARCHITECTURE.md)和[项目术语](GLOSSARY.md)。
 
 ## 快速开始
 
-```bash
+### 进入运行环境
+
+项目常驻 `act` 工作站。该工作站的环境入口如下。其他机器的 Isaac Sim、Isaac Lab、ROS 2 Jazzy 和 Nav2 安装见[基线环境](docs/baseline_guide.md)、[Nav2 容器说明](docs/nav2_container.md)及[版本快照](env/versions.txt)。
+
+~~~bash
+ssh act
+bash isaac.sh
+source vla.sh
 cd /workspace/nav-platform
+~~~
 
-# 0) 首次：镜像资产到本地（约 1 GB）
-python3 scripts/fetch_assets.py
+### 准备 V7 场景并验证传感器
 
-# 1) 冒烟测试：自动前进/转向 12 秒，存 RGB、深度、npy
-/workspace/IsaacLab/isaaclab.sh -p scripts/step1_teleop.py \
-    --headless --enable_cameras --autodrive --duration 12
+按[原始资产目录约定](docs/research/V7_ORCHARD_BASELINE.md#准备场景)放置 V7 附件中的场景和布局文件。以下命令生成围栏修正版场景。
 
-# 2) 交互遥控（终端里 w/a/s/d，空格等效停车，q 退出）
-/workspace/IsaacLab/isaaclab.sh -p scripts/step1_teleop.py \
-    --headless --enable_cameras
+~~~bash
+/isaac-sim/python.sh scripts/prepare_v7_baseline.py --row-guards
+~~~
 
-# 3) 如果要看实时画面（需把容器端口映射出来）
-/workspace/IsaacLab/isaaclab.sh -p scripts/step1_teleop.py \
-    --enable_cameras --livestream 2
-```
+选择空闲 ROS 域，启动桥接做 12 仿真秒的冒烟验证。该入口发布相机、雷达、里程计与 `/clock`。
 
-输出在 `data/step1_<时间戳>/`：`rgb_*.png`、`depth_*.png`（0-20 m 着色）、`depth_*.npy`（米，float32，超过 100 m 截断）、`run_meta.json`。
+~~~bash
+export ROS_DOMAIN_ID=220
+scripts/step2_run.sh --robot ranger --headless --headless-sparse-camera \
+  --lidar-3d --duration 12 --scene-dir assets/agri_vln_v7/orchard_a_row_guarded
+~~~
 
-出生点在仓库中央走廊 `(-0.46, -8.0)`，朝向 +Y，前方约 26 m 直道；相机挂在 `chassis_link` 上，随车体一起运动。日志每秒打印：仿真时间速度、轮速、PhysX 速度、相机位置、深度 min/med/max。
+闭环实验中，Isaac 桥接、Nav2 和评测入口使用同一 ROS 域，Nav2 使用仿真时间。每个域保持一个控车指令源。实时画面用 `--livestream 2` 启动，客户端按宿主机 IP、Signal 49100、Stream 47998 和 1280×720 配置。启动和黑屏排查见[操作手册](docs/操作指令手册.md)。
 
-注意：headless + 640×360 渲染时仿真只跑到墙钟时间的约 0.35×（日志里 `rt` 字段），遥操作会偏慢；这不是物理问题。
+## 复现实验
 
-## 阶段 2：ROS 2 桥接
+| 想跑什么 | 脚本与说明 |
+| --- | --- |
+| 从空图重新探索 | [V7 探索与三维重扫](docs/research/V7_ORCHARD_BASELINE.md#2026-12-03-围栏修正版三维雷达重扫)，入口在 [v7_exploration](scripts/research/v7_exploration/)。 |
+| 做地标匹配或增量训练 | [文本与图像匹配](docs/research/V7_ORCHARD_BASELINE.md#2026-12-03-文本召回与图像匹配对照)和[第二轮采集与离线增量训练](docs/research/V7_ORCHARD_BASELINE.md#2026-12-04-第二轮采集与离线增量训练)。 |
+| 跑有序巡检和回放 | [双地标有序巡检复现](docs/research/V7_ORCHARD_BASELINE.md#2026-12-04-双地标有序巡检)，包含地图与记忆依赖、固定序列、自然语言和提前见棚三组命令。自然语言入口从环境变量读取 `DEEPSEEK_API_KEY`。 |
+| 采集、训练和评测 VLA | [精修果园 V2 协议](docs/research/REFINED_ORCHARD_V2.md)、[Qwen-VLA 使用手册](docs/Qwen-VLA使用手册.md)及[历史实验](docs/research/EXPERIMENTS.md)。 |
+| 生成新环境或复现其它方法 | [AgriGen 场景生成](agri_scene_generator/README.md)与[第三方复现入口](experiments/third_party/README.md)。 |
 
-用 Isaac Sim 自带的 ROS 2 Jazzy（rclpy + FastDDS + 消息包），**不需要系统装 ROS 2**：
+每个实验记录场景 ID、配置、回合划分与产物版本。大体积资产、原始 HDF5、生成地图、特征、模型权重和离线 HTML 保存在工作站的 `assets/`、`data/` 和 `runs/`。Git 归档代码、配置、实验说明和精选结果。数据字段、落盘规则和归档位置见[实验数据](docs/research/DATA.md)。
 
-```bash
-cd /workspace/nav-platform
+## 仓库目录
 
-# 启动桥接（headless 跑 90 s 仿真时间）
-scripts/step2_run.sh --headless --duration 90
+| 目录 | 职责 |
+| --- | --- |
+| [configs/](configs/) | 场景、任务、桥接、Nav2 和 SLAM 参数 |
+| [scripts/](scripts/) | 运行、采集、训练、评测和可视化入口 |
+| [scripts/research/](scripts/research/) | 项目内实验及可复现评测 |
+| [vla/](vla/) | 视觉编码、监督数据、动作头与策略 |
+| [agri_scene_generator/](agri_scene_generator/) | AgriGen 场景构建和几何验收 |
+| [experiments/third_party/](experiments/third_party/) | 外部方法复现记录与协议差异 |
+| [docs/research/](docs/research/) | 研究约定、基线、数据协议和实验结果 |
+| [tests/](tests/) | 数据和任务协议回归测试 |
 
-# 实时看画面
-scripts/step2_run.sh --livestream 2
+在仓库根目录运行协议回归。
 
-# 独立验证：收听所有话题，并同时发 15 s 的 cmd_vel
-scripts/probe_ros2.sh --duration 25 --drive 15 --v 0.3 --w 0.2
-```
-
-| 话题 | 类型 | 频率（仿真时间） | 说明 |
-|---|---|---|---|
-| `/clock` | rosgraph_msgs/Clock | 60 Hz | 仿真时间，Nav2 需 `use_sim_time:=true` |
-| `/odom` | nav_msgs/Odometry | 30 Hz | 真值位姿 `odom -> base_link` |
-| `/tf`, `/tf_static` | tf2_msgs/TFMessage | 30 Hz / latched | `odom->base_link`；`base_link->laser`、`base_link->camera_optical_frame` |
-| `/scan` | sensor_msgs/LaserScan | 10 Hz | PhysX raycast，360 线，0.15–25 m，安装点 `(0.026, 0, 0.45)`，已过滤自车 |
-| `/camera/color/image_raw` | sensor_msgs/Image | 15 Hz | rgb8 640×360 |
-| `/camera/depth/image_rect_raw` | sensor_msgs/Image | 15 Hz | 32FC1，米 |
-| `/camera/{color,depth}/camera_info` | sensor_msgs/CameraInfo | 15 Hz | fx=fy≈549.75，cx=320，cy=180 |
-| `/cmd_vel` | geometry_msgs/Twist | 订阅 | 0.5 s 仿真时间无新指令自动停车 |
-| `/reset` | std_srvs/Trigger | 服务 | 瞬移回出生点并清零速度（任务重置） |
-
-实际墙钟频率约为上表 ×0.35（headless 渲染限制）。桥接手动管理 rclpy（`spin_once`），不依赖 ROS 2 Jazzy 系统环境。
-
-Nav2 基线（宿主机 `ros:jazzy` 容器 + Nav2 + SLAM Toolbox 的安装、建图、第一个目标点）见 `docs/nav2_container.md`；参数在 `configs/nav2/`。
-自动建图行驶用 `scripts/map_drive.sh`（里程计闭环、按仿真时间计，前向 0.8 m 自动中止）；存图可用 `scripts/save_map.sh`（直接订阅 `/map`，不需要宿主机 Nav2 容器）。
-阶段 3 批量评测用 `scripts/eval_nav2.sh --tasks configs/tasks/baseline_tasks.json`（逐任务 `/reset` → 重发 `/initialpose` → `NavigateToPose`）；运行中单独重初始化定位用 `scripts/amcl_reinit.sh`。
-
-## 阶段 5：果园场景（AgileX Ranger Mini 4WS）
-
-场景来自用户提供的 `orchard_package_20261028_101939.zip`，解压在 `assets/orchard/`；
-`orchard_nav.usda` 是包装层（禁用原场景自带的 Ranger Mini / 机械臂 / 采摘物理，机器人由桥接重新 spawn）。
-
-```bash
-# 果园 + Ranger Mini（脚本自动直行/转弯冒烟，30 s 仿真时间）
-scripts/step2_run.sh --robot ranger --autodrive --headless --duration 30
-
-# 实时画面
-scripts/step2_run.sh --robot ranger --livestream 2
-```
-
-| 项 | 值 |
-|---|---|
-| 出生点 | `(0.5, 0.5, 0.31)`，朝世界 +X |
-| 底盘 | 46 kg，4 轮 4WS（4 转向关节 + 4 轮），轮半径 0.09 m，轴距 0.50 m，轮距 0.39 m |
-| 树 | 3 棵，树干在 (2.93 / 5.43 / 7.93, 2.11)，树冠 y 0.59–3.64、冠底 z≈0.87 m |
-| 雷达 | 装 base+0.35 m（离地约 0.665 m），只能扫到树干（树冠在头顶上方） |
-
-要点：
-
-- **4WS 控制**：Ranger 是四轮转向底盘，转向锁直 + 差速在原地转几乎转不动（等向摩擦下只有 ~12% 的 w）。
-  桥接内置 4WS 逆解（每轮转角 `atan2(w·x, v−w·y)` + 沿轮向轮速）和转向限位 ±117° 的**可行域投影**：
-  所需角度超限时沿车身 x 平移 ICR（`v' = w·d`），用 ~5 cm/s 的微小前向漂移换取原地旋转，
-  1 s 内约 86% 的 w 能跟踪上。Nav2 侧仍按差速模型（DiffDrive MPPI）配置。
-  `|w| < 0.01 rad/s` 按直线处理（微小 w 不做投影，否则 `d=v/w` 会被放大失控）。
-- **树干碰撞**：原场景的树只有 z≥1.0 m 的树枝胶囊碰撞体，树干完全没有碰撞（雷达扫不到、车能穿树）。
-  桥接启动时补 3 个静态圆柱（`configs/step5_config.py:add_trunk_colliders`，半径 0.10 m、高 2 m、视觉不可见）。
-- **建图**：`scripts/map_drive.sh --route orchard`（绕树排走 10.5×4 m 矩形）。
-  容器内离线建图工具 `scripts/build_map.sh --out maps/orchard --duration 95`（订阅 `/scan`+`/odom`
-  反投影 log-odds，不依赖宿主机 Nav2 容器），已产出 `maps/orchard.pgm|yaml`。
-  宿主机 `slam_toolbox` 路线仍可用（参数同 `configs/nav2/mapper_params_online_async.yaml`）。
-- **Nav2**：`configs/nav2/nav2_orchard.yaml`（AMCL 初值 `(0.5, 0.5, yaw=0)`，其余同仓库基线）；
-  任务集 `configs/tasks/orchard_tasks.json`（5 个任务，`spawn: [0.5, 0.5]`）：
-  ```bash
-  # 宿主机 nav2 容器内
-  ros2 launch nav2_bringup bringup_launch.py use_sim_time:=true \
-    map:=/workspace/nav-platform/maps/orchard.yaml \
-    params_file:=/workspace/nav-platform/configs/nav2/nav2_orchard.yaml
-  # Isaac 容器内批量评测
-  scripts/eval_nav2.sh --tasks configs/tasks/orchard_tasks.json
-  ```
-  基线结果 5/5 succeeded（`data/eval_20261111_120320.json`）：仿真耗时 0–29 s，
-  终点误差 ≤ 0.27 m，`amcl_err` ≤ 0.30 m。
-- **已知限制**：4WS 倒车弧线与原地旋转受转向限位约束，桥接会投影到最近的可行指令（有损，倒车半径
-  小时会被压成近似原地转）；树冠没有碰撞体（树枝胶囊从冠底 0.87 m 起，车顶 ~0.63 m 可从冠下通过）。
-
-## 阶段 6：VLA 最小闭环（单相机 / 果园与田间）
-
-当前基线用**冻结的 Qwen3-VL-2B**编码前视 RGB 和指令，经轻量动作头输出十个局部路点及 Stop 概率。Nav2 与中心线专家均可用于示范采集。下面是原果园基线的入口，成对示范、Stop 标签与固定控制器对照见[实验记录](docs/research/EXPERIMENTS.md)。
-
-```bash
-# 前置：桥接运行；宿主机 Nav2 bringup 用 maps/orchard.yaml
-# 1) 采集（6 任务 × 5 轮；连续任务 + 目标抖动）
-scripts/collect_episodes.sh --tasks configs/tasks/orchard_approach.json \
-  --out data/episodes/orchard --repeat 5 --continuous --goal-jitter 0.15
-
-# 2) 离线缓存 Qwen3-VL-2B 特征（一次性，约 10 fps；不需要场景/ROS）
-scripts/extract_vlm_features.sh --data data/episodes
-
-# 3) 训练轻量动作头（只读特征缓存）
-scripts/train_vla_qwen.sh --data data/episodes/orchard --episodes-root data/episodes \
-  --out runs/vla_qwen_orchard --epochs 30
-
-# 4) 评测：停掉 Nav2，桥接保持运行；ROS_DOMAIN_ID 必须与桥接一致
-ROS_DOMAIN_ID=43 scripts/vla_policy_qwen.sh --ckpt runs/vla_qwen_orchard/best.pt --verbose
-ROS_DOMAIN_ID=43 scripts/eval_vla.sh --tasks configs/tasks/orchard_approach.json
-```
-
-基本策略使用前视 RGB、指令和速度，融合头配置还可使用扫描特征。动作头输出 10 个间隔 0.5 s 的路点与停车概率，跟踪器再生成 `(v, ω)`。旧 ResNet18 + MiniLM 的采集与评测协议见[最小闭环记录](docs/VLA最小闭环.md)。
-
-手动跑完想看轨迹和横向偏差：
-
-```bash
-ROS_DOMAIN_ID=43 scripts/record_vla_run.sh --tag f0      # 发指令前起，跑完 Ctrl-C
-scripts/plot_vla_run.sh --csv data/vla_runs/run_*.csv \
-  --tasks configs/tasks/generated/field_train.json --layout field_s000
-```
-
-也可以直接画 `eval_vla` 的 JSON 或桥接日志，完整说明见 [`docs/Qwen-VLA使用手册.md`](docs/Qwen-VLA使用手册.md) §9。
-
-## 远程运行说明
-
-实时看画面用 Isaac Sim WebRTC Streaming Client（原生客户端），服务端启动：
-
-```bash
-scripts/step2_run.sh --livestream 2 --kit_args \
-  "--/app/window/width=1280 --/app/window/height=720 \
-   --/exts/omni.kit.livestream.app/primaryStream/publicIp=<宿主机/Tailscale IP>"
-```
-
-客户端填：Server = IP（**不要带端口**），Signal 49100，Stream 47998，Resolution 1280×720
-（8210/8211 是 Docker Compose web viewer 的端口，Isaac Sim 6 的原生流不监听）。
-
-已知坑：客户端分辨率必须与服务端 `--/app/window/width/height` 一致。实测窗口设 1920×1080 时
-StreamSDK 在启动阶段就报 `800b0000 [NVST_R_GENERIC_ERROR] Failed to create video stream 0`；
-1280×720 正常（原生客户端实际请求的就是 1280×720）。动态缩放默认关闭，改窗口大小需重启服务端。
-没有流时用 headless + 落盘图像兜底。
-
-### 黑屏根因与修复（NVENC 多卡容器 bug）
-
-驱动 ≥570 在多卡宿主机 + 只挂单卡的容器里，NVENC 初始化会向内核 RM 要**宿主机全部 GPU**
-（`NV0000_CTRL_CMD_GPU_GET_ATTACHED_IDS`，RM control 0x0201），然后对容器里不存在的
-`/dev/nvidia1-3` 做 peer-init，失败后返回 `NV_ENC_ERR_UNSUPPORTED_DEVICE`，WebRTC 因此黑屏。
-日志特征：
-
-```
-[NvEnc12VideoEncoder] Open encoding session result: NV_ENC_ERR_UNSUPPORTED_DEVICE.
-[VideoPipeline] Failed to start: Failed to start the video encoder.
-```
-
-与分辨率、X11、代理、缺库都无关（本机 4× RTX 5090，容器只挂 `/dev/nvidia0`）。
-
-修复：`tools/nvenc_fix/` 下自写的 LD_PRELOAD 垫片 `libnvidia_gpu_filter.so`
-（源码 `nvidia_gpu_filter.c`，只把 RM 返回的 GPU 列表裁成容器里真实存在的 `/dev/nvidiaN`，
-映射经 `gpuId` 里的 PCI bus → `/proc/driver/nvidia/gpus/*/information` 的 Device Minor）。
-`scripts/step2_run.sh` 检测到该 `.so` 时会自动 `LD_PRELOAD`。调试验证：
-
-```bash
-cd tools/nvenc_fix
-# nvenc_probe 需要 CUDA 头（可用 /isaac-sim/extscache/omni.rtx.spg-*/deps/cuda/include）
-# 和 FFmpeg nv-codec-headers 的 nvEncodeAPI.h（n12.2.72.0，驱动 595 不支持 13.x 头）
-./nvenc_probe                                          # -> 2 UNSUPPORTED_DEVICE
-LD_PRELOAD=$PWD/libnvidia_gpu_filter.so ./nvenc_probe  # -> 0 SUCCESS
-```
-
-## 目录
-
-```
-configs/      场景与车辆参数（step1_config.py、step2_config.py、scene.py）；configs/nav2/ 为 Nav2 与 SLAM 参数
-scripts/      fetch_assets.py、step1_teleop.py、step2_ros2_bridge.py + step2_run.sh、ros2_probe.py + probe_ros2.sh、map_drive.py + map_drive.sh、save_map.py + save_map.sh、eval_nav2.py + eval_nav2.sh、nav2_goal.py + nav2_goal.sh、amcl_reinit.py + amcl_reinit.sh
-tools/        nvenc_fix/（NVENC 多卡容器 bug 的 LD_PRELOAD 垫片与验证探针）
-docs/         baseline_guide.md（完整基线指南）、操作指令手册.md（命令速查与详细教程）、Qwen-VLA使用手册.md（产物/指令/串流/闭环/评测完整用法）、nav2_container.md（Nav2 容器安装、建图、发目标点）、架构规划_VLA导航.md（系统架构与里程碑）、论文算法移植指南.md（VLA/VLN 迁移方法）、VLA最小闭环.md（单相机 VLA 采集/训练/闭环评测）、架构与泛化路线图.md（模块职责、训练/推理现状、跨场景泛化与扩展优先级）、Qwen3-VL-2B基线接入方案.md（预训练主干接入与实测）
-maps/         SLAM 地图输出（warehouse.yaml/pgm）
-assets/mirror/  本地镜像的 Isaac 资产
-data/         本地运行输出（原始数据、特征缓存、诊断和评测）
-docs/research/ 实验流程、数据索引和纳入 Git 的结果摘要
-agri_scene_generator/  场景生成器、配置、资产与验收说明
-logs/         运行日志
-env/          版本快照
-```
-
-## 已知限制
-
-- 容器网络走 `127.0.0.1:7891` 代理，Kit 的 omni.client 不认这个代理，**任何远程 USD 都会挂起**。所以资产必须走本地镜像（`scripts/fetch_assets.py`）。
-- 传感器/相机必须挂在刚体 prim（`chassis_link`）下；挂到 articulation 根 prim（`/NovaCarter`）会得到静止视角。
-- headless 下必须给 `SimulationCfg` 设 `enable_scene_query_support=True`（默认 False，GUI 下才会强制打开），否则 PhysX raycast 永远返回空，`/scan` 全是 inf。
-- `robot.data.root_pose_w` 的四元数实测顺序是 `(x, y, z, w)`，直接给 ROS 用，不需要重排。
-- 给 ROS 2 消息字段赋值必须用原生 `float`；numpy 标量会让 geometry_msgs 的 C 扩展断言崩溃。
-- Nova Carter 的轮半径 0.14 m、轮距 0.4132 m（drive 轮在 USD 里 y=±0.2066 m，caster 是被动轮）。轮距用错会让转向速度整体偏 1.4 倍，表现为 Nav2 原地打转、报成功却走偏；桥接只给 `joint_wheel_left/right` 下发速度，别把 `joint_caster_*` 也算进去。轮子执行器阻尼用 1e6 保持 USD 原厂的紧跟踪。
-- 当前 Isaac Sim 是 RC 构建；若出现黑屏、相机不出图、渲染异常，换成正式版 `6.0.1.0` 即可，IsaacLab 3.0 不需要动。
+~~~bash
+/isaac-sim/python.sh -m unittest discover -s tests
+~~~
