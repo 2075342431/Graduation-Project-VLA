@@ -5,7 +5,8 @@ Qwen3-VL 权重缓存、既有果园场景和历史 HDF5。实验使用以下 ch
 脚本版本。使用新目录以保留历史回合。仿真域 161 和 162 需空闲。
 
     prior="$PWD/scripts/research/control_aware_waypoints"
-    out=$(realpath "$(mktemp -d data/qa/control_aware_waypoints_repro_XXXXXXXX)")
+    umask 022
+    out=$(python3 scripts/new_experiment_dir.py control_aware_waypoints_repro_)
     cp "$prior"/{train_t1.sh,train_t3.sh,run_t1.sh,run_t3.sh,eval_t1.py,eval_t3.py,audit_t1.py,probe_geometry.py,audit_t3.sh,summarize.py,render_recheck.py,make_report.py} "$out/"
 
     bash "$out/train_t1.sh" "$out"

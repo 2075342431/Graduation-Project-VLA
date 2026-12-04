@@ -13,6 +13,7 @@ import fcntl
 import tempfile
 import io
 import json
+import os
 import sys
 import time
 from datetime import datetime
@@ -72,6 +73,7 @@ def write_manifest(out_root, entry):
             try:
                 json.dump(data, pending, ensure_ascii=False, indent=2)
                 pending.flush()
+                os.fchmod(pending.fileno(), 0o644)
                 temp.replace(path)
             finally:
                 temp.unlink(missing_ok=True)
@@ -167,6 +169,7 @@ def main():
                 for key, value in attrs.items():
                     if value is not None:
                         f.attrs[key] = value
+            os.fchmod(pending.fileno(), 0o644)
             # A concurrent writer cannot replace an existing artifact implicitly.
             if args.overwrite and dst.exists():
                 with h5py.File(dst, "r") as previous, h5py.File(ep_path, "r") as src:

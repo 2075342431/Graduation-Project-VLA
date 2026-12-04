@@ -17,6 +17,7 @@ import h5py
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 
+from scripts.new_experiment_dir import create_experiment_dir
 from vla.data.orchard_baseline import OrchardPlan, fingerprint, json_bytes, load_json
 
 
@@ -35,6 +36,7 @@ def atomic_json(path, value):
         try:
             file.write(json_bytes(value))
             file.flush()
+            os.fchmod(file.fileno(), 0o644)
             os.fsync(file.fileno())
             temp.replace(path)
         finally:
@@ -100,6 +102,7 @@ class Dataset:
                         shutil.copyfile(path, temporary)
                         if fingerprint(temporary) != digest:
                             raise RuntimeError(f"导入期间原文件发生改变 {path}")
+                        temporary.chmod(0o644)
                         temporary.replace(destination)
                     finally:
                         temporary.unlink(missing_ok=True)
@@ -196,7 +199,7 @@ class Dataset:
                      "bash", __file__, "--config", str(args.config), "--root", str(self.root), "_verify"],
                     env=env, cwd=ROOT, check=True,
                 )
-                run = Path(tempfile.mkdtemp(prefix="acquisition-", dir=runs))
+                run = create_experiment_dir(runs, "acquisition-")
                 document, metadata = self.plan.collection_documents(slots)
                 atomic_json(run / "tasks.json", document)
                 atomic_json(run / "metadata.json", metadata)
