@@ -40,15 +40,20 @@ def load_sample(path: Path):
             raise ValueError(f"actions shape must be (8, 4), got {actions.shape}")
         if camera_names != ("front", "left", "right", "rear"):
             raise ValueError(f"camera order must be front,left,right,rear; got {camera_names}")
-        if validity.tolist() != [True, False, False, False]:
+        if validity.shape != (4,) or not bool(validity[0]):
             raise ValueError(
-                "the current OmniVLA smoke adapter requires a front-only sample; "
-                f"got validity {validity.tolist()}")
+                "the current OmniVLA smoke adapter requires a valid front camera "
+                f"and four masks; got validity {validity.tolist()}")
+        for index, camera in enumerate(camera_names):
+            raw = np.asarray(archive[f"current_{camera}_jpeg"])
+            if bool(validity[index]) and raw.size == 0:
+                raise ValueError(
+                    f"camera {camera} is marked valid but current JPEG is empty")
         current = Image.open(__import__("io").BytesIO(archive["current_front_jpeg"].tobytes())).convert("RGB")
         target = Image.open(__import__("io").BytesIO(archive["target_front_jpeg"].tobytes())).convert("RGB")
     if not np.isfinite(goal_pose).all() or not np.isfinite(actions).all():
         raise ValueError("sample contains non-finite values")
-    return instruction, goal_pose, actions, current, target
+    return instruction, goal_pose, actions, current, target, validity.tolist(), camera_names
 
 
 def main() -> int:
@@ -62,7 +67,7 @@ def main() -> int:
     if args.steps <= 0:
         raise ValueError("--steps must be positive")
 
-    instruction, goal_pose, labels, current, target = load_sample(args.sample)
+    instruction, goal_pose, labels, current, target, validity, camera_names = load_sample(args.sample)
     r.satellite = False
     r.pose_goal = False
     r.image_goal = True
@@ -131,7 +136,12 @@ def main() -> int:
         "instruction": instruction,
         "goal_pose_shape": list(goal_pose.shape),
         "actions_shape": list(labels.shape),
-        "camera_validity": {"front": True, "left": False, "right": False, "rear": False},
+        "camera_validity": {
+            camera: bool(validity[index])
+            for index, camera in enumerate(camera_names)
+        },
+        "consumed_cameras": {"current": ["front"], "target": ["front"]},
+        "carried_but_not_consumed": ["left", "right", "rear"],
         "model": str(cfg.vla_path),
         "trainable_parameters": int(sum(parameter.numel() for parameter in trainable)),
         "history": history,

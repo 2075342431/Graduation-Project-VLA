@@ -56,3 +56,9 @@ HF_HUB_OFFLINE=1 miniconda3/envs/omnivla/bin/python -u v4_train.py --train-dir /
 ```
 
 `--allow-shared-layout` 只用于本轮 V8 A 同布局的工程冒烟；正式训练必须去掉它，并按独立布局隔离 train/val/test。2026-12-18 的远端冒烟结果是 40 条训练、8 条验证、2 轮，验证 L1 0.8789 → 0.7977，输出 `best.pt`、`last.pt` 和 `metrics.json`。
+
+### 四相机采集入口与 v4_smoke 更新
+
+远端采集器现在支持 `--four-cameras`，在保留 V8/AgriGen 任务逻辑的基础上写出 `camera_{left,right,rear}_jpeg/valid` 和 `v4.episode.v1` 元数据。无效侧视槽位因远端 h5py 空变长字节段错误写 1 字节占位，读取与导出时由 mask 排除。
+
+`v4_smoke.py` 现在接受任意有效的四相机掩码，只要前视为真且有效相机带真实 JPEG；报告会列出四路 mask，并明确写出 `consumed_cameras` 为 `current_front`/`target_front`，左右后为 `carried_but_not_consumed`。2026-12-18 用一条 29 帧四相机短采样本完成 1 步真实前向/反向冒烟（loss 0.5704、grad_norm 1.1363、梯度有限）；该轨迹因采集超时 `success=0`，只用于接口验证。

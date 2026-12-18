@@ -189,6 +189,20 @@ class OmnivlaContractTests(unittest.TestCase):
             self.assertNotIn("current_rear", images)
             self.assertNotIn("target_rear", images)
 
+    def test_invalid_camera_placeholder_is_not_exported(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            source = Path(tmp) / "episode.h5"
+            bundle = Path(tmp) / "sample.npz"
+            make_episode(source)
+            with h5py.File(source, "a") as f:
+                f["camera_rear_jpeg"][0] = np.array([0], dtype=np.uint8)
+                f["camera_rear_valid"][0] = 0
+            sample = build_omnivla_samples(source, frame_indices=[0])[0]
+            export_omnivla_sample_npz(sample, bundle)
+            loaded, images = load_omnivla_sample_npz(bundle)
+            self.assertFalse(loaded.camera_validity["rear"])
+            self.assertNotIn("current_rear", images)
+
     def test_batch_validator_detects_episode_split_leakage(self):
         with tempfile.TemporaryDirectory() as tmp:
             source = Path(tmp) / "episode.h5"

@@ -234,6 +234,8 @@ env/          版本快照
 
 ## 已知限制
 
+- V4 四相机采集：`scripts/collect_episodes.py --four-cameras` 会同时订阅前视和左/右/后三路 `/camera/{name}/color/image_raw`，按仿真时间戳对齐并写入 `camera_{name}_jpeg/valid`。当前 OmniVLA 适配器仍只消费 `current_front` 与 `target_front`，左右后作为契约保留数据。2026-12-18 已在远端 V8 A 场景完成 29 帧四相机短采和 1 步 OmniVLA 冒烟；该短轨迹状态为 timeout，仅验证接口。
+
 - 容器网络走 `127.0.0.1:7891` 代理，Kit 的 omni.client 不认这个代理，**任何远程 USD 都会挂起**。所以资产必须走本地镜像（`scripts/fetch_assets.py`）。
 - 传感器/相机必须挂在刚体 prim（`chassis_link`）下；挂到 articulation 根 prim（`/NovaCarter`）会得到静止视角。
 - headless 下必须给 `SimulationCfg` 设 `enable_scene_query_support=True`（默认 False，GUI 下才会强制打开），否则 PhysX raycast 永远返回空，`/scan` 全是 inf。

@@ -40,6 +40,17 @@ from sensor_msgs.msg import CameraInfo, Image, LaserScan
 from std_msgs.msg import Float64MultiArray, String
 from std_srvs.srv import Trigger
 
+ROOT = Path(__file__).resolve().parents[1]
+import sys
+sys.path.insert(0, str(ROOT))
+
+from vla.data.episode_contract import apply_episode_schema  # noqa: E402
+
+SIDE_CAMERAS = ("left", "right", "rear")
+
+from agri_task_runtime import REFINED_V2, PhysicsMonitor, TaskScore, agri_tasks
+from episode_start import EpisodeStart, offset_spawn
+
 STATUS_NAMES = {
     GoalStatus.STATUS_SUCCEEDED: "succeeded",
     GoalStatus.STATUS_ABORTED: "aborted",
@@ -53,6 +64,26 @@ def stamp_s(msg):
 
 def yaw_from_quat(q):
     return math.atan2(2 * (q.w * q.z + q.x * q.y), 1 - 2 * (q.y * q.y + q.z * q.z))
+
+
+def path_errors(centerline, x, y, yaw):
+    """最近路径段的有符号横向误差（左正）与航向误差。"""
+    pts = [(float(px), float(py)) for px, py in centerline]
+    best = (float("inf"), 0.0, 0.0)
+    for (x0, y0), (x1, y1) in zip(pts[:-1], pts[1:]):
+        dx, dy = x1 - x0, y1 - y0
+        d2 = dx * dx + dy * dy
+        if d2 < 1e-9:
+            continue
+        a = max(0.0, min(1.0, ((x - x0) * dx + (y - y0) * dy) / d2))
+        px, py = x0 + a * dx, y0 + a * dy
+        dist = math.hypot(x - px, y - py)
+        if dist < best[0]:
+            seg_yaw = math.atan2(dy, dx)
+            cte = -(x - px) * math.sin(seg_yaw) + (y - py) * math.cos(seg_yaw)
+            heading = (yaw - seg_yaw + math.pi) % (2.0 * math.pi) - math.pi
+            best = (dist, cte, heading)
+    return best
 
 
 def image_to_bgr(msg):
@@ -93,17 +124,23 @@ class Episode:
     """单条 episode 的内存缓冲与 HDF5 落盘。"""
 
     def __init__(self, task, out_dir, fps, store_scan=True, store_depth=False,
-                 depth_scale_mm=1):
+                 depth_scale_mm=1, four_cameras=False, side_camera_max_dt=0.20):
         self.task = task
         self.out_dir = Path(out_dir)
         self.fps = float(fps)
         self.store_scan = bool(store_scan)
         self._depth_enabled = bool(store_depth)
         self.depth_scale_mm = depth_scale_mm
+        self.four_cameras = bool(four_cameras)
+        self.side_camera_max_dt = float(side_camera_max_dt)
 
         self.goal = None
         self.t = []
         self.rgb_jpeg = []
+        self.camera_valid = []
+        self.side_jpegs = {camera: [] for camera in SIDE_CAMERAS}
+        self.side_valid = {camera: [] for camera in SIDE_CAMERAS}
+        self.pending_sides = {}
         self.depth_png = []
         self.depth_valid = []
         self.goal_ego = []
@@ -138,6 +175,14 @@ class Episode:
 
         self.t.append(t)
         self.rgb_jpeg.append(jpeg_encode(image_to_bgr(msg), 88))
+        self.camera_valid.append(1)
+        for camera in SIDE_CAMERAS:
+            self.side_jpegs[camera].append(b"")
+            self.side_valid[camera].append(0)
+            pending = self.pending_sides.pop(camera, None)
+            if pending is not None and abs(pending[0] - t) <= self.side_camera_max_dt:
+                self.side_jpegs[camera][-1] = pending[1]
+                self.side_valid[camera][-1] = 1
         _, x, y, yaw, _, _ = self.latest_odom
         dx, dy = self.goal[0] - x, self.goal[1] - y
         c, s = math.cos(-yaw), math.sin(-yaw)
@@ -156,6 +201,22 @@ class Episode:
         elif self.depth_png is not None and self._depth_enabled:
             self.depth_png.append(_BLANK_PNG)
             self.depth_valid.append(0)
+        return True
+
+    def add_camera(self, camera, msg):
+        if camera not in SIDE_CAMERAS:
+            return False
+        stamp = stamp_s(msg)
+        encoded = jpeg_encode(image_to_bgr(msg), 88)
+        self.pending_sides[camera] = (stamp, encoded)
+        if not self.t:
+            return False
+        times = np.asarray(self.t, dtype=np.float64)
+        index = int(np.argmin(np.abs(times - stamp)))
+        if abs(float(times[index]) - stamp) > self.side_camera_max_dt:
+            return False
+        self.side_jpegs[camera][index] = encoded
+        self.side_valid[camera][index] = 1
         return True
 
     def add_depth(self, msg):
@@ -198,6 +259,7 @@ class Episode:
 
         with h5py.File(path, "w") as f:
             a = f.attrs
+            apply_episode_schema(f)
             a["instruction"] = self.task.get("instruction", self.task["name"])
             a["instruction_zh"] = self.task.get("instruction_zh", "")
             a["task_name"] = self.task["name"]
@@ -206,14 +268,29 @@ class Episode:
             a["scene"] = self.task.get("scene", "orchard")
             a["scene_family"] = self.task.get("scene", "orchard")
             a["layout_id"] = self.task.get("layout_id", "")
+            for key in ("scene_id", "base_layout_id", "lane_id", "plant_id", "parking_zone_id"):
+                if key in self.task:
+                    a[key] = self.task[key]
+            if "agri_score" in self.task:
+                a["agri_score"] = json.dumps(self.task["agri_score"], ensure_ascii=False)
             a["layout_json"] = self.task.get("layout_json", "")
             a["layout_seed"] = int(self.task.get("layout_seed", -1))
             a["lighting_id"] = self.task.get("lighting_id", "")
             a["split"] = self.task.get("split", "")
             a["trajectory_id"] = self.task.get("trajectory_id", self.task["name"])
             a["instruction_template_id"] = self.task.get("instruction_template_id", "")
+            a["instruction_variant_index"] = int(self.task.get("instruction_variant_index", -1))
+            a["lateral_offset"] = float(self.task.get("lateral_offset", 0.0))
+            a["yaw_offset"] = float(self.task.get("yaw_offset", 0.0))
+            a["path_offset"] = float(self.task.get("path_offset", 0.0))
+            a["target_speed"] = float(self.task.get("target_speed", 0.0))
+            a["offset_hold"] = float(self.task.get("offset_hold", 0.0))
+            a["offset_blend"] = float(self.task.get("offset_blend", 0.0))
             a["success"] = int(bool(success))
             a["status"] = status
+            for key in ("task_protocol", "baseline_task", "supervision_end_sim", "termination_reason"):
+                if key in self.task:
+                    a[key] = self.task[key]
             a["fps"] = self.fps
             a["sim_start"] = float(ts[0])
             a["sim_end"] = float(ts[-1])
@@ -239,6 +316,22 @@ class Episode:
             d = f.create_dataset("rgb_jpeg", (len(self.rgb_jpeg),), dtype=vlen)
             for i, b in enumerate(self.rgb_jpeg):
                 d[i] = b
+            f.create_dataset("camera_valid", data=np.asarray(self.camera_valid, dtype=np.uint8))
+            for camera in SIDE_CAMERAS:
+                jpegs = self.side_jpegs[camera]
+                valid = self.side_valid[camera]
+                if not self.four_cameras or len(jpegs) != len(self.t):
+                    jpegs = [b"" for _ in range(len(self.t))]
+                    valid = [0 for _ in range(len(self.t))]
+                d = f.create_dataset("camera_" + camera + "_jpeg", (len(jpegs),), dtype=vlen)
+                for i, b in enumerate(jpegs):
+                    # Some pinned h5py wheels segfault on empty vlen payloads.
+                    # Invalid frames are excluded by the validity mask.
+                    if len(b) == 0:
+                        d[i] = np.zeros(1, dtype=np.uint8)
+                    else:
+                        d[i] = np.frombuffer(b, dtype=np.uint8)
+                f.create_dataset("camera_" + camera + "_valid", data=np.asarray(valid, dtype=np.uint8))
             if self.depth_png:
                 d = f.create_dataset("depth_png", (len(self.depth_png),), dtype=vlen)
                 for i, b in enumerate(self.depth_png):
@@ -246,11 +339,22 @@ class Episode:
                 f.create_dataset("depth_valid", data=np.asarray(self.depth_valid, dtype=np.uint8))
                 f.attrs["depth_scale_mm"] = self.depth_scale_mm
 
+            cl = self.task.get("centerline") or []
+            cte = np.full((len(odom_at_img),), np.nan, dtype=np.float32)
+            herr = np.full((len(odom_at_img),), np.nan, dtype=np.float32)
+            if cl:
+                for k, row in enumerate(odom_at_img):
+                    if abs(row[0]) > 1e-9 or abs(row[1]) > 1e-9:
+                        _, cte[k], herr[k] = path_errors(cl, row[0], row[1], row[2])
+            f.create_dataset("cte", data=cte)
+            f.create_dataset("heading_err", data=herr)
             f.create_dataset("goal_ego", data=goal_ego, compression="gzip", compression_opts=4)
             f.create_dataset("odom_at_img", data=odom_at_img, compression="gzip", compression_opts=4)
             f.create_dataset("cmd_at_img", data=cmd_at_img, compression="gzip", compression_opts=4)
             f.create_dataset("odom", data=odom, compression="gzip", compression_opts=4)
             f.create_dataset("cmd", data=cmd, compression="gzip", compression_opts=4)
+            f.create_dataset("cmd_valid", data=np.ones(len(self.t), dtype=np.uint8))
+            f.create_dataset("odom_valid", data=np.ones(len(self.t), dtype=np.uint8))
             if self.store_scan:
                 f.create_dataset("scan", data=np.asarray(self.scan, dtype=np.float32),
                                  compression="gzip", compression_opts=4)
@@ -266,9 +370,17 @@ class Collector(Node):
         self.cam_info = None
         self.goal = None
         self._latest_scan_ranges = None
+        self.physics = PhysicsMonitor()
+        self.create_subscription(String, "/agri/physics", self.physics.receive, 20)
 
         self.create_subscription(Image, "/camera/color/image_raw",
                                  self.on_image, qos_profile_sensor_data)
+        if getattr(args, "four_cameras", False):
+            for camera in SIDE_CAMERAS:
+                self.create_subscription(
+                    Image, "/camera/" + camera + "/color/image_raw",
+                    lambda msg, name=camera: self.on_side_image(name, msg),
+                    qos_profile_sensor_data)
         if args.depth:
             self.create_subscription(Image, "/camera/depth/image_rect_raw",
                                      self.on_depth, qos_profile_sensor_data)
@@ -292,6 +404,25 @@ class Collector(Node):
         self.out_dir = Path(args.out)
         self.out_dir.mkdir(parents=True, exist_ok=True)
         self.summary_path = self.out_dir / "summary.json"
+        self.episode_start = None
+
+    def confirm_start(self, task, lateral, yaw_offset):
+        if self.episode_start is None:
+            self.episode_start = EpisodeStart(self)
+        self.rec = self.goal = None
+        self._cmd_v = self._cmd_w = 0.0
+        self.cmd_pub.publish(Twist())
+        return self.episode_start.confirm(task, offset_spawn(task["spawn"], lateral, yaw_offset),
+                                          lambda: self.latest_odom)
+
+    def record_initialization_failure(self, task, reason):
+        summary = json.loads(self.summary_path.read_text()) if self.summary_path.exists() else {"episodes": []}
+        summary.setdefault("initialization_failures", []).append({
+            "task": task["name"], "task_protocol": task["task_protocol"], "reason": reason,
+            "lateral_offset": task["lateral_offset"], "yaw_offset": task["yaw_offset"],
+        })
+        self.summary_path.write_text(json.dumps(summary, indent=2, ensure_ascii=False))
+        print(f"collect: 初始化失败 {task['name']}: {reason}", flush=True)
 
     # ---------- callbacks ----------
     def on_odom(self, m):
@@ -321,6 +452,10 @@ class Collector(Node):
     def on_image(self, m):
         if self.rec is not None:
             self.rec.add_image(m)
+
+    def on_side_image(self, camera, m):
+        if self.rec is not None:
+            self.rec.add_camera(camera, m)
 
     def on_depth(self, m):
         if self.rec is not None:
@@ -361,8 +496,14 @@ class Collector(Node):
             self.spin_until(lambda: False, 0.2, wall_guard=8.0)
         return True
 
-    def reset_and_seed(self, spawn):
+    def reset_and_seed(self, spawn, lateral=0.0, yaw_offset=0.0, strict=False):
         spawn = list(spawn) + [0.0] * (3 - len(spawn))
+        if abs(lateral) > 1e-6 or abs(yaw_offset) > 1e-6:
+            # 正 lateral = 车头方向左侧；用于生成偏移后自己回正的数据。
+            yaw = float(spawn[2])
+            spawn[0] += -math.sin(yaw) * lateral
+            spawn[1] += math.cos(yaw) * lateral
+            spawn[2] += yaw_offset
         if self.reset_pose_pub.get_subscription_count() > 0:
             msg = Float64MultiArray()
             msg.data = [float(spawn[0]), float(spawn[1]), float(spawn[2])]
@@ -376,10 +517,13 @@ class Collector(Node):
             fut = self.reset_cli.call_async(Trigger.Request())
             if not self.spin_until(lambda: fut.done(), 5.0, wall_guard=15.0):
                 return False
-        self.spin_until(
+        arrived = self.spin_until(
             lambda: self.latest_odom is not None and
-            math.hypot(self.latest_odom[1] - spawn[0], self.latest_odom[2] - spawn[1]) < 0.6,
+            math.hypot(self.latest_odom[1] - spawn[0], self.latest_odom[2] - spawn[1]) < (0.30 if strict else 0.60)
+            and (not strict or abs(math.remainder(self.latest_odom[3] - spawn[2], math.tau)) < 0.30),
             8.0, wall_guard=20.0)
+        if strict and not arrived:
+            return False
         self.spin_until(lambda: False, 1.0, wall_guard=10.0)
         self.seed_amcl()
         self.spin_until(lambda: False, 1.0, wall_guard=10.0)
@@ -399,7 +543,7 @@ class Collector(Node):
         vals = [v for v in vals if np.isfinite(v) and v > 0]
         return float(min(vals)) if vals else float("inf")
 
-    def drive_centerline(self, task, timeout):
+    def drive_centerline(self, task, timeout, score=None, contact_start=None):
         """Pure-pursuit expert along task.centerline; publishes /cmd_vel.
 
         Used when Nav2 is not available in the deployment container. The
@@ -412,19 +556,16 @@ class Collector(Node):
         is_follow = task_type.startswith("follow")
         zone_r = float(task.get("stop_zone", {}).get("radius", 0.7))
         arrive_r = 0.36 if is_stop else 0.60
+        if score:
+            arrive_r = min(0.24, 0.70 * score.radius)
         pts = task.get("centerline") or [task["spawn"][:2], task["goal"][:2]]
         pts = [(float(x), float(y)) for x, y in pts]
         if len(pts) < 2:
             return False, "empty_centerline"
         if math.hypot(pts[-1][0] - goal[0], pts[-1][1] - goal[1]) > 0.25:
             pts.append(goal)
-        # 停靠任务：从起点直接斜穿到目标点，用长距离浅角度代替终点 90° 急转；
-        # 4WS 底盘在低速大舵角下会侧滑/回弹，急转极易把车甩进垄沟
-        if is_stop:
-            gx, gy = goal
-            x0, y0 = pts[0]
-            if abs(gy - y0) > 0.15 and math.hypot(gx - x0, gy - y0) > 1.0:
-                pts = [(x0, y0), goal]
+        # 停靠任务的任务 JSON 已给出「沿垄沟到目标 x，再横向进停靠区」的 L 形中心线；
+        # 不要在这里改成起点到目标的直线，否则示范会斜穿垄沟、丢掉回正行为。
         seg = []
         cum = [0.0]
         for (x0, y0), (x1, y1) in zip(pts[:-1], pts[1:]):
@@ -460,6 +601,27 @@ class Collector(Node):
                     best = (dist, cum[i] + a * d)
             return best[1]
 
+        def normal_at(s):
+            """路径左法线：用于把跟踪目标整体平移出中线（持续偏置）。"""
+            s = max(0.0, min(total, s))
+            for i, (x0, y0, x1, y1, d) in enumerate(seg):
+                if s <= cum[i + 1] + 1e-9:
+                    return -(y1 - y0) / d, (x1 - x0) / d
+            x0, y0, x1, y1, d = seg[-1]
+            return -(y1 - y0) / d, (x1 - x0) / d
+
+        base_speed = max(0.10, float(self.args.speed))
+        path_off = float(self.args.path_offset)
+        hold_s = max(0.0, min(1.0, float(self.args.offset_hold))) * total
+        blend_len = max(0.5, float(self.args.offset_blend))
+
+        def offset_at(s):
+            # 持续偏置后在最后几米线性收回中线，给后面帧一段回正示范
+            if abs(path_off) < 1e-6:
+                return 0.0
+            a = max(0.0, min(1.0, (hold_s + blend_len - s) / blend_len))
+            return path_off * a
+
         while rclpy.ok():
             rclpy.spin_once(self, timeout_sec=0.05)
             if self.latest_odom is None:
@@ -470,11 +632,35 @@ class Collector(Node):
             s = nearest_s(x, y)
             front = self._front_min()
 
-            if is_stop and x > goal[0] + 0.70:
+            if score:
+                contacts = self.physics.count(task["scene_id"], now)
+                if contacts is not None and contacts != contact_start:
+                    self.cmd_pub.publish(Twist())
+                    return False, "obstacle_contact"
+                if score.update(self.latest_odom) and contacts is not None:
+                    self.cmd_pub.publish(Twist())
+                    return True, "succeeded"
+                if dist_goal < arrive_r or (stopped_at is not None and dist_goal <= score.radius):
+                    if task.get("task_protocol") == REFINED_V2 and task.get("baseline_task") == "T2":
+                        task.setdefault("supervision_end_sim", now)
+                        task["termination_reason"] = "recording_boundary"
+                    stopped_at = now
+                    command = Twist()
+                    if score.goal_yaw is not None:
+                        align = math.remainder(score.goal_yaw - yaw, math.tau)
+                        if abs(align) > score.heading_limit * 0.65:
+                            if front < 0.30:
+                                self.cmd_pub.publish(Twist())
+                                return False, f"obstacle_{front:.2f}"
+                            command.angular.z = max(-0.24, min(0.24, 1.2 * align))
+                    self.cmd_pub.publish(command)
+                    if now - t0 <= timeout and time.time() - w0 <= timeout * 5.0 + 60.0:
+                        continue
+            elif is_stop and x > goal[0] + 0.70:
                 self.cmd_pub.publish(Twist())
                 return False, "overshoot"
             # follow 任务按路径进度停车，避免终点附近为对准目标点而转向
-            if dist_goal < arrive_r or (is_follow and total - s < 0.50):
+            if score is None and (dist_goal < arrive_r or (is_follow and total - s < 0.50)):
                 if stopped_at is None:
                     stopped_at = now
                     stop_samples = []
@@ -506,16 +692,18 @@ class Collector(Node):
 
             # 沿（已平滑的）中心线纯跟踪；停靠任务在终点 1.2 m 内直接对准目标
             tx, ty = target_at(s + 0.9)
-            if is_stop and dist_goal < 1.2:
-                tx, ty = goal
+            off = offset_at(s + 0.9)
+            if off:
+                nx, ny = normal_at(s + 0.9)
+                tx, ty = tx + nx * off, ty + ny * off
             alpha = math.atan2(ty - y, tx - x) - yaw
             while alpha > math.pi:
                 alpha -= 2 * math.pi
             while alpha < -math.pi:
                 alpha += 2 * math.pi
             ld = max(math.hypot(tx - x, ty - y), 0.30)
-            speed = 0.28 * max(0.60, 1.0 - abs(alpha) / 1.0)
-            vcmd = float(max(0.20, min(0.32, speed)))
+            speed = base_speed * max(0.60, 1.0 - abs(alpha) / 1.0)
+            vcmd = float(max(0.70 * base_speed, min(1.15 * base_speed, speed)))
             # 4WS 在舵角快速正反切换时会侧滑甚至回弹：航向误差和角速度都先低通，
             # 并把角速度阻尼作用在滤波值上，避免把底盘速度噪声灌回舵角指令
             alpha_f += 0.35 * (alpha - alpha_f)
@@ -545,7 +733,8 @@ class Collector(Node):
         self.rec = Episode(task, self.out_dir, self.args.fps,
                            store_scan=not self.args.no_scan,
                            store_depth=self.args.depth,
-                           depth_scale_mm=1)
+                           depth_scale_mm=1,
+                           four_cameras=getattr(self.args, "four_cameras", False))
         self.rec.goal = goal
         self.rec.cam_info = self.cam_info
         if self.latest_odom is not None:
@@ -578,6 +767,7 @@ class Collector(Node):
             "lighting_id": rec.task.get("lighting_id", ""),
             "split": rec.task.get("split", ""),
             "trajectory_id": rec.task.get("trajectory_id", ""),
+            **rec.task.get("agri_score", {}),
         }
         if self.summary_path.exists():
             summary = json.loads(self.summary_path.read_text())
@@ -592,6 +782,9 @@ class Collector(Node):
 
 def load_tasks(path):
     cfg = json.loads(Path(path).read_text())
+    generated = agri_tasks(path, cfg)
+    if generated is not None:
+        return generated
     tasks = []
     for raw in cfg.get("tasks", []):
         task = dict(raw)
@@ -639,36 +832,69 @@ def self_test(out):
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--tasks", default="configs/tasks/orchard_approach.json")
+    ap.add_argument("--task-name", action="append", help="按给定顺序采集任务，可重复指定")
     ap.add_argument("--out", default="data/episodes/orchard")
     ap.add_argument("--fps", type=float, default=5.0, help="图像采样率（仿真时间）")
     ap.add_argument("--max-episodes", type=int, default=0, help="0=全部")
     ap.add_argument("--repeat", type=int, default=1, help="任务列表重复次数（增加数据量）")
+    ap.add_argument("--variant-indices", default="",
+                    help="指令同义改写索引，如 0,1（留空=轮换全部）；SimLingo 留出测试用 --variant-indices 2")
+    ap.add_argument("--lateral-offset", type=float, default=0.0,
+                    help="出生点横向偏移（米，正=车头左侧），用于采集偏移回正示范")
+    ap.add_argument("--yaw-offset", type=float, default=0.0,
+                    help="出生点朝向偏移（弧度）")
+    ap.add_argument("--speed", type=float, default=0.4,
+                    help="专家巡航速度（m/s），转弯按航向误差降到 0.7 倍")
+    ap.add_argument("--path-offset", type=float, default=0.0,
+                    help="持续跟踪偏置（米，正=左）：让车沿中线旁 offset 行驶，"
+                         "最后 --offset-blend 米线性收回，出生点默认同步偏移")
+    ap.add_argument("--offset-hold", type=float, default=0.6,
+                    help="偏置保持到的路径比例（0–1），之后开始收回中线")
+    ap.add_argument("--offset-blend", type=float, default=4.0,
+                    help="回正过渡长度（米）")
     ap.add_argument("--continuous", action="store_true",
                     help="任务之间不回出生点（从上一终点继续，起始位姿更多样）")
     ap.add_argument("--goal-jitter", type=float, default=0.0,
                     help="每个任务目标点随机偏移幅度（米），增加示范多样性")
     ap.add_argument("--depth", action="store_true", help="同时记录 16-bit PNG 深度")
+    ap.add_argument("--four-cameras", action="store_true",
+                    help="同时订阅前视以及左/右/后三个 RGB 相机并写入 Episode")
     ap.add_argument("--no-scan", action="store_true")
     ap.add_argument("--timeout", type=float, default=0.0,
                     help="覆盖任务超时（仿真秒），0=用任务文件")
     ap.add_argument("--self-test", action="store_true")
     ap.add_argument("--split", default="", help="只跑指定 split（train/val/unseen_layout）")
+    ap.add_argument("--task-type", default="", help="只跑指定任务类型，如 follow_furrow（逗号分隔可多选）")
     ap.add_argument("--layout", default="", help="只跑指定 layout_id")
     ap.add_argument("--lighting", default="",
                     help="覆盖任务里的 lighting_id（仅元数据；实际光照用桥接 --lighting）")
     ap.add_argument("--expert", choices=["nav2", "centerline"], default="nav2",
                     help="示范专家：nav2=宿主机 Nav2 action；centerline=任务中心线纯跟踪")
     args = ap.parse_args()
+    variant_pool = [int(v) for v in args.variant_indices.split(",") if v.strip()] \
+        if args.variant_indices.strip() else None
 
     if args.self_test:
         self_test(args.out)
         return 0
 
     tasks = load_tasks(args.tasks)
+    if args.task_name:
+        by_name = {task["name"]: task for task in tasks}
+        unknown = set(args.task_name) - by_name.keys()
+        if unknown:
+            ap.error(f"未知任务 {sorted(unknown)}")
+        tasks = [by_name[name] for name in args.task_name]
+    if any(task.get("scene_id") for task in tasks) and (
+            args.expert != "centerline" or args.goal_jitter or args.lighting or args.continuous):
+        ap.error("AgriGen 任务需要 --expert centerline、逐任务重置和场景固有光照与目标")
     if args.split:
         tasks = [t for t in tasks if t.get("split", "") == args.split]
     if args.layout:
         tasks = [t for t in tasks if t.get("layout_id", "") == args.layout]
+    if args.task_type.strip():
+        wanted = {x.strip() for x in args.task_type.split(",") if x.strip()}
+        tasks = [t for t in tasks if t.get("task_type", "") in wanted]
     if args.lighting:
         for t in tasks:
             t["lighting_id"] = args.lighting
@@ -687,6 +913,10 @@ def main():
 
     if not node.spin_until(lambda: node.latest_odom is not None, 10.0, wall_guard=30.0):
         print("collect: 没有 /odom（桥接在跑吗？）", flush=True)
+        for task in tasks:
+            if task.get("task_protocol") == REFINED_V2:
+                node.record_initialization_failure(dict(task, lateral_offset=args.lateral_offset,
+                                                        yaw_offset=args.yaw_offset), "no_initial_odom")
         node.destroy_node()
         rclpy.shutdown()
         return 2
@@ -703,36 +933,86 @@ def main():
     for task_i, task in enumerate(tasks):
         if args.max_episodes and saved >= args.max_episodes:
             break
-        variants = task.get("instructions")
+        variants = (task.get("instruction_variants_en")
+                    or task.get("instructions") or [])
         if variants:
             task = dict(task)
-            vi = (task_i // base_tasks) % len(variants)
+            pool = variant_pool or list(range(len(variants)))
+            vi = pool[(task_i // base_tasks) % len(pool)]
+            vi = min(vi, len(variants) - 1)
             task["instruction"] = variants[vi]
-            zh = task.get("instructions_zh")
+            task["instruction_variant_index"] = vi
+            zh = (task.get("instruction_variants_zh")
+                  or task.get("instructions_zh") or [])
             if zh and vi < len(zh):
                 task["instruction_zh"] = zh[vi]
+        task = dict(task)
+        spawn_lat = (float(args.lateral_offset) if abs(args.lateral_offset) > 1e-6
+                     else float(args.path_offset))
+        task["lateral_offset"] = spawn_lat
+        task["yaw_offset"] = float(args.yaw_offset)
+        task["path_offset"] = float(args.path_offset)
+        task["target_speed"] = float(args.speed)
+        task["offset_hold"] = float(args.offset_hold)
+        task["offset_blend"] = float(args.offset_blend)
         timeout = args.timeout or task["timeout_sim"]
         print(f"\ncollect: ==== {task['name']} -> {task['goal']} "
               f"(timeout {timeout:.0f} 仿真秒) ====", flush=True)
-        if task_i == 0 or not args.continuous:
-            if not node.reset_and_seed(task["spawn"]):
+        versioned = task.get("task_protocol") == REFINED_V2
+        if versioned:
+            reason = node.confirm_start(task, spawn_lat, args.yaw_offset)
+            if reason:
+                node.record_initialization_failure(task, reason)
+                continue
+        elif task_i == 0 or not args.continuous:
+            if not node.reset_and_seed(task["spawn"], spawn_lat, args.yaw_offset,
+                                       strict=bool(task.get("scene_id"))):
                 print("collect: reset 失败，跳过", flush=True)
                 continue
         else:
             node.spin_until(lambda: False, 1.0, wall_guard=10.0)
 
+        score = TaskScore(task) if task.get("scene_id") else None
+        contact_start = None
+        if score:
+            ready = node.spin_until(lambda: node.physics.count(task["scene_id"], node.sim_now()) is not None,
+                                    2.0, wall_guard=5.0)
+            if not ready:
+                if versioned:
+                    node.record_initialization_failure(task, "physics_scene_mismatch")
+                    continue
+                raise SystemExit(f"collect: /agri/physics 缺失或仿真场景与任务不匹配 {task['scene_id']}")
+            contact_start = node.physics.count(task["scene_id"], node.sim_now())
         node.start(task, task["goal"][:2])
         node.spin_until(lambda: node.rec is not None and len(node.rec.t) >= 3,
                         3.0, wall_guard=15.0)
 
         if args.expert == "centerline":
-            success, status_name = node.drive_centerline(task, timeout)
+            success, status_name = node.drive_centerline(task, timeout, score, contact_start)
             node.spin_until(lambda: False, 1.0, wall_guard=10.0)
+            if score:
+                end_count = node.physics.count(task["scene_id"], node.sim_now())
+                contact = None if end_count is None else end_count != contact_start
+                if contact is not False:
+                    success = False
+                    status_name = "contact_stream_missing" if contact is None else "obstacle_contact"
+                cte = [abs(path_errors(task["centerline"], *row[1:4])[1]) for row in node.rec.odom]
+                ranges = np.asarray(node.rec.scan)
+                valid_ranges = ranges[np.isfinite(ranges) & (ranges > 0)]
+                task["agri_score"] = {"scene_id": task["scene_id"], "base_layout_id": task["base_layout_id"],
+                                      "plant_id": task.get("plant_id"),
+                                      "parking_zone_id": task.get("parking_zone_id"),
+                                      "stopped_plant_id": score.stopped_plant_id,
+                                      "wrong_object": (score.stopped_plant_id is not None
+                                                       and score.stopped_plant_id != task.get("plant_id")),
+                                      "obstacle_contact": contact, "final_dist": score.error,
+                                      "min_lidar_m": float(valid_ranges.min()) if valid_ranges.size else None,
+                                      "cte_mean_abs": sum(cte) / len(cte) if cte else None}
             path = node.stop(success, status_name)
             if path is not None:
                 saved += 1
-            if not success:
-                node.reset_and_seed(task["spawn"])
+            if not success and not versioned:
+                node.reset_and_seed(task["spawn"], spawn_lat, args.yaw_offset)
             continue
 
         goal = NavigateToPose.Goal()
@@ -773,7 +1053,7 @@ def main():
         if timed_out:
             node.spin_until(lambda: False, 1.0, wall_guard=10.0)
             node.stop(False, "timeout")
-            node.reset_and_seed(task["spawn"])
+            node.reset_and_seed(task["spawn"], args.lateral_offset, args.yaw_offset)
             continue
         status = res_fut.result().status
         success = status == GoalStatus.STATUS_SUCCEEDED
@@ -782,7 +1062,7 @@ def main():
         if path is not None:
             saved += 1
         if not success:
-            node.reset_and_seed(task["spawn"])
+            node.reset_and_seed(task["spawn"], args.lateral_offset, args.yaw_offset)
 
     print(f"\ncollect: 完成，保存 {saved} 条 episode -> {node.out_dir}", flush=True)
     node.destroy_node()
