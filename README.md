@@ -10,6 +10,10 @@
 **模块职责、训练/推理现状与跨场景泛化实验矩阵见 [`docs/架构与泛化路线图.md`](docs/架构与泛化路线图.md)**（规划文档，先验证现有功能再扩展）。
 **Qwen3-VL-2B 预训练主干基线的可行性与接入方案见 [`docs/Qwen3-VL-2B基线接入方案.md`](docs/Qwen3-VL-2B基线接入方案.md)**（本机实测：单帧约 55 ms、峰值 4.0 GiB）。
 
+**V4 局部驾驶运行时见 [`docs/V4局部驾驶运行时.md`](docs/V4局部驾驶运行时.md)**（`step(observation, intent, feedback)`、动作块、独立安全 adapter 与离线回放接口；现有单相机 checkpoint 和 ROS topic 保持兼容）。
+**V4 Episode 数据契约见 [`docs/V4数据契约.md`](docs/V4数据契约.md)**（采集、特征缓存、训练与回放共用字段校验、坐标/停车标签和缓存身份检查；旧数据可兼容读取）。
+**V4 OmniVLA 训练链路见 [`docs/V4数据契约.md`](docs/V4数据契约.md)**（`v4.omnivla.sample.v1`、旧 Episode 显式迁移、按轨迹隔离切分、跨集合泄漏检查和小批量训练入口）。
+
 ## 阶段
 
 | 阶段 | 做什么 | 完成标志 | 状态 |

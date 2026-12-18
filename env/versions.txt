@@ -1,4 +1,6 @@
 # 版本快照 2026-11-10T15:03:40+08:00
+2026-12-18 V4 局部驾驶运行时初版：step(observation, intent, feedback) 输出带有效期动作块；SafetyAdapter 支持 full/observe/off，现有单相机 checkpoint 与 ROS topic 保持兼容。
+2026-12-18 V4 Episode 数据契约：schema v4.episode.v1，统一 HDF5 校验、时间/坐标/停车标签与四相机有效性掩码；特征缓存记录 source_identity 并在训练启动时核验模型/revision/预处理与源 episode。
 isaac_sim: 6.0.1-rc.7+release.42383.32955d8d.gl
 isaaclab_repo: 3.0.0
 python: 3.12.13
@@ -35,3 +37,10 @@ coworld_output: /workspace/navsim_workspace/exp/pdm_full/2026.11.16.18.20.34/
 coworld_navsim_v2: 2.2（/workspace/navsim_v2，PYTHONPATH 遮蔽 v1.1）
 coworld_cache_v2: /workspace/navsim_workspace/exp/metric_cache_v2（12,146 场景，8 线程约 68 分钟）
 coworld_result_subset242_epdms: 0.9014（5 log / 242 场景，one-stage navtest 协议）
+2026-12-15 Ranger --four-cameras 可选左右后 RGB，保留前视 RGB-D，见 docs/四相机.md
+OmniVLA: NHirose/OmniVLA@5182600cb4a9ee07684e17cdd2a6cbafc56b8a68（third_party/OmniVLA，仅源码）
+
+2026-12-17 V3.0 四行驾驶对照，V8 A 四相机，DeepSeek Flash 与 GPT-6.3 Astra medium，换行 LoRA 6e5212da0e05
+2026-12-18 V3.0 B 组支持 V3_RESUME，从 Astra 接口中断记录恢复位姿与里程计，静止重启并沿用累计仿真预算。
+2026-12-18 V3 safety switch: V3_SAFETY_MODE=full|observe|off, default full; logs safety_mode and safety_flags.
+2026-12-18 V4 OmniVLA 训练契约：v4.omnivla.sample.v1（当前/目标前视图、8x4动作、0.1m/格、4.0s目标偏移）；新增旧Episode只读迁移、确定性轨迹切分与跨集合泄漏检查；远端真实V8数据2轮小批量冒烟验证L1 0.8789->0.7977。

@@ -1,3 +1,6 @@
 [submodule "third_party/AutoVLA"]
 	path = third_party/AutoVLA
 	url = https://github.com/ucla-mobility/AutoVLA.git
+[submodule "third_party/OmniVLA"]
+	path = third_party/OmniVLA
+	url = https://github.com/NHirose/OmniVLA.git
