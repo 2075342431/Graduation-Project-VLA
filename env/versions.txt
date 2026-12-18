@@ -45,3 +45,4 @@ OmniVLA: NHirose/OmniVLA@5182600cb4a9ee07684e17cdd2a6cbafc56b8a68（third_party/
 2026-12-18 V3 safety switch: V3_SAFETY_MODE=full|observe|off, default full; logs safety_mode and safety_flags.
 2026-12-18 V4 OmniVLA 训练契约：v4.omnivla.sample.v1（当前/目标前视图、8x4动作、0.1m/格、4.0s目标偏移）；新增旧Episode只读迁移、确定性轨迹切分与跨集合泄漏检查；远端真实V8数据2轮小批量冒烟验证L1 0.8789->0.7977。
 2026-12-18 V4 四相机采集入口与训练联调：远端采集器增量接入 v4.episode.v1 和 --four-cameras，四路短采 29 帧导出样本，OmniVLA 真实前向/反向 1 步 loss 0.5704；当前模型仍只消费前视双图。
+2026-12-18 V4 成功专家轨迹复验：V8 A lane_01 成功 133 帧、66.0 仿真秒、最终距离误差 0.116m、无接触；与 6 条历史成功 Episode 合并生成 52/24 训练验证样本，1 轮 OmniVLA LoRA 接口训练完成，验证 L1 1.0277。第二条连续采集因远端 ROS publisher context invalid 中断，未计入成功数据。
