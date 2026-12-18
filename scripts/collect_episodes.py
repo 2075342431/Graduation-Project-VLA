@@ -58,6 +58,10 @@ STATUS_NAMES = {
 }
 
 
+class RosContextInvalid(RuntimeError):
+    """ROS context disappeared while an episode was being driven."""
+
+
 def stamp_s(msg):
     return msg.header.stamp.sec + msg.header.stamp.nanosec * 1e-9
 
@@ -411,7 +415,7 @@ class Collector(Node):
             self.episode_start = EpisodeStart(self)
         self.rec = self.goal = None
         self._cmd_v = self._cmd_w = 0.0
-        self.cmd_pub.publish(Twist())
+        self.publish_cmd(Twist())
         return self.episode_start.confirm(task, offset_spawn(task["spawn"], lateral, yaw_offset),
                                           lambda: self.latest_odom)
 
@@ -464,6 +468,15 @@ class Collector(Node):
     # ---------- helpers ----------
     def sim_now(self):
         return None if self.latest_odom is None else self.latest_odom[0]
+
+    def publish_cmd(self, message):
+        """Publish a command and turn a dead ROS context into a recoverable error."""
+        try:
+            self.cmd_pub.publish(message)
+        except Exception as exc:  # rclpy exposes RCLError subclasses per build
+            if "context is invalid" in str(exc).lower() or "publisher" in str(exc).lower():
+                raise RosContextInvalid(str(exc)) from exc
+            raise
 
     def spin_until(self, pred, timeout_sim=5.0, wall_guard=20.0):
         t0 = self.sim_now()
@@ -635,10 +648,10 @@ class Collector(Node):
             if score:
                 contacts = self.physics.count(task["scene_id"], now)
                 if contacts is not None and contacts != contact_start:
-                    self.cmd_pub.publish(Twist())
+                    self.publish_cmd(Twist())
                     return False, "obstacle_contact"
                 if score.update(self.latest_odom) and contacts is not None:
-                    self.cmd_pub.publish(Twist())
+                    self.publish_cmd(Twist())
                     return True, "succeeded"
                 if dist_goal < arrive_r or (stopped_at is not None and dist_goal <= score.radius):
                     if task.get("task_protocol") == REFINED_V2 and task.get("baseline_task") == "T2":
@@ -650,14 +663,14 @@ class Collector(Node):
                         align = math.remainder(score.goal_yaw - yaw, math.tau)
                         if abs(align) > score.heading_limit * 0.65:
                             if front < 0.30:
-                                self.cmd_pub.publish(Twist())
+                                self.publish_cmd(Twist())
                                 return False, f"obstacle_{front:.2f}"
                             command.angular.z = max(-0.24, min(0.24, 1.2 * align))
-                    self.cmd_pub.publish(command)
+                    self.publish_cmd(command)
                     if now - t0 <= timeout and time.time() - w0 <= timeout * 5.0 + 60.0:
                         continue
             elif is_stop and x > goal[0] + 0.70:
-                self.cmd_pub.publish(Twist())
+                self.publish_cmd(Twist())
                 return False, "overshoot"
             # follow 任务按路径进度停车，避免终点附近为对准目标点而转向
             if score is None and (dist_goal < arrive_r or (is_follow and total - s < 0.50)):
@@ -666,7 +679,7 @@ class Collector(Node):
                     stop_samples = []
                 stop_samples.append((now, x, y))
                 tw = Twist()
-                self.cmd_pub.publish(tw)
+                self.publish_cmd(tw)
                 if now - stopped_at >= 3.0:
                     recent = [sp for sp in stop_samples if sp[0] >= now - 1.5]
                     drift = 0.0
@@ -681,13 +694,13 @@ class Collector(Node):
             stopped_at = None
 
             if front < 0.30:
-                self.cmd_pub.publish(Twist())
+                self.publish_cmd(Twist())
                 return False, f"obstacle_{front:.2f}"
             if t0 is not None and now - t0 > timeout:
-                self.cmd_pub.publish(Twist())
+                self.publish_cmd(Twist())
                 return False, "timeout"
             if time.time() - w0 > timeout * 5.0 + 60.0:
-                self.cmd_pub.publish(Twist())
+                self.publish_cmd(Twist())
                 return False, "wall_timeout"
 
             # 沿（已平滑的）中心线纯跟踪；停靠任务在终点 1.2 m 内直接对准目标
@@ -724,7 +737,7 @@ class Collector(Node):
             tw = Twist()
             tw.linear.x = float(vcmd)
             tw.angular.z = float(w)
-            self.cmd_pub.publish(tw)
+            self.publish_cmd(tw)
 
         return False, "shutdown"
 
@@ -988,7 +1001,21 @@ def main():
                         3.0, wall_guard=15.0)
 
         if args.expert == "centerline":
-            success, status_name = node.drive_centerline(task, timeout, score, contact_start)
+            try:
+                success, status_name = node.drive_centerline(task, timeout, score, contact_start)
+            except RosContextInvalid as exc:
+                # The bridge can disappear between two episodes. Save the partial
+                # observation before exiting so the outer runner can restart one
+                # episode without losing the diagnostic record.
+                print(f"collect: ROS 上下文失效，保存失败片段: {exc}", flush=True)
+                success, status_name = False, "ros_context_invalid"
+                node.stop(False, status_name)
+                node.destroy_node()
+                try:
+                    rclpy.shutdown()
+                except Exception:
+                    pass
+                return 3
             node.spin_until(lambda: False, 1.0, wall_guard=10.0)
             if score:
                 end_count = node.physics.count(task["scene_id"], node.sim_now())

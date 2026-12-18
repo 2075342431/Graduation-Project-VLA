@@ -243,3 +243,7 @@ env/          版本快照
 - 给 ROS 2 消息字段赋值必须用原生 `float`；numpy 标量会让 geometry_msgs 的 C 扩展断言崩溃。
 - Nova Carter 的轮半径 0.14 m、轮距 0.4132 m（drive 轮在 USD 里 y=±0.2066 m，caster 是被动轮）。轮距用错会让转向速度整体偏 1.4 倍，表现为 Nav2 原地打转、报成功却走偏；桥接只给 `joint_wheel_left/right` 下发速度，别把 `joint_caster_*` 也算进去。轮子执行器阻尼用 1e6 保持 USD 原厂的紧跟踪。
 - 当前 Isaac Sim 是 RC 构建；若出现黑屏、相机不出图、渲染异常，换成正式版 `6.0.1.0` 即可，IsaacLab 3.0 不需要动。
+
+### V4 当前进度（2026-12-18）
+
+已完成 V8 A 三条不同通道的四相机成功专家采集，并按 `v4.episode.v1` 导出 12/6 训练验证样本。真实 OmniVLA LoRA 训练 2 轮，验证 L1 为 0.7094 → 0.7031。该结果属于同一布局的轨迹隔离工程冒烟，不能作为跨布局泛化结论。采集器已对 ROS publisher context 失效增加失败留痕和进程级恢复入口。
