@@ -26,6 +26,10 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 
 from vla.backbones.qwen3vl import DEFAULT_MODEL, Qwen3VLBackbone  # noqa: E402
+from vla.data.episode_contract import (  # noqa: E402
+    FEATURE_CACHE_SCHEMA_VERSION,
+    build_episode_identity,
+)
 from vla.data.episode_dataset import list_episodes  # noqa: E402
 
 
@@ -106,6 +110,7 @@ def main():
             times = np.asarray(src["t"], dtype=np.float64)
             instruction = str(src.attrs.get("instruction", ""))
             instruction_zh = str(src.attrs.get("instruction_zh", ""))
+            source_identity = build_episode_identity(src)
             attrs = {k: src.attrs.get(k) for k in (
                 "layout_id", "layout_json", "layout_seed", "split", "trajectory_id",
                 "lighting_id", "scene", "task_name", "task_type", "target",
@@ -133,6 +138,8 @@ def main():
             f.create_dataset("frame_idx", data=np.arange(total, dtype=np.int32))
             f.attrs["instruction"] = instruction
             f.attrs["instruction_zh"] = instruction_zh
+            f.attrs["feature_schema_version"] = FEATURE_CACHE_SCHEMA_VERSION
+            f.attrs["source_identity"] = source_identity
             f.attrs["model"] = str(args.model)
             f.attrs["revision"] = str(args.revision or "")
             f.attrs["max_edge"] = int(args.max_edge)
@@ -155,6 +162,7 @@ def main():
             "revision": str(args.revision or ""),
             "max_edge": int(args.max_edge),
             "pooling": args.pooling,
+            "source_identity": source_identity,
             "feature_dim": int(backbone.feature_dim),
             "transformers": transformers_version,
         })

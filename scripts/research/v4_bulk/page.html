@@ -1,0 +1,30 @@
+<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>V4 · 果园专家示范与数据质量</title>
+<style>
+*{box-sizing:border-box}body{background:#f1f4ec;color:#17352f;font:16px/1.7 system-ui,sans-serif;margin:0 auto;max-width:1130px;padding:28px 20px 60px}header{background:#113b33;color:white;padding:clamp(20px,4vw,46px);border-radius:16px}h1{font-size:clamp(25px,4vw,40px);margin:10px 0;line-height:1.3}h2{font-size:24px;line-height:1.4;margin:0 0 13px}h3{font-size:18px;margin:22px 0 4px}p{margin:8px 0 15px}small{color:#4c655b}header small,header a{color:#ceebd5}header b{color:#f8d489}nav{display:flex;gap:9px 20px;flex-wrap:wrap}a,summary{color:#105d49;text-underline-offset:4px;font-weight:600}section,article{background:white;border:1px solid #dbe4d8;border-radius:15px;padding:clamp(14px,2.5vw,28px);margin-top:18px}article{font-size:14px;padding:18px}article h2{font-size:28px;margin:5px 0}.cards{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}.view{display:grid;grid-template-columns:1.78fr 1fr;gap:10px;align-items:center;margin:14px 0}img,canvas{display:block;width:100%;border-radius:9px}.imgs{position:relative}.imgs span{position:absolute;top:2%;left:1%;background:#122b24bd;border-radius:5px;color:white;padding:0 7px;font-size:13px}.imgs span:nth-of-type(even){left:51%}.imgs span:nth-of-type(n+3){top:52%}button,select{border-radius:7px;font:inherit;padding:6px 12px;cursor:pointer;max-width:100%}button{background:#0c5748;color:white;border:0}select{border:1px solid #acc6b7;background:white;color:#16382f}.ctrl,.row,.bar{display:flex;align-items:center;gap:10px}input{flex:1;min-width:20px;accent-color:#116050}.row{margin:9px 0}.row strong{width:66px;font-size:14px}.bar{flex:1;gap:0;border-radius:5px;overflow:hidden}.bar span{text-align:center;font-weight:650;font-size:14px;padding:4px 0}.L{background:#146657;color:white}.R{background:#99451c;color:white}.S{background:#dfe6e2}.left{color:#146657}.right{color:#99451c}table{width:100%;border-collapse:collapse;white-space:nowrap;font-variant-numeric:tabular-nums;font-size:15px}td{padding:8px;text-align:right;border-bottom:1px solid #e1e6dd}td:first-child{text-align:left}thead{background:#eff4ef;font-weight:bold}.scroll{overflow-x:auto}details{padding:11px 14px;background:#f4f6f0;border-radius:6px}summary{cursor:pointer}code{display:block;padding:10px;background:#edf3eb;overflow-wrap:anywhere}#tele{font-variant-numeric:tabular-nums;font-size:14px}#note{font-size:15px;color:#81451a}
+@media(max-width:700px){body{padding:10px;font-size:15px}.cards{grid-template-columns:1fr 1fr;gap:6px;margin-top:10px}article{margin:0;padding:12px}article h2{font-size:23px}.view{display:block}canvas{width:74%;margin:8px auto}.bar span{font-size:12px}.row strong{width:50px}select{font-size:14px}}
+</style></head><body>BODY_HERE
+<script>
+const cases=DATA_HERE;
+const el=id=>document.getElementById(id),sel=el('case'),range=el('time'),play=el('play'),ctx=el('map').getContext('2d');
+let timer;
+function stop(){clearInterval(timer);timer=null;play.textContent='播放'}
+function show(){
+ const id=sel.value,{states,line,ep}=cases[id],i=+range.value,[x,y,h,v,u,w,r,c]=states[i];
+ el('clip').src=id+'/'+i+'.jpg';
+ el('clock').textContent=(i*.5).toFixed(1)+' / '+((states.length-1)*.5).toFixed(1)+' s';
+ el('tele').textContent='实速 '+v.toFixed(2)+' m/s　指令 '+u.toFixed(2)+' m/s　转向 '+(w*180/Math.PI).toFixed(1)+' °/s　横偏 '+(100*c).toFixed(1)+' cm　近障 '+r.toFixed(2)+' m';
+ el('note').textContent=(ep.status==='timeout'?'黄黑柱遮挡前视，行驶超时。':ep.status==='contact'?'触发接触后制动，首触 '+ep.contact_s.toFixed(2)+' 秒。':ep.status==='reset'?'起点复位超限，未执行路线。':'')+'终点距离 '+ep.err.toFixed(2)+' m　峰值 '+ep.peak_N.toFixed(2)+' N　合格窗口 '+ep.full;
+ const all=states.concat(line),xs=all.map(q=>q[0]),ys=all.map(q=>q[1]),xm=(Math.max(...xs)+Math.min(...xs))/2,ym=(Math.max(...ys)+Math.min(...ys))/2;
+ const scale=418/Math.max(2,Math.max(...xs)-Math.min(...xs),Math.max(...ys)-Math.min(...ys)),X=x=>250+scale*(x-xm),Y=y=>250-scale*(y-ym);
+ ctx.fillStyle='#f1f5ef';ctx.fillRect(0,0,500,500);
+ function path(ps,color,width,dash=[]){ctx.beginPath();ctx.setLineDash(dash);ctx.lineWidth=width;ctx.strokeStyle=color;ps.forEach(([a,b],j)=>j?ctx.lineTo(X(a),Y(b)):ctx.moveTo(X(a),Y(b)));ctx.stroke();ctx.setLineDash([])}
+ for(let j=-40;j<41;j++){path([[j,-50],[j,50]],'#d9e1d7',1);path([[-50,j],[50,j]],'#d9e1d7',1)}
+ path(line,'#606d6a',4,[10,7]);path(states.slice(0,i+1),'#0b7b5a',5);
+ let [a,b]=line.at(-1);ctx.beginPath();ctx.arc(X(a),Y(b),8,0,7);ctx.strokeStyle='#ae531d';ctx.lineWidth=4;ctx.stroke();
+ ctx.save();ctx.translate(X(x),Y(y));ctx.rotate(-h);ctx.beginPath();ctx.moveTo(17,0);ctx.lineTo(-11,-10);ctx.lineTo(-6,0);ctx.lineTo(-11,10);ctx.closePath();ctx.fillStyle=ep.contact_s!==''&&i*.5>=ep.contact_s?'#a53615':'#124335';ctx.fill();ctx.restore();
+ ctx.font='19px sans-serif';ctx.fillStyle='#244941';ctx.fillText('北 ↑',15,27);ctx.fillText('每格 1 m',392,480);
+}
+function reset(){stop();range.max=cases[sel.value].states.length-1;range.value=0;show()}
+sel.onchange=reset;range.oninput=()=>{stop();show()};play.onclick=()=>{if(timer)return stop();if(+range.value===+range.max)reset();play.textContent='暂停';timer=setInterval(()=>{range.value=+range.value+1;show();if(+range.value===+range.max)stop()},500)};reset()
+</script></body></html>

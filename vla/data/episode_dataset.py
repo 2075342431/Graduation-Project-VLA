@@ -11,6 +11,15 @@ import numpy as np
 import torch
 from torch.utils.data import Dataset
 
+from vla.data.episode_contract import (
+    EpisodeContractError,
+    goal_ego_to_world,
+    interpolate_pose,
+    load_episode,
+    stop_label,
+    world_to_ego,
+)
+
 IMG_H, IMG_W = 128, 224
 HORIZON = 10
 DT = 0.5
@@ -26,29 +35,8 @@ def _decode_jpeg(buf):
     return cv2.cvtColor(img, cv2.COLOR_BGR2RGB)
 
 
-def _interp_pose(odom, yaw_unwrapped, t):
-    """odom: [M,6] (t,x,y,yaw,v,w), yaw_unwrapped: [M]. Linear interp."""
-    ts = odom[:, 0]
-    if t <= ts[0]:
-        i = 0
-        return odom[0, 1], odom[0, 2], yaw_unwrapped[0], odom[0, 4]
-    if t >= ts[-1]:
-        i = len(ts) - 1
-        return odom[-1, 1], odom[-1, 2], yaw_unwrapped[-1], odom[-1, 4]
-    j = int(np.searchsorted(ts, t))
-    i = j - 1
-    a = (t - ts[i]) / max(ts[j] - ts[i], 1e-9)
-    x = odom[i, 1] + a * (odom[j, 1] - odom[i, 1])
-    y = odom[i, 2] + a * (odom[j, 2] - odom[i, 2])
-    yaw = yaw_unwrapped[i] + a * (yaw_unwrapped[j] - yaw_unwrapped[i])
-    v = odom[i, 4] + a * (odom[j, 4] - odom[i, 4])
-    return x, y, yaw, v
-
-
-def _to_ego(x, y, yaw, xg, yg):
-    dx, dy = xg - x, yg - y
-    c, s = math.cos(yaw), math.sin(yaw)
-    return c * dx + s * dy, -s * dx + c * dy
+_interp_pose = interpolate_pose
+_to_ego = world_to_ego
 
 
 class EpisodeDataset(Dataset):
@@ -67,15 +55,19 @@ class EpisodeDataset(Dataset):
         self._files = {}
 
         for ep_i, path in enumerate(self.paths):
-            with h5py.File(path, "r") as f:
-                t = np.asarray(f["t"], dtype=np.float64)
-                odom = np.asarray(f["odom"], dtype=np.float64)
-                cmd = np.asarray(f["cmd_at_img"], dtype=np.float32)
-                goal_ego = np.asarray(f["goal_ego"], dtype=np.float32)
-                instruction = str(f.attrs.get("instruction", ""))
-                goal_global = np.asarray(f.attrs.get("goal_global", [np.nan, np.nan]),
-                                         dtype=np.float64)
-                success = int(f.attrs.get("success", 0))
+            try:
+                episode = load_episode(path)
+            except (EpisodeContractError, OSError) as exc:
+                raise EpisodeContractError(f"invalid episode {path}: {exc}") from exc
+            t = episode.t
+            odom = episode.odom
+            cmd = episode.cmd_at_img
+            goal_ego = episode.goal_ego
+            attrs = episode.attrs
+            instruction = str(attrs.get("instruction", ""))
+            goal_global = np.asarray(attrs.get("goal_global", [np.nan, np.nan]),
+                                     dtype=np.float64)
+            success = int(attrs.get("success", 0))
 
             if len(odom) < 2 or len(t) < 2:
                 continue
@@ -85,6 +77,7 @@ class EpisodeDataset(Dataset):
                 "path": path,
                 "instruction": instruction,
                 "success": success,
+                "validation": episode.validation,
             })
             ep_idx = len(self.episodes) - 1
 
@@ -94,9 +87,8 @@ class EpisodeDataset(Dataset):
                 if np.isfinite(goal_global).all():
                     gx, gy = goal_global
                 else:
-                    c, s = math.cos(yaw), math.sin(yaw)
-                    gx = x + c * goal_ego[i, 0] - s * goal_ego[i, 1]
-                    gy = y + s * goal_ego[i, 0] + c * goal_ego[i, 1]
+                    gx, gy = goal_ego_to_world(
+                        x, y, yaw, float(goal_ego[i, 0]), float(goal_ego[i, 1]))
                 g_dx, g_dy = _to_ego(x, y, yaw, gx, gy)
                 dist_goal = math.hypot(g_dx, g_dy)
 
@@ -105,9 +97,7 @@ class EpisodeDataset(Dataset):
                     xk, yk, _, _ = _interp_pose(odom, yaw_unwrapped, t[i] + self.dt * k)
                     wps[k - 1] = _to_ego(x, y, yaw, xk, yk)
 
-                stop = 1.0 if dist_goal < 0.35 else 0.0
-                if t[i] + 2.0 > sim_end and dist_goal < 0.5:
-                    stop = 1.0
+                stop = stop_label(float(t[i]), sim_end, dist_goal)
 
                 # Drop idle frames where the expert has not started moving yet;
                 # keeping them teaches the policy to freeze while far from the goal.

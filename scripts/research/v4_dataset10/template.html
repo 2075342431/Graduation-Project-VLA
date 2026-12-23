@@ -1,0 +1,52 @@
+<!DOCTYPE html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>V4 Dataset v1.0 · 右偏离线诊断</title>
+<style>
+*{box-sizing:border-box}body{max-width:1100px;margin:auto;padding:24px;background:#f3f5ef;color:#163932;font:16px/1.7 system-ui,sans-serif}header,section{border-radius:15px;margin-bottom:18px;padding:clamp(15px,3vw,30px);background:white;border:1px solid #dae2dc}header{background:#103f36;color:white}h1,h2,h3{line-height:1.35;margin:10px 0}h1{font-size:clamp(26px,4vw,40px)}p{margin:9px 0}small{color:#50685d}header small{color:#cce4ce}header b{color:#ffdb97}.row{display:flex;gap:12px;align-items:center;margin:10px 0}.row>strong{width:80px}.bar{display:flex;border-radius:6px;overflow:hidden;background:#d7dfdd;height:18px;flex:1}.bar i{background:#bc5729}.bar em{background:#138573}.scroll{overflow:auto}table{border-collapse:collapse;width:100%;font-size:15px;white-space:nowrap}td,th{text-align:right;padding:7px;border-bottom:1px solid #e3ebe6}td:first-child,th:first-child{text-align:left}th{background:#eef4ee}a{color:#126050;margin-right:13px;display:inline-block}code{overflow-wrap:anywhere}select{background:#f4f7f3;padding:8px;font:inherit;max-width:100%;border-radius:6px;margin:4px 5px 8px 0}img,canvas{width:100%;border-radius:7px;display:block}.grid{display:grid;grid-template-columns:1fr 1.12fr;gap:18px}canvas{background:#f5f7f3}#caption{font-variant-numeric:tabular-nums}.hint{color:#974123}summary{cursor:pointer}@media(max-width:660px){body{padding:10px;font-size:15px}.grid{grid-template-columns:1fr}.row{gap:6px}.row>strong{width:65px}}
+</style>
+<header><small>农业导航　/　V4 DATASET v1.0　/　2026.12.21　/　冻结推理</small>
+<h1>模型在输出路点时已经偏右</h1>
+<p>在 B 布局 109 个需要明显左移的窗口中，原版和旧 LoRA 均为 <b>0 次正确左转</b>。向同一个解码器输入专家路点，明确左转与右转的 189 个窗口全部判对。单独改换目标图没有恢复左纠偏。</p></header>
+<section><h2>01　同一控制器，三组输入</h2>
+<p>以 4 秒目标图评估 B 的 36 个成功回合，共 514 个动作窗口。橙色为右转，绿色为左转，灰色为零指令。</p>
+<div id="bars"></div>
+<div class="scroll"><table><thead><tr><th>路点来源</th><th>左转判对</th><th>右转判对</th><th>第 5 点平均横移</th><th>平均角速度</th><th>8 点平均误差</th><th>末点误差</th></tr></thead>
+<tbody><tr><td>原版</td><td>0 / 109</td><td>80 / 80</td><td>−1.23 cm</td><td>−0.0442 rad/s</td><td>0.548 m</td><td>1.104 m</td></tr><tr><td>旧 LoRA</td><td>0 / 109</td><td>75 / 80</td><td>−0.61 cm</td><td>−0.0209 rad/s</td><td>0.529 m</td><td>1.086 m</td></tr></tbody></table></div>
+<p>判断依据为专家第 5 个路点在 2 秒时的车体横移，超过 5 cm 才归入明确左或右。其余 325 个窗口不进左右命中率分母。原版 4,112 个预测点全部在右侧，旧 LoRA 有 4,034 个在右侧。旧 LoRA 的 18 个左转指令中，14 个对应近直行，4 个对应右转。</p>
+<p>另一项检查直接比较当帧专家指令。专家角速度绝对值超过 0.02 rad/s 的 319 个窗口中，原版符号相同 161 次，旧 LoRA 157 次。即时转向与未来路点的方向可能不同。解码器正确保留方向不代表增益、限速与闭环稳定性已经验证。</p>
+<p class="hint">两组的第 8 点平均前进距离只有 0.60 和 0.62 米，专家为 1.67 米。最大末点横移绝对值也仅为 2.17 和 1.51 厘米。下一步优先核对动作时间尺度、模型输出单位和视觉条件响应，保留原始解码器作为对照。</p></section>
+<section><h2>02　从单个样本看转向</h2>
+<select id="pick" aria-label="样本"></select><select id="goal" aria-label="目标条件"></select>
+<div class="grid"><div><small>当前前视图</small><img id="cur" alt="当前图"><small id="goalinfo"></small><img id="target" alt="目标图"></div>
+<div><canvas width="620" height="570" id="plot"></canvas><div id="caption"></div></div></div>
+<small>车头朝上，左为正。绿色为专家，橙色为原版，蓝色为旧 LoRA。大圆点为控制器采用的第 5 点。两模型的路径常有重叠。各技能与方向优先选取三图可对照且横移幅度大的样本。</small></section>
+<section><h2>03　换目标图能否缓解右偏</h2>
+<p>在 24 个回合中找到 160 个相同当前帧，三张目标图互异，且均未命中与 A 的近重复筛查。每次仅改变目标图，保持专家动作、文案和模型参数不变。</p>
+<div class="scroll"><table><thead><tr><th>目标图</th><th>距离中位数</th><th>模型</th><th>右转数</th><th>左转命中</th><th>角速度均值</th><th>平均误差</th></tr></thead><tbody id="paired"></tbody></table></div>
+<p>从短距换到固定终点，原版的指令符号变化 0 次，旧 LoRA 变化 7 次。两组在 56 个明确左转窗口中仍均为零命中。三图共同集没有纯直行任务，固定终点距离中位数只有 5.78 米，无法据此排除 29 米远目标对 C 闭环的影响。</p>
+<p>两组共完成 2,694 次推理。每组短距 514 次，中距 319 次，终点 514 次。新增目标图与 A 近似的中距 100 次和终点 135 次只作补充诊断，未纳入净集。</p></section>
+<section><h2>04　分技能检查</h2><p>下表使用全部 514 个短距窗口，误差为 8 个未来路点的平均平面距离。双向直行只有 4 个独立回合，37 个窗口中两模型都发出 37 次右转，末点平均向右偏移 1.19 和 0.65 厘米。</p>
+<div class="scroll"><table><thead><tr><th>技能</th><th>回合</th><th>窗口</th><th>原版右转</th><th>旧 LoRA 右转</th><th>原版误差</th><th>旧 LoRA 误差</th></tr></thead><tbody id="skills"></tbody></table></div></section>
+<section><h2>05　数据版本与复现</h2><p>原始 200 回合，181 个成功，19 个隔离。A 训练、B 验证，C 和 05 通道继续封存。未训练，未启动闭环。样本以四相机保存，实际推理使用当前和目标前视图，图像模式 6。旧 LoRA 使用之前 18 个 A 窗口训练、12 个 B 窗口选出的权重，B 属于已用于选模的布局。</p>
+<div class="scroll"><table><thead><tr><th>版本目录</th><th>目标</th><th>A 训练</th><th>B 验证</th></tr></thead><tbody>
+<tr><td>samples</td><td>4 秒</td><td>3,644</td><td>514</td></tr><tr><td>medium</td><td>10 秒</td><td>2,189</td><td>219</td></tr><tr><td>fixed</td><td>本回合末帧</td><td>3,644</td><td>379</td></tr></tbody></table></div>
+<p>三种版本共享窗口，不累计为新示范。A040 有 5 个窗口原目标实际为 4.5 秒，本版本已按帧号校正到 4 秒，动作逐点相同。另提供方向均衡子集 2,031 个，以及按技能、方向与偏差分层的无放回顺序。当前图、目标图及原始轨迹均可追溯。</p>
+<p>act 容器 isaac-sim-601 内数据路径</p><code>REMOTE_PATH</code>
+<h3>数据清单</h3><a href="version.json">版本</a><a href="train.csv">训练</a><a href="val.csv">验证</a><a href="balanced.csv">均衡</a><a href="stratified_order.csv">分层顺序</a><a href="variants.csv">三套目标</a><a href="failures.csv">失败案例</a>
+<h3>诊断与复现</h3><a href="metrics.csv">汇总</a><a href="diagnosis.csv">逐次结果</a><a href="paired.csv">配对差值</a><a href="predictions.jsonl">原始路点</a><a href="scripts.zip">脚本</a><a href="README.md">复现步骤</a><a href="model.sha256">模型校验</a></section>
+<script>
+const M=METRICS_JSON,D=CASES_JSON,$=id=>document.getElementById(id),names={lat:'横偏恢复',yaw:'偏航恢复',combo:'组合偏差',straight:'双向直行',turn:'地头转入',entry:'斜向入行'},goals={short:'4 秒',medium:'10 秒',fixed:'固定终点'};
+function tr(a){return '<tr>'+a.map(x=>'<td>'+x+'</td>').join('')+'</tr>'}
+for(const [name,r,l] of [['原版',514,0],['旧 LoRA',495,18],['专家路点',243,269]])$('bars').innerHTML+='<div class="row"><strong>'+name+'</strong><div class="bar"><i style="width:'+100*r/514+'%"></i><em style="width:'+100*l/514+'%"></em></div><span>右 '+r+'　左 '+l+'</span></div>';
+for(let z of M.filter(r=>r.scope==='paired'))$('paired').innerHTML+=tr([goals[z.goal],z.distance.toFixed(2)+' m',z.model==='base'?'原版':'旧 LoRA',z.cmdR+' / 160',z.left+' / '+z.wantL,z.w.toFixed(4),z.ade.toFixed(3)+' m']);
+for(let k in names){let [a,b]=M.filter(x=>x.scope===k);$('skills').innerHTML+=tr([names[k],a.episodes,a.n,a.cmdR,b.cmdR,a.ade.toFixed(3)+' m',b.ade.toFixed(3)+' m'])}
+for(let [key,x] of Object.entries(D))$('pick').add(new Option(key.slice(0,-4)+' · '+names[x.skill]+' · '+({L:'左',R:'右',S:'近直'}[x.label]),key));
+function change(){let x=D[$('pick').value];$('goal').innerHTML='';for(let k in goals)if(x.d['base_'+k])$('goal').add(new Option(goals[k],k));draw()}
+function draw(){
+let f=$('pick').value,d=D[f].d,g=$('goal').value,a=d['base_'+g],b=d['lora_'+g];$('cur').src=f+'.jpg';$('target').src=a.jpg;$('goalinfo').textContent='目标图　'+(+a.distance).toFixed(2)+' 米　'+(a.cross==='True'?'命中近重复，仅诊断':'通过近重复检查');
+let c=$('plot').getContext('2d');c.clearRect(0,0,620,570);c.font='19px sans-serif';c.fillStyle='#345444';c.fillText('前方 ↑　每格 0.5 米',22,32);
+for(let i=-3;i<=3;i++){c.fillStyle=i===0?'#9db2aa':'#dce4de';c.fillRect(310+i*100,53,1,466);c.fillStyle='#dce4de';c.fillRect(8,520-(i+3)*100,604,1)}
+for(let [pts,col] of [[a.truth,'#14745b'],[a.pred,'#c65225'],[b.pred,'#2b60aa']]){c.fillStyle=c.strokeStyle=col;c.lineWidth=4;c.beginPath();c.moveTo(310,520);for(let [x,y] of pts)c.lineTo(310-y*20,520-x*20);c.stroke();pts.forEach(([x,y],i)=>{c.beginPath();c.arc(310-y*20,520-x*20,i===4?8:4,0,7);c.fill()})}
+c.fillStyle='#244437';c.fillText('车体原点',273,552);
+$('caption').innerHTML='第 5 点横移与解码角速度'+[['专家',a.truth,a.oracle],['原版',a.pred,a.decoder],['旧 LoRA',b.pred,b.decoder]].map(([n,p,u])=>'<br>'+n+'　'+(p[4][1]*10).toFixed(2)+' cm　'+u.w.toFixed(4)+' rad/s').join('')}
+$('pick').onchange=change;$('goal').onchange=draw;change()
+</script></html>

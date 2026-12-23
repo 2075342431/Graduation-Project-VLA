@@ -48,7 +48,10 @@ parser.add_argument("--robot", choices=["nova_carter", "ranger"], default="nova_
 parser.add_argument("--layout", default="", help="configs/scenes/*.json（果园/田间参数化场景）")
 parser.add_argument("--lighting", default="", help="光照预设，覆盖 layout.lighting_id")
 AppLauncher.add_app_launcher_args(parser)
+parser.add_argument("--four-cameras", action="store_true", help="Ranger 前视 RGB-D 加左右后 RGB")
 args_cli = parser.parse_args()
+if args_cli.four_cameras and args_cli.robot != "ranger":
+    parser.error("--four-cameras requires Ranger")
 args_cli.enable_cameras = True
 
 if args_cli.robot == "ranger":
@@ -214,6 +217,9 @@ def main():
             scene_cfg.robot.init_state.rot = spawn_rot
             log(f"layout spawn {spawn_pos} yaw={math.degrees(spawn_yaw):.1f} "
                 f"usd={usd_path}")
+        if args_cli.four_cameras:
+            import ranger_cameras
+            ranger_cameras.configure(scene_cfg)
         scene = InteractiveScene(scene_cfg)
         robot_mark = P.ROBOT_PRIM_MARK
         wheel_r, wheel_base = P.WHEEL_RADIUS, P.TRACK
@@ -238,6 +244,7 @@ def main():
 
     robot = scene["robot"]
     camera = scene["camera"]
+    surround = ranger_cameras.Surround(scene, sim.device, cam_pos, cam_rot) if args_cli.four_cameras else None
 
     # ---- 实时流的跟车相机 ----
     # 流编码的是应用窗口视口，默认相机不对着车；启用 livestream 时把视口切到 /World/StreamCam，
@@ -408,6 +415,9 @@ def main():
         tf_msg(R.FRAME_BASE, R.FRAME_LASER, scan_offset, (0.0, 0.0, 0.0, 1.0), 0.0),
         tf_msg(R.FRAME_BASE, R.FRAME_CAM, cam_pos, cam_rot, 0.0),
     ]
+    if surround:
+        surround.attach(node, tf_static, tf_msg, R.FRAME_BASE, Image, CameraInfo,
+                        qos_profile_sensor_data, qos_default)
     pub_tf_static.publish(tf_static)
 
     # 相机内参
@@ -519,6 +529,8 @@ def main():
         scene.write_data_to_sim()
         sim.step(render=True)
         scene.update(sim_dt)
+        if surround:
+            surround.follow(robot.data.root_pose_w.torch[0])
         sim_step += 1
         t_sim = sim_step * sim_dt
 
@@ -607,6 +619,8 @@ def main():
 
             pub_cam_info.publish(cam_info(R.FRAME_CAM, t_now))
             pub_depth_info.publish(cam_info(R.FRAME_CAM, t_now))
+            if surround:
+                surround.publish(t_now, Image, cam_info)
             counts["img"] += 1
 
         if t_sim - last_report >= 1.0:

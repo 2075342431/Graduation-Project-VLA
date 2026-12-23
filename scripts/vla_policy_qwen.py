@@ -31,10 +31,24 @@ from std_msgs.msg import String
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 
+from vla.runtime import (  # noqa: E402
+    ActionDecision,
+    CameraObservation,
+    CommandAdapterConfig,
+    DrivingIntent,
+    ExecutionFeedback,
+    LocalDrivingRuntime,
+    RuntimeObservation,
+    SafetyAdapter,
+    SafetyConfig,
+    TrajectoryCommandAdapter,
+    VehicleState,
+)
 from vla.backbones.qwen3vl import Qwen3VLBackbone  # noqa: E402
 from vla.model_qwen import QwenVLAHead  # noqa: E402
 
 GOAL_SCALE = 5.0
+CAMERA_NAMES = ("front", "left", "right", "rear")
 
 
 def yaw_from_quat(q):
@@ -81,6 +95,8 @@ class QwenPolicy(Node):
         self.latest_image = None
         self.latest_image_stamp = None
         self.latest_image_wall = None
+        self.latest_camera_images = {name: None for name in CAMERA_NAMES}
+        self.latest_camera_received = {name: None for name in CAMERA_NAMES}
         self.last_image_stamp = None
         self.goal = None
         self.prev_odom = None
@@ -93,9 +109,28 @@ class QwenPolicy(Node):
         self.last_pub = (0.0, 0.0)
         self.infer_ms = []
         self.tick_count = 0
+        self.last_action_candidate = None
+        safety_mode = args.safety_mode
+        release_range = max(float(args.min_range) + 0.09, 0.44)
+        self.runtime = LocalDrivingRuntime(
+            self._runtime_predict,
+            SafetyAdapter(SafetyConfig(mode=safety_mode, min_front_range=args.min_range,
+                                       release_front_range=release_range,
+                                       max_action_age=args.stale_s)),
+        )
+        self.command_adapter = TrajectoryCommandAdapter(CommandAdapterConfig(
+            max_v=args.max_v, max_w=args.max_w, lookahead=args.lookahead,
+            stop_dist=args.stop_dist,
+        ))
 
         self.create_subscription(RosImage, "/camera/color/image_raw",
                                  self.on_image, qos_profile_sensor_data)
+        for camera_name in ("left", "right", "rear"):
+            self.create_subscription(
+                RosImage, f"/camera/{camera_name}/color/image_raw",
+                lambda msg, name=camera_name: self.on_camera(name, msg),
+                qos_profile_sensor_data,
+            )
         self.create_subscription(Odometry, "/odom", self.on_odom, 50)
         self.create_subscription(LaserScan, "/scan", self.on_scan, qos_profile_sensor_data)
         self.create_subscription(
@@ -125,6 +160,8 @@ class QwenPolicy(Node):
         self.wps = None
         self.last_pub = (0.0, 0.0)
         self.last_image_stamp = None
+        self.last_action_candidate = None
+        self.runtime.last_decision = None
         self.instruction_sim = None if self.latest_odom is None else self.latest_odom[0]
         print(f"policy: instruction -> {text!r}" if text else "policy: idle", flush=True)
 
@@ -153,16 +190,78 @@ class QwenPolicy(Node):
                 self.last_pub = (0.0, 0.0)
                 self.wps = None
                 self.last_image_stamp = None
+                self.last_action_candidate = None
+                self.runtime.last_decision = None
         self.prev_odom = cur
         self.latest_odom = cur
 
     def on_scan(self, m):
         self.latest_scan = m
 
+    def _runtime_observation(self):
+        if self.latest_odom is None:
+            vehicle = None
+            timestamp = time.time()
+        else:
+            t, x, y, yaw, v, w = self.latest_odom
+            timestamp = t
+            vehicle = VehicleState(timestamp=t, speed=v, yaw_rate=w,
+                                   position=(x, y), yaw=yaw)
+        cameras = {}
+        for name in CAMERA_NAMES:
+            image = self.latest_camera_images.get(name)
+            cameras[name] = CameraObservation(
+                image=image,
+                valid=image is not None,
+                reason="ok" if image is not None else "missing_topic",
+                timestamp=self.latest_camera_received.get(name),
+            )
+        scan = self.latest_scan
+        if scan is None:
+            return RuntimeObservation(timestamp=timestamp, cameras=cameras,
+                                      vehicle=vehicle)
+        scan_t = float(scan.header.stamp.sec) + float(scan.header.stamp.nanosec) * 1e-9
+        return RuntimeObservation(
+            timestamp=timestamp,
+            cameras=cameras,
+            lidar_ranges=np.asarray(scan.ranges, dtype=np.float32),
+            lidar_timestamp=scan_t,
+            lidar_valid=True,
+            lidar_angle_min=float(scan.angle_min),
+            lidar_angle_increment=float(scan.angle_increment),
+            vehicle=vehicle,
+        )
+
+    def _runtime_predict(self, observation, intent, feedback, now):
+        inferred = self._infer()
+        if not inferred:
+            return self.last_action_candidate
+        if self.wps is None:
+            return None
+        candidate = ActionDecision(
+            action_id=f"qwen-{self.tick_count}-{now:.6f}",
+            waypoints=np.asarray(self.wps, dtype=np.float32),
+            speed_limit=float(self.args.max_v),
+            # 保留旧策略的减速阈值；真正停车由上层 stop_hold / 安全层决定。
+            stop_intent=bool(self.stop_prob > 0.2),
+            issued_at=now,
+            valid_until=now + float(self.args.stale_s),
+            source="omnivla_qwen",
+            stop_probability=float(self.stop_prob),
+        )
+        self.last_action_candidate = candidate
+        return candidate
+
     def on_image(self, msg):
-        self.latest_image = msg
-        self.latest_image_stamp = (msg.header.stamp.sec, msg.header.stamp.nanosec)
-        self.latest_image_wall = time.time()
+        self.on_camera("front", msg)
+
+    def on_camera(self, name, msg):
+        self.latest_camera_images[name] = msg
+        self.latest_camera_received[name] = time.time()
+        if name == "front":
+            self.latest_image = msg
+            self.latest_image_stamp = (msg.header.stamp.sec, msg.header.stamp.nanosec)
+            self.latest_image_wall = time.time()
 
     def _goal_tensor(self, x, y, yaw):
         if not self.use_goal or self.goal is None:
@@ -223,36 +322,24 @@ class QwenPolicy(Node):
         vals = vals[np.isfinite(vals) & (vals > 0)]
         return float(vals.min()) if vals.size else float("inf")
 
-    def _waypoint_cmd(self):
-        if self.wps is None or len(self.wps) == 0:
+    def _waypoint_cmd(self, runtime_decision=None):
+        if self.wps is None:
             return 0.0, 0.0
-        pts = np.vstack([[0.0, 0.0], self.wps])
-        seg = np.linalg.norm(np.diff(pts, axis=0), axis=1)
-        cum = np.concatenate([[0.0], np.cumsum(seg)])
-        target = self.args.lookahead
-        if cum[-1] <= target:
-            tx, ty = pts[-1]
+        if runtime_decision is None:
+            decision = ActionDecision(
+                action_id="legacy-waypoint-adapter",
+                waypoints=np.asarray(self.wps, dtype=np.float32),
+                speed_limit=float(self.args.max_v),
+                stop_intent=bool(self.stop_prob > 0.2),
+                issued_at=0.0,
+                valid_until=float("inf"),
+                source="omnivla_qwen",
+                stop_probability=float(self.stop_prob),
+            )
         else:
-            j = int(np.searchsorted(cum, target))
-            a = (target - cum[j - 1]) / max(cum[j] - cum[j - 1], 1e-6)
-            tx, ty = pts[j - 1] + a * (pts[j] - pts[j - 1])
-        ld = max(math.hypot(tx, ty), 1e-3)
-        alpha = math.atan2(ty, tx)
-
-        v = min(self.args.max_v, max(0.0, self.wps[0, 0] / 0.5))
-        dist = self._goal_dist()
-        if self.use_goal and dist is not None and dist < 1.2:
-            v = min(v, max(0.06, 0.45 * dist))
-        elif not self.use_goal and self.stop_prob > 0.2:
-            v = min(v, max(0.0, 0.5 * (1.0 - self.stop_prob)))
-        if v < 0.05:
-            if abs(alpha) > 0.4:
-                return 0.0, max(-0.6, min(0.6, 0.8 * alpha))
-            if dist is None or dist > 1.0:
-                v = 0.08
-        w = 2.0 * v * math.sin(alpha) / ld
-        w = max(-self.args.max_w, min(self.args.max_w, w))
-        return v, w
+            decision = runtime_decision
+        return self.command_adapter.compute(
+            decision, goal_distance=self._goal_dist(), use_goal=self.use_goal)
 
     def control_tick(self):
         if self.args.dry_run:
@@ -279,13 +366,34 @@ class QwenPolicy(Node):
         idle = self.instruction is None
         # 推理先于 stale 判断：否则任何一次 >1s 的暂停都会把 stale 永久锁死，
         # 之后再也不会尝试推理。stale 只用于抑制输出，不阻塞恢复。
-        if not (idle or self.reached or front < self.args.min_range):
-            self._infer()
+        runtime_decision = ActionDecision.hold(
+            now if sim_now is None else sim_now,
+            "idle" if idle else ("reached" if self.reached else "no_runtime_step"),
+        )
+        if not (idle or self.reached):
+            runtime_now = sim_now if sim_now is not None else now
+            runtime_decision = self.runtime.step(
+                self._runtime_observation(),
+                DrivingIntent(language=self.instruction or "", skill="transit"),
+                ExecutionFeedback(reached=self.reached),
+                now=runtime_now,
+            )
+            if runtime_decision.status != "execute":
+                self.wps = None
+            else:
+                self.wps = runtime_decision.waypoints
+                self.stop_prob = runtime_decision.stop_probability
+        self.last_runtime_status = runtime_decision.status
+        self.last_runtime_reason = runtime_decision.reason
         stale = self.last_infer_wall > 0 and now - self.last_infer_wall > self.args.stale_s
-        hard_stop = idle or stale or self.reached or front < self.args.min_range
+        if stale and runtime_decision.status == "execute":
+            runtime_decision = ActionDecision.hold(
+                now if sim_now is None else sim_now, "inference_stale")
+            self.wps = None
         v = w = 0.0
-        if not hard_stop:
-            v, w = self._waypoint_cmd()
+        if (not idle and not self.reached
+                and runtime_decision.status == "execute"):
+            v, w = self._waypoint_cmd(runtime_decision)
             dist = self._goal_dist()
             if (self.use_goal and dist is not None
                     and dist < self.args.stop_dist):
@@ -293,7 +401,7 @@ class QwenPolicy(Node):
                 self.reached = True
                 print(f"policy: reached goal (dist {dist:.2f})", flush=True)
 
-        if idle or self.reached or stale or front < self.args.min_range:
+        if (idle or self.reached or runtime_decision.status != "execute"):
             self.last_pub = (0.0, 0.0)
         else:
             a = self.args.smooth
@@ -312,17 +420,32 @@ class QwenPolicy(Node):
             age = (None if self.latest_image_wall is None
                    else round(now - self.latest_image_wall, 2))
             print(f"policy: cmd v={v:.2f} w={w:.2f} front={front:.2f} img_age={age} "
-                  f"stop={self.stop_prob:.2f} wp0={None if self.wps is None else self.wps[0].round(2)}",
+                  f"stop={self.stop_prob:.2f} status={self.last_runtime_status} "
+                  f"reason={self.last_runtime_reason} "
+                  f"wp0={None if self.wps is None else self.wps[0].round(2)}",
                   flush=True)
 
     def feed_watchdog(self):
         if self.args.dry_run:
             return
         now = time.time()
-        stale = self.last_infer_wall > 0 and now - self.last_infer_wall > self.args.stale_s
-        front = self._front_min_range()
-        if (self.instruction is None or self.reached or stale
-                or front < self.args.min_range):
+        sim_now = None if self.latest_odom is None else self.latest_odom[0]
+        runtime_now = sim_now if sim_now is not None else now
+        decision = self.runtime.last_decision
+        blocked = (self.instruction is None or self.reached or decision is None
+                   or decision.status != "execute")
+        stale = (self.last_infer_wall > 0
+                 and now - self.last_infer_wall > self.args.stale_s)
+        if stale:
+            blocked = True
+        if not blocked:
+            observation = self._runtime_observation()
+            if runtime_now > decision.valid_until:
+                blocked = True
+            else:
+                safety = self.runtime.safety.inspect(observation, decision, runtime_now)
+                blocked = not safety.allowed
+        if blocked:
             v = w = 0.0
         else:
             v, w = self.last_pub
@@ -349,6 +472,8 @@ def main():
     ap.add_argument("--stop-hold", type=int, default=3)
     ap.add_argument("--min-range", type=float, default=0.35)
     ap.add_argument("--stale-s", type=float, default=1.0)
+    ap.add_argument("--safety-mode", choices=("full", "observe", "off"),
+                    default="full", help="V4 SafetyAdapter 模式")
     ap.add_argument("--smooth", type=float, default=0.6)
     ap.add_argument("--dry-run", action="store_true")
     ap.add_argument("--verbose", action="store_true")

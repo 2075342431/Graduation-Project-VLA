@@ -91,10 +91,24 @@ def main():
 
     train_ds = FeatureEpisodeDataset(train_paths, args.features,
                                      episodes_root=episodes_root,
-                                     train=True, max_frames=args.max_frames)
+                                     train=True, max_frames=args.max_frames,
+                                     expected_backbone={
+                                         "model": backbone["model"],
+                                         "revision": backbone.get("revision"),
+                                         "max_edge": backbone.get("max_edge", 448),
+                                         "pooling": backbone.get("pooling", "last_token"),
+                                         "feature_dim": backbone.get("feature_dim"),
+                                     })
     val_ds = FeatureEpisodeDataset(val_paths, args.features,
                                    episodes_root=episodes_root,
-                                   train=False, max_frames=args.max_frames)
+                                   train=False, max_frames=args.max_frames,
+                                   expected_backbone={
+                                       "model": backbone["model"],
+                                       "revision": backbone.get("revision"),
+                                       "max_edge": backbone.get("max_edge", 448),
+                                       "pooling": backbone.get("pooling", "last_token"),
+                                       "feature_dim": backbone.get("feature_dim"),
+                                   })
     print(f"frames: {len(train_ds)} train / {len(val_ds)} val, "
           f"feature_dim={train_ds.feature_dim}", flush=True)
 

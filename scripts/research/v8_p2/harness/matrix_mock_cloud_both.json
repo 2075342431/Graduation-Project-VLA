@@ -1,0 +1,4 @@
+[
+ {"id": "A_both_mock", "block": "A", "arm": "both", "offset": 0.12, "yaw": -3},
+ {"id": "B_both_mock", "block": "B", "arm": "both", "offset": 0.10, "yaw": -2.8}
+]

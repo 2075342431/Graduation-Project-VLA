@@ -158,7 +158,10 @@ def main() -> int:
         )
         return predicted[0].float(), labels.to(device).float()
 
+    @torch.no_grad()
     def evaluate():
+        vla.eval()
+        head.eval()
         losses = []
         for start in range(0, len(val), args.batch_size):
             for item in val[start:start + args.batch_size]:

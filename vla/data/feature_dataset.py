@@ -8,6 +8,7 @@ import h5py
 import numpy as np
 import torch
 
+from vla.data.episode_contract import validate_feature_cache
 from vla.data.episode_dataset import EpisodeDataset
 
 
@@ -19,10 +20,12 @@ class FeatureEpisodeDataset(EpisodeDataset):
     """
 
     def __init__(self, paths, feature_root, episodes_root="data/episodes",
-                 train=True, horizon=10, dt=0.5, max_frames=0, augment=False):
+                 train=True, horizon=10, dt=0.5, max_frames=0, augment=False,
+                 expected_backbone=None):
         self.feature_root = Path(feature_root)
         self.episodes_root = Path(episodes_root)
         self._feature_files = {}
+        self.expected_backbone = dict(expected_backbone or {})
         super().__init__(paths, {}, train=train, horizon=horizon, dt=dt,
                          max_frames=max_frames, augment=augment)
         self.feature_dim = self._validate_features()
@@ -39,15 +42,9 @@ class FeatureEpisodeDataset(EpisodeDataset):
             if not dst.exists():
                 raise FileNotFoundError(
                     f"missing feature cache {dst}; run scripts/extract_vlm_features.sh")
-            with h5py.File(src, "r") as f:
-                n_src = len(f["t"])
-            with h5py.File(dst, "r") as f:
-                if "feat" not in f:
-                    raise RuntimeError(f"{dst} has no feat dataset")
-                n_feat, dim = f["feat"].shape
-                dims.add(int(dim))
-            if n_src != n_feat:
-                raise RuntimeError(f"frame mismatch {src}: t={n_src}, feat={n_feat}")
+            verdict = validate_feature_cache(
+                src, dst, expected_backbone=self.expected_backbone or None)
+            dims.add(int(verdict.feature_dim))
         if len(dims) != 1:
             raise RuntimeError(f"inconsistent feature dims: {sorted(dims)}")
         return dims.pop()

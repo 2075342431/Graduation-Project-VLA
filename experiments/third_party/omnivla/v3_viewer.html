@@ -1,0 +1,97 @@
+<a href="../../项目报告索引.html">报告索引</a>　<a href="../../架构报告/最新流程与代码架构.html">最新流程与代码架构</a>
+<h1>V3.0　车库出发 · 四行巡检对照</h1>
+<nav id="tabs"></nav>
+<article>
+<nav><button id="play">播放</button><select id="speed"><option>1</option><option>2</option><option selected>5</option><option>10</option></select>倍速
+<input id="seek" type="range" aria-label="回放时间" min="0" value="0"><b id="clock"></b><button id="end">结尾</button></nav>
+<nav><button id="prev">上一决策</button><button id="next">下一决策</button><select id="jump" aria-label="决策目录"></select><b id="stage"></b></nav>
+<div class="layout"><div><div class="tiles" id="views"></div><aside id="decision"></aside><div id="control"></div></div>
+<div><canvas width="490" height="540" id="map"></canvas><small>北向上　绿线为实走，红色为专家接管，蓝点为历史目标，灰线为其余组同期轨迹。浅色竖带为果行。</small><p id="info"></p></div></div>
+<details><summary>决策原文、动作序列与调用用量</summary><pre id="details"></pre></details>
+</article>
+<h2>首轮实测</h2><!--RESULTS-->
+<script>
+const {runs,names,bank,status:outcomes,resumes=[],memoryRoot='field/'}=/*PAYLOAD*/;
+const $=id=>document.getElementById(id), seek=$('seek'), ctx=$('map').getContext('2d');
+let mode='pure_vlm',data,indices,timer;
+const terms={forward:'前进',left:'左转',right:'右转',bypass_right:'右绕',bypass_left:'左绕',recover_left:'向左恢复',recover_right:'向右恢复',slow:'减速',stop:'停车',continue:'放行',hold:'暂停'};
+for(const label of ['前视','左视','右视','后视','历史匹配','驾驶目标']){
+ const f=document.createElement('figure'); f.innerHTML='<figcaption>'+label+'</figcaption><img alt="'+label+'">'; $('views').append(f)
+}
+const imgs=document.querySelectorAll('img');
+for(const key in names){
+ const b=document.createElement('button');b.textContent=names[key];b.onclick=()=>select(key);b.dataset.mode=key;$('tabs').append(b)
+}
+for(const point of resumes){
+ for(const [label,index] of [['接口中断',point.stop],['恢复驾驶',point.restart]]){
+  const b=document.createElement('button');
+  b.textContent=label+' · '+runs.pure_vlm[index].t+' s';
+  b.onclick=()=>{pause();go(index)};
+  $('tabs').append(b)
+ }
+}
+if(resumes.length&&runs.pure_vlm.at(-1).status==='lost'){
+ const b=document.createElement('button');
+ b.textContent='护停前 10 秒';
+ b.onclick=()=>{pause();go(Math.max(0,data.length-21))};
+ $('tabs').append(b)
+}
+function pause(){clearInterval(timer);timer=null;$('play').textContent='播放'}
+function select(key){
+ pause();mode=key;data=runs[mode];seek.max=data.length-1;
+ document.querySelectorAll('#tabs button').forEach(b=>b.classList.toggle('active',b.dataset.mode===mode));
+ indices=data.map((x,i)=>x.event?i:-1).filter(i=>i>=0);
+ $('jump').replaceChildren(new Option('跳转至决策',''));
+ for(const i of indices)$('jump').add(new Option(data[i].t+' s · '+data[i].event.stage,i));
+ render()
+}
+const X=x=>245+9*x,Y=y=>270-9*y;
+function draw(i,r){
+ ctx.clearRect(0,0,490,540);ctx.font='15px sans-serif';ctx.fillStyle='#dae7d8';
+ [-9.25,-5.15,0,5.15,9.25].forEach((x,j)=>{ctx.fillRect(X(x)-10,Y(17.5),20,216);ctx.fillStyle='#5c736a';ctx.fillText(j+1,X(x)-5,Y(19));ctx.fillStyle='#dae7d8'});
+ ctx.fillStyle='#245744';ctx.fillText('车库',X(-14),Y(-27));ctx.fillText('北侧谷仓',X(-13),Y(26));ctx.fillText('北 ↑',440,29);
+ for(const key of [...Object.keys(runs).filter(k=>k!==mode),mode]){
+  const a=runs[key];ctx.lineWidth=key===mode?3:1.5;
+  for(let j=1;j<=i&&j<a.length;j++){
+   if(a[j].reset)continue;
+   ctx.strokeStyle=key!==mode?'#acb6b2':a[j-1].takeover?'#c84732':'#006548';
+   if(a[j].resumed)ctx.strokeStyle='#8c52b4';
+   ctx.beginPath();ctx.moveTo(X(a[j-1].x),Y(a[j-1].y));ctx.lineTo(X(a[j].x),Y(a[j].y));ctx.stroke()
+  }
+ }
+ for(const point of resumes){
+  const p=data[point.stop];ctx.fillStyle='#d97706';
+  ctx.beginPath();ctx.arc(X(p.x),Y(p.y),5,0,2*Math.PI);ctx.fill()
+ }
+ const g=bank[r.match.goal];ctx.fillStyle='#256ab2';ctx.beginPath();ctx.arc(X(g.x),Y(g.y),5,0,2*Math.PI);ctx.fill();
+ ctx.save();ctx.translate(X(r.x),Y(r.y));ctx.rotate(-r.yaw);ctx.fillStyle='#182d26';ctx.beginPath();ctx.moveTo(10,0);ctx.lineTo(-6,6);ctx.lineTo(-6,-6);ctx.fill();ctx.restore()
+}
+function render(){
+ const i=+seek.value,r=data[i],m=r.match,j=indices.filter(n=>n<=i).at(-1),ev=data[j]?.event,ans=ev?.answer;
+ $('jump').value=j??'';$('clock').textContent=r.t+' / '+data.at(-1).t+' s';
+ $('stage').textContent=(ev?.stage||'初始化')+' · '+(outcomes[r.status]||(r.takeover?'专家接管':'行驶中'));
+ r.views.forEach((v,k)=>imgs[k].src=mode+'/'+v);
+ imgs[4].src=memoryRoot+bank[m.match].frame;imgs[5].src=memoryRoot+bank[m.goal].frame;
+ $('decision').textContent=ev?ev.t+' s · '+(terms[ans?.intent||ans?.decision]||'接口中断')+'　'+(ans?.reason||ev.attempts.map(a=>'HTTP '+a.code).join(' → ')):'等待首次决策';
+ $('details').textContent=JSON.stringify({决策:ev,当前预测:r.pred,专家:r.teacher,雷达:r.scan},null,2);
+ if(resumes.some(p=>i>p.stop&&i<p.restart)){
+  $('stage').textContent='恢复位姿 · 静止复核';
+  $('decision').textContent='重新采集四相机和雷达，核对历史匹配，等待新动作。'
+ }
+ if(r.status==='lost'){
+  $('decision').textContent='本地偏离保护 · 里程计与历史匹配点相距 '+m.gap.toFixed(2)+' 米，超过 1.80 米，已下发零速。';
+ }
+ const q=data[i+1]?.reset?null:data[i+1],turn=q?Math.atan2(Math.sin(q.yaw-r.yaw),Math.cos(q.yaw-r.yaw))*2:null;
+ $('control').textContent='下发 '+r.control[0].toFixed(2)+' m/s，'+r.control[1].toFixed(3)+' rad/s　随后半秒实测 '+(q?turn.toFixed(3)+' rad/s':'—')+'（左正右负）';
+ $('info').textContent='匹配 #'+m.match+' → 目标 #'+m.goal+'　距离偏差 '+m.gap.toFixed(2)+' m　最近回波 '+r.scan['最近'].toFixed(2)+' m　累计接管 '+data.slice(0,i+1).filter(s=>s.takeover).length+' 帧';
+ draw(i,r)
+}
+function go(i){seek.value=i;render()}
+$('play').onclick=()=>{if(timer)return pause();if(+seek.value===+seek.max)go(0);$('play').textContent='暂停';timer=setInterval(()=>{go(+seek.value+1);if(+seek.value>=+seek.max)pause()},500/+$('speed').value)};
+$('speed').onchange=()=>{if(timer){pause();$('play').click()}};
+$('prev').onclick=()=>go(indices.filter(i=>i<+seek.value).at(-1)??0);
+$('next').onclick=()=>go(indices.find(i=>i>+seek.value)??+seek.max);
+$('jump').onchange=()=>go(+$('jump').value);seek.oninput=render;
+$('end').onclick=()=>{pause();go(+seek.max)};
+select(mode);go(resumes[0]?.restart??indices[0]??0)
+</script>
