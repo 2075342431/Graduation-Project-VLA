@@ -1,0 +1,143 @@
+default_variants:
+  apple_tree: [apple_round, apple_upright]
+plants:
+  apple_tree:
+    apple_open:
+      author: AgriGen
+      source: procedural
+      license: project
+      geometry: {height: 2.98, canopy_radius: 1.02}
+      collision: {radius: 0.13, height: 1.55}
+      clearance_radius: 0.65
+      ground_offset: 0
+      color: [0.31, 0.52, 0.18]
+    apple_far:
+      author: tevy (adapted by AgriGen)
+      source: https://tevy.dev/models/apple-tree
+      license: CC0-1.0
+      usd: plants/tevy_apple_far/plant.usdc
+      resources:
+        - plants/tevy_apple_far/textures/apple_bark_color_256.png
+        - plants/tevy_apple_far/textures/apple_bark_normal_256.png
+        - plants/tevy_apple_far/textures/apple_leaves_color_512.png
+        - plants/tevy_apple_far/textures/apple_leaves_normal.png
+      geometry: {height: 3.216, canopy_radius: 1.0}
+      collision: {radius: 0.13, height: 1.55}
+      clearance_radius: 0.65
+      ground_offset: 0
+      color: [0.24, 0.43, 0.14]
+    apple_narrow:
+      author: AgriGen
+      source: procedural
+      license: project
+      geometry: {height: 3.0, canopy_radius: 0.82}
+      collision: {radius: 0.13, height: 1.55}
+      clearance_radius: 0.65
+      ground_offset: 0
+      color: [0.24, 0.49, 0.16]
+    apple_round:
+      author: AgriGen
+      source: procedural
+      license: project
+      geometry: {height: 2.8, canopy_radius: 1.05}
+      collision: {radius: 0.13, height: 1.55}
+      clearance_radius: 0.65
+      ground_offset: 0
+      color: [0.18, 0.42, 0.13]
+    apple_upright:
+      author: AgriGen
+      source: procedural
+      license: project
+      geometry: {height: 3.1, canopy_radius: 0.88}
+      collision: {radius: 0.15, height: 1.65}
+      clearance_radius: 0.65
+      ground_offset: 0
+      color: [0.24, 0.48, 0.15]
+  cabbage:
+    cabbage_green:
+      author: AgriGen
+      source: procedural
+      license: project
+      geometry: {height: 0.36, canopy_radius: 0.23}
+      collision: {radius: 0.19, height: 0.26}
+      clearance_radius: 0.23
+      ground_offset: 0
+      color: [0.37, 0.59, 0.26]
+  tomato:
+    tomato_ripe:
+      author: tevy
+      source: https://tevy.dev/models/caged-tomato-plant
+      license: CC0-1.0
+      usd: plants/tevy_tomato/plant.usdc
+      resources:
+        - plants/tevy_tomato/textures/veg_leaf_color_tomato_cage_256.png
+        - plants/tevy_tomato/textures/veg_leaf_normal_tomato_cage_128.png
+        - plants/tevy_tomato/textures/veg_solid_color_tomato_cage_256.png
+      geometry: {height: 1.214, canopy_radius: 0.59}
+      collision: {radius: 0.48, height: 1.18}
+      clearance_radius: 0.59
+      ground_offset: 0
+      color: [0.38, 0.46, 0.19]
+materials:
+  orchard_sward:
+    author: Charlotte Baglioni
+    source: https://polyhaven.com/a/leafy_grass
+    license: CC0-1.0
+    color: [0.23, 0.37, 0.12]
+    diffuse: materials/leafy_grass_diff_1k.jpg
+    normal: materials/leafy_grass_nor_gl_1k.jpg
+    roughness: materials/leafy_grass_rough_1k.jpg
+  loam_pbr:
+    author: Rob Tuytel
+    source: https://polyhaven.com/a/brown_mud
+    license: CC0-1.0
+    color: [0.26, 0.15, 0.085]
+    diffuse: materials/brown_mud_diff_1k.jpg
+    normal: materials/brown_mud_nor_gl_1k.jpg
+    roughness: materials/brown_mud_rough_1k.jpg
+  leafy_grass:
+    author: Charlotte Baglioni
+    source: https://polyhaven.com/a/leafy_grass
+    license: CC0-1.0
+    color: [0.27, 0.36, 0.13]
+    diffuse: materials/leafy_grass_diff_1k.jpg
+  brown_mud:
+    author: Rob Tuytel
+    source: https://polyhaven.com/a/brown_mud
+    license: CC0-1.0
+    color: [0.26, 0.15, 0.085]
+    diffuse: materials/brown_mud_diff_1k.jpg
+    roughness: materials/brown_mud_rough_1k.jpg
+lighting:
+  orchard_soft_daylight:
+    author: Dimitrios Savva, Jarod Guest
+    source: https://polyhaven.com/a/farm_field
+    license: CC0-1.0
+    dome_intensity: 800
+    sun_intensity: 1650
+    sun_angle: 2.8
+    hdri: materials/farm_field_1k.hdr
+  greenhouse_diffuse:
+    author: Sergej Majboroda
+    source: https://polyhaven.com/a/overcast_soil
+    license: CC0-1.0
+    dome_intensity: 1100
+    sun_intensity: 0
+    sun_angle: 0.6
+    hdri: materials/overcast_soil_1k.hdr
+  daylight:
+    author: Dimitrios Savva, Jarod Guest
+    source: https://polyhaven.com/a/farm_field
+    license: CC0-1.0
+    hdri: materials/farm_field_1k.hdr
+    dome_intensity: 550
+    sun_intensity: 0
+    sun_angle: 4
+  overcast:
+    author: Sergej Majboroda
+    source: https://polyhaven.com/a/overcast_soil
+    license: CC0-1.0
+    hdri: materials/overcast_soil_1k.hdr
+    dome_intensity: 1000
+    sun_intensity: 0
+    sun_angle: 30

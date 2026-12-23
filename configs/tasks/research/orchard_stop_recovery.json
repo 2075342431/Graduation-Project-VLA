@@ -1,0 +1,177 @@
+{
+  "timeout_sim": 20,
+  "tasks": [
+    {
+      "name": "wrong_left_to_right",
+      "task_type": "stop_tree_right",
+      "instruction": "Stop beside the nearest tree on your right.",
+      "spawn": [
+        2.66,
+        3.86,
+        -1.04
+      ],
+      "goal": [
+        2.9986,
+        2.9418,
+        0.0
+      ],
+      "centerline": [
+        [
+          2.66,
+          3.86
+        ],
+        [
+          2.9986,
+          2.9418
+        ]
+      ],
+      "target": "tree_r0_c0",
+      "stop_zone": {
+        "id": "zone_tree_r0_c0_right",
+        "target": "tree_r0_c0",
+        "side": "right",
+        "aisle": 1,
+        "center": [
+          2.9986,
+          2.9418
+        ],
+        "radius": 0.4
+      },
+      "scene": "orchard",
+      "layout_id": "orchard_s000",
+      "layout_seed": 0,
+      "layout_json": "configs/scenes/orchard_s000.json",
+      "lighting_id": "noon",
+      "split": "pilot"
+    },
+    {
+      "name": "wrong_right_to_left",
+      "task_type": "stop_tree_left",
+      "instruction": "Stop beside the nearest tree on your left.",
+      "spawn": [
+        2.67,
+        2.96,
+        1.04
+      ],
+      "goal": [
+        2.9647,
+        3.8842,
+        0.0
+      ],
+      "centerline": [
+        [
+          2.67,
+          2.96
+        ],
+        [
+          2.9647,
+          3.8842
+        ]
+      ],
+      "target": "tree_r1_c0",
+      "stop_zone": {
+        "id": "zone_tree_r1_c0_left",
+        "target": "tree_r1_c0",
+        "side": "left",
+        "aisle": 1,
+        "center": [
+          2.9647,
+          3.8842
+        ],
+        "radius": 0.4
+      },
+      "scene": "orchard",
+      "layout_id": "orchard_s000",
+      "layout_seed": 0,
+      "layout_json": "configs/scenes/orchard_s000.json",
+      "lighting_id": "noon",
+      "split": "pilot"
+    },
+    {
+      "name": "mid_left",
+      "task_type": "stop_tree_left",
+      "instruction": "Stop beside the nearest tree on your left.",
+      "spawn": [
+        1.1,
+        3.4121,
+        0
+      ],
+      "goal": [
+        2.9647,
+        3.8842,
+        0.0
+      ],
+      "centerline": [
+        [
+          1.1,
+          3.4121
+        ],
+        [
+          2.9647,
+          3.8842
+        ]
+      ],
+      "target": "tree_r1_c0",
+      "stop_zone": {
+        "id": "zone_tree_r1_c0_left",
+        "target": "tree_r1_c0",
+        "side": "left",
+        "aisle": 1,
+        "center": [
+          2.9647,
+          3.8842
+        ],
+        "radius": 0.4
+      },
+      "scene": "orchard",
+      "layout_id": "orchard_s000",
+      "layout_seed": 0,
+      "layout_json": "configs/scenes/orchard_s000.json",
+      "lighting_id": "noon",
+      "split": "pilot"
+    },
+    {
+      "name": "mid_right",
+      "task_type": "stop_tree_right",
+      "instruction": "Stop beside the nearest tree on your right.",
+      "spawn": [
+        1.1,
+        3.4121,
+        0
+      ],
+      "goal": [
+        2.9986,
+        2.9418,
+        0.0
+      ],
+      "centerline": [
+        [
+          1.1,
+          3.4121
+        ],
+        [
+          2.9986,
+          2.9418
+        ]
+      ],
+      "target": "tree_r0_c0",
+      "stop_zone": {
+        "id": "zone_tree_r0_c0_right",
+        "target": "tree_r0_c0",
+        "side": "right",
+        "aisle": 1,
+        "center": [
+          2.9986,
+          2.9418
+        ],
+        "radius": 0.4
+      },
+      "scene": "orchard",
+      "layout_id": "orchard_s000",
+      "layout_seed": 0,
+      "layout_json": "configs/scenes/orchard_s000.json",
+      "lighting_id": "noon",
+      "split": "pilot"
+    }
+  ]
+}

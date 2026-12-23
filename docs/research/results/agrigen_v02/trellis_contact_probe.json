@@ -1,0 +1,29 @@
+{
+  "ros_domain": 142,
+  "post_id": "post_row_01_01",
+  "post_xy": [
+    5.52,
+    3.58
+  ],
+  "spawn": [
+    5.52,
+    4.68,
+    -1.5707963267948966
+  ],
+  "command_speed_m_s": 0.2,
+  "trigger_xy": [
+    5.525396347045898,
+    3.908384323120117
+  ],
+  "before": {
+    "scene_id": "agri_4f74b57ce5d35e775b28",
+    "stamp": 187.3,
+    "obstacle_contacts": 0
+  },
+  "after": {
+    "scene_id": "agri_4f74b57ce5d35e775b28",
+    "stamp": 191.33333333333334,
+    "obstacle_contacts": 1
+  },
+  "contacts_added": 1
+}

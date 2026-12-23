@@ -1,44 +1,83 @@
-# AGENTS.md
+# AGENTS.md — 农业 VLA 导航科研协作指南
 
-本文件是本仓库的固定约定，Agent 每次开工先读。
+## 工作区与文档入口
 
-## 桥接默认开 WebRTC 实时流
+项目运行在 `act` 的 Isaac Sim 容器中。SSH 登录后用 `bash isaac.sh` 进入容器，执行 `source vla.sh`，在 `/workspace/nav-platform` 工作。运行结果以该工作区中的代码、配置和实验产物为准。
 
-- **按需启动，不常驻**：用户没要画面、不调试时不要主动起桥接；进程退出或被 kill 后不要自动重启，等用户说要用再起。
-- 启动 Isaac 桥接时**默认带 `--livestream 2`**，不要留 headless 给用户看状态：
-  ```bash
-  scripts/step2_run.sh --robot ranger --livestream 2 --kit_args \
-    "--/app/window/width=1280 --/app/window/height=720 \
-     --/exts/omni.kit.livestream.app/primaryStream/publicIp=100.88.183.0"
-  ```
-  （`--robot nova_carter` 用于仓库场景；`publicIp` 用宿主机 Tailscale IP，局域网直连可省略。）
-- headless 只用于批量评测/自动跑图这类无人看画面的场景；**评测或调试结束后切回 livestream**，
-  让用户随时能连上看到画面。
-- 客户端连接：Server = 宿主机 IP（**不带端口**），Signal 49100，Stream 47998，
-  分辨率 **1280×720**，必须与服务端 `--/app/window/width/height` 一致（1920×1080 实测起流失败）。
-- 验证起流：Kit 日志出现 `Started primary stream server on signal port 49100 and stream port 47998`；
-  客户端连上后 `NVENC ... SUCCESS`（黑屏时见 README 的 NVENC 多卡容器修复）。
-- 重启桥接会重置机器人到出生点：Nav2 在跑时用 `scripts/amcl_reinit.sh` 重发 `/initialpose`。
+| 要查什么 | 从哪里开始 |
+| --- | --- |
+| 项目运行入口与现有能力 | [README.md](README.md)、[操作指令手册](docs/操作指令手册.md) |
+| 巡检架构、模块职责、记忆和训练设计 | [巡检架构](docs/research/INSPECTION_ARCHITECTURE.md)、[项目术语](GLOSSARY.md) |
+| 下一项工作、产物与验收 | [巡检执行清单](docs/research/INSPECTION_EXECUTION_PLAN.md) |
+| V7 场景来源、T1 接入与已跑结果 | [V7 果园基线](docs/research/V7_ORCHARD_BASELINE.md) |
+| 第三方复现的工作入口 | [第三方实验](experiments/third_party/README.md) |
 
-### 流里必须能看见车（跟车相机）
+开工先查看工作区状态、任务对应的入口及最近实验记录。保留已有改动和可复现基线。已明确授权的工作直接执行。重大架构替换、源数据覆盖或删除、基线替换、评价标准变更和硬件安全改动由研究者确认。设计用语、任务约定和阶段状态更新到对应文档。
 
-- 流编码的是**应用窗口视口**，默认相机不对着机器人。桥接检测到 `omni.kit.livestream.app` 启用时，
-  会建 `/World/StreamCam` 并把视口切过去，主循环每帧把它放在车后 3 m、高 1.4 m 看向车。
-  日志出现 `[bridge] stream follow camera -> /World/StreamCam` 即生效。
-- 客户端连入 20–30 s 后 Kit 可能再建一个 210×114 的 `omni.ui.scene.Widget` 窗口；headless
-  容器里 GLFW 初始化失败，若同时在流窗口里点击/拖拽，可能把主循环卡死（日志停在最后一个
-  `[NNN.00s]`，`/clock /odom` 停发）。看流时先不要点/拖窗口；真卡死就重启桥接（车回出生点）。
+## 研究目标
 
-## 控制车
+研究题目为《面向多场景农业环境的视觉语言动作融合自主导航方法研究》（Vision-Language-Action Fusion for Autonomous Navigation Across Agricultural Environments）。平台为 Ranger 四轮独立转向、四轮驱动小车。围绕果园行间、田间垄道和温室过道等农业环境，验证视觉、语言与动作如何配合完成通行和目标任务，以及能否跨布局和场景泛化。
 
-- 最快手动开：任意同网络 ROS 环境（如宿主机 nav2-x11 容器）：
-  `ros2 topic pub -r 10 /cmd_vel geometry_msgs/msg/Twist "{linear: {x: 0.3}}"`，Ctrl-C 停车
-  （桥接 0.5 s 仿真时间无指令自动停车）。转向加 `angular: {z: 0.5}`。
-- 导航：nav2-x11 里起 `bringup_launch.py`（果园用 `maps/orchard.yaml` +
-  `configs/nav2/nav2_orchard.yaml`），RViz 里点目标或用 action send_goal。
-- 自动绕树：Isaac 容器内 `scripts/map_drive.sh --route orchard`。
+- 建立至少两类可复现农业场景，覆盖通道跟随和语言条件目标停靠。同步采集并标定视觉、运动状态、语言任务和专家动作。
+- 以 0.2–0.6 m/s 为暂定巡航范围，测量闭环控制实时性。接入真实小车时保留独立安全控制与急停。
+- 预训练视觉语言模型和轻量导航策略是当前候选。保留无语言对照。通过任务成功、失败分析及消融判断语义、历史信息和空间记忆各自的收益。
+- 整理代码、数据与场景说明、实验结果和可回放视频。技术方案按证据迭代，课题范围由研究者决定。
 
-## 其他
+## V7 基线与开工顺序
 
-- 常用命令与排错见 `docs/操作指令手册.md`。
-- 文档用中文；版本变更记入 `env/versions.txt`；不做破坏性操作，数据留在本机。
+当前起点是 V7 原始包的 `Orchard_A` 平地果园，源资产位于 `assets/agri_vln_v7/source/`。适配入口是 [prepare_v7_baseline.py](scripts/prepare_v7_baseline.py)，生成的场景由 Isaac Bridge 使用 `--scene-dir` 加载，并由 Ranger 执行五条行间 T1 任务。每次试验记录原始布局、任务版本、起始位姿和模型版本。
+
+V7 A 有灌溉站、物资棚、装载平台、北侧谷仓、分拣仓和温室。原包 TS/ST 任务按顺序经过灌溉站和物资棚，返回装卸区停稳。「两栋房子之间辨别左右」和「出车库、巡完、到对面房子旁停靠」是后续任务设计，现有 A 场景中的对应地标、视线和停靠区需要另行验证。
+
+已有沿行探测来自 V7 A 中央 T1 的单次居中回合。中心线专家完成，旧 BC 提前停，旧 DAgger 越过地头。这是旧权重迁移到 V7 A 的局部探测，覆盖范围为一个场景的一条车道。V7 A 属于原包训练划分。围栏修正版已完成自主探索、地标检索和蓝顶物资棚的首个自然语言停靠闭环。首轮同场景离线增量对照与双地标有序巡检已完成。全局覆盖巡检待验收。
+
+1. **确定首个 V7 任务。** 优先核验物资棚或灌溉站附近的可达路线、候选停靠区和起点视线，固定一个从起点看不到目标的单地标任务。产物应记录场景版本、目标标识、起始位姿、停靠范围和真值标注。
+2. **建立导航和探索对照。** 先跑通 V7 的 Nav2 到达与停稳，再从空白内部地图自主探索。给定外部作业范围，记录覆盖、耗时、封堵和漏扫。工程对照若使用真值位姿或人工路线，逐项记录。
+3. **完成记忆与单地标闭环。** 先用固定目标验证通行和正确停稳，再接文字检索、实拍验证和语言 Agent，分别测量每个环节。
+4. **迭代训练与组合任务。** 用新回合迭代记忆与模型，验证同义改写、相对方向、有序地标和巡检后停靠。完整任务须用本轮覆盖推进阶段，提前看见停车目标时继续完成应巡通道。
+
+## 模块职责与数据约定
+
+| 模块 | 负责什么 |
+| --- | --- |
+| 自主探索与导航 | 用雷达、里程计、SLAM 和 Nav2 建图、定位、选路、避障并接近可达停靠区。首轮探索同时产出几何地图和空间记忆。 |
+| 采集与空间记忆 | 关键帧绑定 RGB、雷达、时刻、坐标系、车体位姿及朝向、地图版本、文字描述或关键词和视觉特征向量。保留同一地标前后方向的不同观测。分别记录观测位姿、地标位置和可停靠区。 |
+| 目标检索与确认 | 指令关键词检索文字，取回候选地标的地图位置和历史图像向量。车载当前图像编码后，结合朝向、通道、雷达及连续观测核对候选，处理外观相似的地标。 |
+| 任务 Agent 与执行 | 高层 Agent 理解指令、组合已验证技能并输出子目标。DeepSeek 是候选。相对方向默认以收到指令时记录的车头方向为准，歧义时澄清。项目本地负责目标落位、阶段切换、通行和停车。 |
+| VLA 与独立控制 | VLA 研究沿行、路点或末段停靠的局部能力。记录专家、模型、规则和安全层各自的动作来源。控制和急停按独立链路执行。 |
+| 记忆更新与离线训练 | 每次执行继续采集。可靠新观测在回合后更新记忆。冻结可追踪的数据快照，先比较地点匹配，再用对齐的专家回合训练 VLA。用旧样本回放检查回归，将记忆更新和权重更新分别做对照。 |
+
+## 代码与实验放置
+
+- `configs/` 放可复现配置，`scripts/` 放运行入口，`vla/` 放模型、特征和策略，`agri_scene_generator/` 放自建场景生成逻辑。
+- `scripts/research/` 放项目自己的研究试验，`tests/` 放回归验证。可复用的探索、记忆与任务逻辑若形成稳定边界，再在巡检架构中约定模块位置。
+- `experiments/third_party/` 放外部方法的复现与适配记录，注明数据、传感器、先验与评分差异。已有 `third_party/` 管理上游源码依赖。
+- `data/` 下的本机运行产物保持可追溯。文档使用中文，环境版本变更记入 `env/versions.txt`。
+
+## 验收与科研记录
+
+- 写明场景和布局、输入资源、回合、算法、配置、随机种子、模型与数据版本。将源资料事实、设计假设、实现状态和实测结果分别写清楚，调研以原始论文和官方实现为证据。
+- 按场景、布局或完整回合划分训练和评测，检查相邻帧和近重复样本泄漏。分别报告同场景、未见布局、光照扰动和未见场景类别。
+- 将闭环任务作为主要验收。按任务记录正确目标、覆盖、通行成功、横向与航向偏差、停靠误差与停稳、碰撞、接管、超时和延迟。报告适用阈值、样本数与失败回合，离线误差作辅助。
+- 语言验收使用无语言对照与同环境不同指令、替换指令等诊断。记忆验收分开记录文本召回、当前图像确认和最终导航。系统成功须标出 SLAM、Nav2、规则控制及 VLA 的实际贡献。
+- 每次交付前核对产物实际可读。将实测证据和失败条件回填到相应文档，待验证事项继续标明状态。
+
+## Isaac 串流与控车
+
+按用户需求启动或关闭桥接。用户需要实时画面时，用 Ranger 和 `--livestream 2`。无人值守批量评测可以用 headless。若评测临时停了用户要求的串流，结束后恢复。使用独立 ROS 域做并行实验，每个实例保持单一控制指令源。
+
+```bash
+scripts/step2_run.sh --robot ranger --livestream 2 --kit_args \
+  "--/app/window/width=1280 --/app/window/height=720 \
+   --/exts/omni.kit.livestream.app/primaryStream/publicIp=${STREAM_PUBLIC_IP}"
+```
+
+- 客户端 Server 填宿主机 IP，Signal 为 49100，Stream 为 47998，服务与客户端使用 1280×720。远程连接用宿主机 Tailscale IP 设置 `STREAM_PUBLIC_IP`，局域网直连可省略 `publicIp`。仓库场景需要时用 `--robot nova_carter`。
+- 查 Kit 主串流启动日志及客户端连入后的 `NVENC ... SUCCESS`。串流视口使用 `/World/StreamCam` 跟车，位于车后 3 m、高 1.4 m。看画面时避免点击或拖拽导致 GLFW 卡住主循环。通过 `/clock` 和 `/odom` 验证仿真是否在推进。重启桥接会回到出生点，需要时用 `scripts/amcl_reinit.sh` 重发初始位姿。
+- 手动启动前确认控制源，用 `ros2 topic pub -r 10 /cmd_vel geometry_msgs/msg/Twist "{linear: {x: 0.3}}"`，Ctrl-C 停止发布。桥接在 0.5 s 仿真时间无指令后停车。转向可用 `angular: {z: 0.5}`。
+- 旧果园导航从 `nav2-x11` 起 `bringup_launch.py`，使用 `maps/orchard.yaml` 和 `configs/nav2/nav2_orchard.yaml`，经 RViz 或导航 action 发目标。旧果园绕树用 `scripts/map_drive.sh --route orchard`。V7 A 的地图和停靠点按巡检执行清单验证。
+
+## 挂载目录中的实验产物
+
+- 在 `data/qa/` 新建结果目录前，在运行实验的 shell 中执行 `umask 022`，然后用 `out=$(python3 scripts/new_experiment_dir.py 实验名前缀_)`。该入口保留继承的 setgid 和宿主机账户的读取、遍历权限。
+- 报告、图、视频、指标、数据和权重留在本机的挂载工作区。目录使用 `0755` 或继承 setgid 的 `2755`，普通产物文件使用 `0644`。交付前核对实验各级子目录和文件的权限，并提供容器内绝对路径。

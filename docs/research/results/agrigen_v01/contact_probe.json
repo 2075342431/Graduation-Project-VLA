@@ -1,0 +1,14 @@
+{
+  "scene_id": "agri_f03bf46cc66fd0cbdab0",
+  "plant_id": "row_01_plant_002",
+  "before": {
+    "scene_id": "agri_f03bf46cc66fd0cbdab0",
+    "stamp": 1.1333333333333333,
+    "obstacle_contacts": 0
+  },
+  "after": {
+    "scene_id": "agri_f03bf46cc66fd0cbdab0",
+    "stamp": 4.266666666666667,
+    "obstacle_contacts": 1
+  }
+}

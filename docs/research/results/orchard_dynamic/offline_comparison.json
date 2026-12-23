@@ -1,0 +1,96 @@
+{
+  "baseline": {
+    "train_wp_mae_m": 0.017441634088754654,
+    "stop": {
+      "heldout_episode:correct_terminal": {
+        "n": 6,
+        "p_ge_05": 6,
+        "median": 0.9968162775039673
+      },
+      "heldout_episode:wrong_terminal_counterfactual": {
+        "n": 6,
+        "p_ge_05": 0,
+        "median": 0.00023155083181336522
+      },
+      "train_episode:correct_terminal": {
+        "n": 24,
+        "p_ge_05": 24,
+        "median": 0.9998746514320374
+      },
+      "train_episode:mid_low_speed": {
+        "n": 6,
+        "p_ge_05": 0,
+        "median": 5.280754282921407e-05
+      },
+      "train_episode:wrong_side_recovery": {
+        "n": 6,
+        "p_ge_05": 0,
+        "median": 2.1937793917459203e-05
+      },
+      "train_episode:wrong_terminal_counterfactual": {
+        "n": 24,
+        "p_ge_05": 0,
+        "median": 1.739717345117242e-05
+      }
+    },
+    "direction": {
+      "heldout_episode": {
+        "n": 5,
+        "sign": 5,
+        "track_gap_mean_m": 0.07415603462159323
+      },
+      "train_anchor": {
+        "n": 12,
+        "sign": 12,
+        "track_gap_mean_m": 0.08627458602478201
+      }
+    }
+  },
+  "aggregated": {
+    "train_wp_mae_m": 0.028106454759836197,
+    "stop": {
+      "heldout_episode_shared_start:correct_terminal": {
+        "n": 6,
+        "p_ge_05": 6,
+        "median": 0.9975056946277618
+      },
+      "heldout_episode_shared_start:wrong_terminal_counterfactual": {
+        "n": 6,
+        "p_ge_05": 0,
+        "median": 0.010971166426315904
+      },
+      "train_episode:correct_terminal": {
+        "n": 24,
+        "p_ge_05": 24,
+        "median": 0.999159038066864
+      },
+      "train_episode:mid_low_speed": {
+        "n": 6,
+        "p_ge_05": 0,
+        "median": 0.0019625328816346155
+      },
+      "train_episode:wrong_side_recovery": {
+        "n": 6,
+        "p_ge_05": 0,
+        "median": 0.011537544603925198
+      },
+      "train_episode:wrong_terminal_counterfactual": {
+        "n": 24,
+        "p_ge_05": 0,
+        "median": 0.0016639409586787224
+      }
+    },
+    "direction": {
+      "heldout_episode_shared_start": {
+        "n": 5,
+        "sign": 5,
+        "track_gap_mean_m": 0.05591715462901058
+      },
+      "train_anchor": {
+        "n": 12,
+        "sign": 11,
+        "track_gap_mean_m": 0.06932692203790322
+      }
+    }
+  }
+}

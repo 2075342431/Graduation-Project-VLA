@@ -1,0 +1,26 @@
+{
+  "scene_id": "agri_vln_v7_orchard_A_row_guarded_60c71669ce6a",
+  "scene_dir": "assets/agri_vln_v7/orchard_a_row_guarded",
+  "navigation": "data/qa/v7_a_agent_park_fsk606uw/navigation.json",
+  "starts": {
+    "south_headland": [2.0, -9.0, 0.0],
+    "shed_visible": [9.25, -5.85, 1.53]
+  },
+  "actions": [
+    {
+      "action": "inspect_passage",
+      "landmark": "irrigation",
+      "approach_world": [-9.25, -6.85, 1.5707963267948966],
+      "goal_world": [-9.25, 5.1, 1.5707963267948966],
+      "pass_y_min": 4.69,
+      "goal_radius_m": 0.42
+    },
+    {
+      "action": "park",
+      "landmark": "supply",
+      "approach_world": [9.25, -6.85, 1.5707963267948966]
+    }
+  ],
+  "preflight_camera_sim_s": 2.35,
+  "leg_timeout_sim_s": 175.0
+}

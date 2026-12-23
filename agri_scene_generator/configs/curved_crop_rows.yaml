@@ -1,0 +1,14 @@
+template: curved_crop_rows
+scene_type: farmland
+terrain: {length: 30, width: 23}
+vegetation: {crop_type: cabbage, plant_spacing: 0.7, position_jitter: 0.05}
+layout:
+  type: arc
+  center: [3, 11.5]
+  radius: 10
+  arc_length: 12
+  start_angle_deg: -34
+  row_count: 4
+  row_spacing: 2.8
+navigation: {mode: auto, parking: false}
+lighting: {preset: daylight}

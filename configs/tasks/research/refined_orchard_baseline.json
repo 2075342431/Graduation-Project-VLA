@@ -1,0 +1,35 @@
+{
+  "schema_version": 1,
+  "name": "refined_orchard_v1",
+  "scene_dir": "agri_scene_generator/generated/modern_orchard_refined_seed_42_final",
+  "scene_id": "agri_e41e3aae6f22d1811661",
+  "base_layout_id": "layout_1967b9e248b93be3e329",
+  "holdout_lane": "lane_03",
+  "T1": {
+    "goal_radius_m": 0.3,
+    "yaw_deg": 15,
+    "safety_front_m": 0.35,
+    "conditions": [
+      {"name": "center", "speed": 0.6, "lateral": 0, "yaw": 0},
+      {"name": "left_offset", "speed": 0.55, "lateral": 0.28, "yaw": 0.1},
+      {"name": "right_offset", "speed": 0.5, "lateral": -0.31, "yaw": -0.11},
+      {"name": "slow", "speed": 0.36, "lateral": 0, "yaw": 0, "lanes": ["lane_02"]}
+    ]
+  },
+  "T2": {
+    "speed": 0.42,
+    "min_branch_progress_m": 2.0,
+    "branch_center_band_m": 0.6
+  },
+  "T3": {
+    "speed": 0.28,
+    "ordinal": 3,
+    "landmark_reference": "parking_pose",
+    "goal_radius_m": 0.5,
+    "hold_s": 2.0,
+    "yaw_deg": 15,
+    "stop_speed_mps": 0.05,
+    "stop_yaw_rate_rad_s": 0.08
+  },
+  "T4": {"enabled": false, "min_obstacle_clearance_m": 0.25}
+}

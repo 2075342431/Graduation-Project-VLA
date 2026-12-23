@@ -1,0 +1,10 @@
+{
+  "episode": "data/qa/agrigen_seed42_mesh/lane_01_stop_left_02_20261201_111845.h5",
+  "frame": 42,
+  "instruction": "Stop beside apple tree number 2 on the left.",
+  "goal_subscriptions": 0,
+  "waypoint_max_abs_diff": 0.0,
+  "stop_probability_abs_diff": 0.0,
+  "score_original_distance": 2.1042782119040453,
+  "score_modified_distance": 5.935104583965702
+}

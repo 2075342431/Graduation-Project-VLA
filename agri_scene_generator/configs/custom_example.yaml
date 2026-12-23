@@ -1,0 +1,22 @@
+scene_type: farmland
+seed: 42
+terrain: {length: 32, width: 20, material: brown_mud}
+vegetation:
+  crop_type: cabbage
+  plant_spacing: 0.6
+  position_jitter: 0.08
+  missing_rate: 0.05
+layout:
+  type: custom
+  rows:
+    - id: row_01
+      points: [[2, 4], [10, 4], [20, 6], [28, 8]]
+    - id: row_02
+      points: [[2, 7], [10, 7], [20, 9], [28, 11]]
+navigation:
+  mode: manual
+  parking: false
+  lanes:
+    - id: lane_01
+      centerline: [[2, 5.5], [10, 5.5], [20, 7.5], [28, 9.5]]
+lighting: {preset: overcast}

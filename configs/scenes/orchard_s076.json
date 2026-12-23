@@ -568,5 +568,10 @@
   ],
   "usd": "assets/generated/orchard_s076.usda",
   "map": "maps/generated/orchard_s076",
-  "layout_json": "configs/scenes/orchard_s076.json"
+  "layout_json": "configs/scenes/orchard_s076.json",
+  "visual": {
+    "version": "nvidia-vegetation-v2",
+    "ground": "grass",
+    "sky": "assets/textures/sky_latlong.png"
+  }
 }

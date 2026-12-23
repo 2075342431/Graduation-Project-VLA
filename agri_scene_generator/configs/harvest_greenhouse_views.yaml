@@ -1,0 +1,4 @@
+views:
+  - {name: greenhouse_exterior, eye: [-6.5, -6.8, 6.2], target: [14.0, 8.0, 1.6], focal_mm: 16, far_clip_m: 360}
+  - {name: greenhouse_entrance, eye: [-2.0, 8.5, 1.45], target: [14.0, 8.5, 1.38], focal_mm: 20}
+  - {name: tomato_detail, eye: [10, 8.32, 1.19], target: [11.8, 7.0, 0.95], focal_mm: 18}

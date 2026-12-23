@@ -1,0 +1,1031 @@
+{
+  "scene_id": "agri_vln_v7_orchard_A_row_guarded_60c71669ce6a",
+  "scene_dir": "assets/agri_vln_v7/orchard_a_row_guarded",
+  "source_survey": "data/qa/v7_a_guarded_3d_explore_sfap5tf1/exploration/memory.h5",
+  "frozen_retrieval": "data/qa/v7_a_memory_retrieval_b7p9iy1l",
+  "near_duplicate_m": 0.8,
+  "near_duplicate_deg": 12.0,
+  "seed": 31204,
+  "clips": [
+    {
+      "id": "barn_east_oblique_1",
+      "split": "train",
+      "group": "barn_east_oblique_1",
+      "category": "landmark",
+      "label": "north_barn",
+      "view": "east_oblique",
+      "spawn": [
+        4.7,
+        20.3,
+        2.83
+      ],
+      "distance_m": 1.1,
+      "speed_mps": 0.43
+    },
+    {
+      "id": "barn_west_oblique_1",
+      "split": "train",
+      "group": "barn_west_oblique_1",
+      "category": "landmark",
+      "label": "north_barn",
+      "view": "west_oblique",
+      "spawn": [
+        -7.5,
+        18.85,
+        2.4
+      ],
+      "distance_m": 1.1,
+      "speed_mps": 0.43
+    },
+    {
+      "id": "irrigation_north_1",
+      "split": "train",
+      "group": "irrigation_north_1",
+      "category": "landmark",
+      "label": "irrigation",
+      "view": "north",
+      "spawn": [
+        -9.21,
+        -6.9,
+        1.5707963267948966
+      ],
+      "distance_m": 1.35,
+      "speed_mps": 0.44
+    },
+    {
+      "id": "irrigation_south_1",
+      "split": "train",
+      "group": "irrigation_south_1",
+      "category": "landmark",
+      "label": "irrigation",
+      "view": "south",
+      "spawn": [
+        -9.21,
+        15.6,
+        -1.5707963267948966
+      ],
+      "distance_m": 1.35,
+      "speed_mps": 0.44
+    },
+    {
+      "id": "negative_01",
+      "split": "train",
+      "group": "negative_01",
+      "category": "negative",
+      "label": null,
+      "view": "center_row",
+      "spawn": [
+        0.13,
+        3.0,
+        1.5707963267948966
+      ],
+      "distance_m": 0.72,
+      "speed_mps": 0.35
+    },
+    {
+      "id": "negative_02",
+      "split": "train",
+      "group": "negative_02",
+      "category": "negative",
+      "label": null,
+      "view": "tractor",
+      "spawn": [
+        -4.1,
+        -10.35,
+        -2.8
+      ],
+      "distance_m": 0.72,
+      "speed_mps": 0.35
+    },
+    {
+      "id": "negative_03",
+      "split": "train",
+      "group": "negative_03",
+      "category": "negative",
+      "label": null,
+      "view": "open_south",
+      "spawn": [
+        1.5,
+        -12.55,
+        -1.5707963267948966
+      ],
+      "distance_m": 0.72,
+      "speed_mps": 0.35
+    },
+    {
+      "id": "negative_04",
+      "split": "train",
+      "group": "negative_04",
+      "category": "negative",
+      "label": null,
+      "view": "white_greenhouse",
+      "spawn": [
+        8.3,
+        -10.4,
+        0.83
+      ],
+      "distance_m": 0.72,
+      "speed_mps": 0.35
+    },
+    {
+      "id": "supply_north_1",
+      "split": "train",
+      "group": "supply_north_1",
+      "category": "landmark",
+      "label": "supply",
+      "view": "north",
+      "spawn": [
+        9.29,
+        -6.9,
+        1.5707963267948966
+      ],
+      "distance_m": 1.35,
+      "speed_mps": 0.44
+    },
+    {
+      "id": "supply_south_1",
+      "split": "train",
+      "group": "supply_south_1",
+      "category": "landmark",
+      "label": "supply",
+      "view": "south",
+      "spawn": [
+        9.29,
+        15.6,
+        -1.5707963267948966
+      ],
+      "distance_m": 1.35,
+      "speed_mps": 0.44
+    },
+    {
+      "id": "row1_1_north",
+      "split": "train",
+      "group": "lane1_segment1",
+      "category": "row",
+      "label": "lane_1",
+      "view": "north",
+      "spawn": [
+        -9.25,
+        -6.42,
+        1.5707963267948966
+      ],
+      "distance_m": 6.82,
+      "speed_mps": 0.55,
+      "longitudinal_bounds": [
+        -6.42,
+        0.4
+      ]
+    },
+    {
+      "id": "row1_1_south",
+      "split": "train",
+      "group": "lane1_segment1",
+      "category": "row",
+      "label": "lane_1",
+      "view": "south",
+      "spawn": [
+        -9.25,
+        0.4,
+        -1.5707963267948966
+      ],
+      "distance_m": 6.82,
+      "speed_mps": 0.55,
+      "longitudinal_bounds": [
+        -6.42,
+        0.4
+      ]
+    },
+    {
+      "id": "row2_3_north",
+      "split": "train",
+      "group": "lane2_segment3",
+      "category": "row",
+      "label": "lane_2",
+      "view": "north",
+      "spawn": [
+        -5.15,
+        9.36,
+        1.5707963267948966
+      ],
+      "distance_m": 7.99,
+      "speed_mps": 0.55,
+      "longitudinal_bounds": [
+        9.36,
+        17.35
+      ]
+    },
+    {
+      "id": "row2_3_south",
+      "split": "train",
+      "group": "lane2_segment3",
+      "category": "row",
+      "label": "lane_2",
+      "view": "south",
+      "spawn": [
+        -5.15,
+        17.35,
+        -1.5707963267948966
+      ],
+      "distance_m": 7.99,
+      "speed_mps": 0.55,
+      "longitudinal_bounds": [
+        9.36,
+        17.35
+      ]
+    },
+    {
+      "id": "row3_2_north",
+      "split": "train",
+      "group": "lane3_segment2",
+      "category": "row",
+      "label": "lane_3",
+      "view": "north",
+      "spawn": [
+        0.0,
+        1.58,
+        1.5707963267948966
+      ],
+      "distance_m": 6.6,
+      "speed_mps": 0.55,
+      "longitudinal_bounds": [
+        1.58,
+        8.18
+      ]
+    },
+    {
+      "id": "row3_2_south",
+      "split": "train",
+      "group": "lane3_segment2",
+      "category": "row",
+      "label": "lane_3",
+      "view": "south",
+      "spawn": [
+        0.0,
+        8.18,
+        -1.5707963267948966
+      ],
+      "distance_m": 6.6,
+      "speed_mps": 0.55,
+      "longitudinal_bounds": [
+        1.58,
+        8.18
+      ]
+    },
+    {
+      "id": "row4_1_north",
+      "split": "train",
+      "group": "lane4_segment1",
+      "category": "row",
+      "label": "lane_4",
+      "view": "north",
+      "spawn": [
+        5.15,
+        -6.42,
+        1.5707963267948966
+      ],
+      "distance_m": 6.82,
+      "speed_mps": 0.55,
+      "longitudinal_bounds": [
+        -6.42,
+        0.4
+      ]
+    },
+    {
+      "id": "row4_1_south",
+      "split": "train",
+      "group": "lane4_segment1",
+      "category": "row",
+      "label": "lane_4",
+      "view": "south",
+      "spawn": [
+        5.15,
+        0.4,
+        -1.5707963267948966
+      ],
+      "distance_m": 6.82,
+      "speed_mps": 0.55,
+      "longitudinal_bounds": [
+        -6.42,
+        0.4
+      ]
+    },
+    {
+      "id": "row5_3_north",
+      "split": "train",
+      "group": "lane5_segment3",
+      "category": "row",
+      "label": "lane_5",
+      "view": "north",
+      "spawn": [
+        9.25,
+        9.36,
+        1.5707963267948966
+      ],
+      "distance_m": 7.99,
+      "speed_mps": 0.55,
+      "longitudinal_bounds": [
+        9.36,
+        17.35
+      ]
+    },
+    {
+      "id": "row5_3_south",
+      "split": "train",
+      "group": "lane5_segment3",
+      "category": "row",
+      "label": "lane_5",
+      "view": "south",
+      "spawn": [
+        9.25,
+        17.35,
+        -1.5707963267948966
+      ],
+      "distance_m": 7.99,
+      "speed_mps": 0.55,
+      "longitudinal_bounds": [
+        9.36,
+        17.35
+      ]
+    },
+    {
+      "id": "barn_east_oblique_2",
+      "split": "calibration",
+      "group": "barn_east_oblique_2",
+      "category": "landmark",
+      "label": "north_barn",
+      "view": "east_oblique",
+      "spawn": [
+        0.55,
+        20.6,
+        2.79
+      ],
+      "distance_m": 1.1,
+      "speed_mps": 0.43
+    },
+    {
+      "id": "barn_east_oblique_3",
+      "split": "test",
+      "group": "barn_east_oblique_3",
+      "category": "landmark",
+      "label": "north_barn",
+      "view": "east_oblique",
+      "spawn": [
+        -2.6,
+        19.5,
+        2.64
+      ],
+      "distance_m": 1.1,
+      "speed_mps": 0.43
+    },
+    {
+      "id": "barn_west_oblique_2",
+      "split": "calibration",
+      "group": "barn_west_oblique_2",
+      "category": "landmark",
+      "label": "north_barn",
+      "view": "west_oblique",
+      "spawn": [
+        -8.1,
+        21.1,
+        2.56
+      ],
+      "distance_m": 1.1,
+      "speed_mps": 0.43
+    },
+    {
+      "id": "barn_west_oblique_3",
+      "split": "test",
+      "group": "barn_west_oblique_3",
+      "category": "landmark",
+      "label": "north_barn",
+      "view": "west_oblique",
+      "spawn": [
+        -9.15,
+        19.35,
+        2.36
+      ],
+      "distance_m": 0.65,
+      "speed_mps": 0.34
+    },
+    {
+      "id": "irrigation_north_2",
+      "split": "calibration",
+      "group": "irrigation_north_2",
+      "category": "landmark",
+      "label": "irrigation",
+      "view": "north",
+      "spawn": [
+        -9.33,
+        -5.82,
+        1.5707963267948966
+      ],
+      "distance_m": 0.82,
+      "speed_mps": 0.34
+    },
+    {
+      "id": "irrigation_north_3",
+      "split": "test",
+      "group": "irrigation_north_3",
+      "category": "landmark",
+      "label": "irrigation",
+      "view": "north",
+      "spawn": [
+        -9.17,
+        -0.25,
+        1.5707963267948966
+      ],
+      "distance_m": 1.35,
+      "speed_mps": 0.44
+    },
+    {
+      "id": "irrigation_south_2",
+      "split": "calibration",
+      "group": "irrigation_south_2",
+      "category": "landmark",
+      "label": "irrigation",
+      "view": "south",
+      "spawn": [
+        -9.11,
+        7.83,
+        -1.99
+      ],
+      "distance_m": 0.58,
+      "speed_mps": 0.34
+    },
+    {
+      "id": "irrigation_south_3",
+      "split": "test",
+      "group": "irrigation_south_3",
+      "category": "landmark",
+      "label": "irrigation",
+      "view": "south",
+      "spawn": [
+        -9.17,
+        9.8,
+        -1.5707963267948966
+      ],
+      "distance_m": 1.35,
+      "speed_mps": 0.44
+    },
+    {
+      "id": "negative_05",
+      "split": "calibration",
+      "group": "negative_05",
+      "category": "negative",
+      "label": null,
+      "view": "center_row",
+      "spawn": [
+        -5.27,
+        6.5,
+        -1.5707963267948966
+      ],
+      "distance_m": 0.72,
+      "speed_mps": 0.35
+    },
+    {
+      "id": "negative_06",
+      "split": "calibration",
+      "group": "negative_06",
+      "category": "negative",
+      "label": null,
+      "view": "tractor",
+      "spawn": [
+        -5.7,
+        -9.5,
+        -2.86
+      ],
+      "distance_m": 0.72,
+      "speed_mps": 0.35
+    },
+    {
+      "id": "negative_07",
+      "split": "calibration",
+      "group": "negative_07",
+      "category": "negative",
+      "label": null,
+      "view": "open_south",
+      "spawn": [
+        -2.9,
+        -12.22,
+        -1.5707963267948966
+      ],
+      "distance_m": 0.72,
+      "speed_mps": 0.35
+    },
+    {
+      "id": "negative_08",
+      "split": "calibration",
+      "group": "negative_08",
+      "category": "negative",
+      "label": null,
+      "view": "white_greenhouse",
+      "spawn": [
+        9.5,
+        -10.65,
+        0.77
+      ],
+      "distance_m": 0.72,
+      "speed_mps": 0.35
+    },
+    {
+      "id": "negative_09",
+      "split": "test",
+      "group": "negative_09",
+      "category": "negative",
+      "label": null,
+      "view": "center_row_north",
+      "spawn": [
+        5.29,
+        12.5,
+        1.5707963267948966
+      ],
+      "distance_m": 0.72,
+      "speed_mps": 0.35
+    },
+    {
+      "id": "negative_10",
+      "split": "test",
+      "group": "negative_10",
+      "category": "negative",
+      "label": null,
+      "view": "center_row_south",
+      "spawn": [
+        0.24,
+        4.45,
+        -1.5707963267948966
+      ],
+      "distance_m": 0.72,
+      "speed_mps": 0.35
+    },
+    {
+      "id": "negative_11",
+      "split": "test",
+      "group": "negative_11",
+      "category": "negative",
+      "label": null,
+      "view": "open_west",
+      "spawn": [
+        -7.4,
+        -11.85,
+        -2.42
+      ],
+      "distance_m": 0.72,
+      "speed_mps": 0.35
+    },
+    {
+      "id": "negative_12",
+      "split": "test",
+      "group": "negative_12",
+      "category": "negative",
+      "label": null,
+      "view": "white_greenhouse",
+      "spawn": [
+        8.0,
+        -8.8,
+        0.42
+      ],
+      "distance_m": 0.72,
+      "speed_mps": 0.35
+    },
+    {
+      "id": "supply_north_2",
+      "split": "calibration",
+      "group": "supply_north_2",
+      "category": "landmark",
+      "label": "supply",
+      "view": "north",
+      "spawn": [
+        9.17,
+        -5.86,
+        1.5707963267948966
+      ],
+      "distance_m": 0.82,
+      "speed_mps": 0.34
+    },
+    {
+      "id": "supply_north_3",
+      "split": "test",
+      "group": "supply_north_3",
+      "category": "landmark",
+      "label": "supply",
+      "view": "north",
+      "spawn": [
+        9.33,
+        -0.25,
+        1.5707963267948966
+      ],
+      "distance_m": 1.35,
+      "speed_mps": 0.44
+    },
+    {
+      "id": "supply_south_2",
+      "split": "calibration",
+      "group": "supply_south_2",
+      "category": "landmark",
+      "label": "supply",
+      "view": "south",
+      "spawn": [
+        9.17,
+        13.94,
+        -1.5707963267948966
+      ],
+      "distance_m": 0.63,
+      "speed_mps": 0.34
+    },
+    {
+      "id": "supply_south_3",
+      "split": "test",
+      "group": "supply_south_3",
+      "category": "landmark",
+      "label": "supply",
+      "view": "south",
+      "spawn": [
+        9.33,
+        9.8,
+        -1.5707963267948966
+      ],
+      "distance_m": 1.35,
+      "speed_mps": 0.44
+    },
+    {
+      "id": "row1_2_north",
+      "split": "calibration",
+      "group": "lane1_segment2",
+      "category": "row",
+      "label": "lane_1",
+      "view": "north",
+      "spawn": [
+        -9.25,
+        1.58,
+        1.5707963267948966
+      ],
+      "distance_m": 6.6,
+      "speed_mps": 0.55,
+      "longitudinal_bounds": [
+        1.58,
+        8.18
+      ]
+    },
+    {
+      "id": "row1_2_south",
+      "split": "calibration",
+      "group": "lane1_segment2",
+      "category": "row",
+      "label": "lane_1",
+      "view": "south",
+      "spawn": [
+        -9.25,
+        8.18,
+        -1.5707963267948966
+      ],
+      "distance_m": 6.6,
+      "speed_mps": 0.55,
+      "longitudinal_bounds": [
+        1.58,
+        8.18
+      ]
+    },
+    {
+      "id": "row1_3_north",
+      "split": "test",
+      "group": "lane1_segment3",
+      "category": "row",
+      "label": "lane_1",
+      "view": "north",
+      "spawn": [
+        -9.25,
+        9.36,
+        1.5707963267948966
+      ],
+      "distance_m": 7.99,
+      "speed_mps": 0.55,
+      "longitudinal_bounds": [
+        9.36,
+        17.35
+      ]
+    },
+    {
+      "id": "row1_3_south",
+      "split": "test",
+      "group": "lane1_segment3",
+      "category": "row",
+      "label": "lane_1",
+      "view": "south",
+      "spawn": [
+        -9.25,
+        17.35,
+        -1.5707963267948966
+      ],
+      "distance_m": 7.99,
+      "speed_mps": 0.55,
+      "longitudinal_bounds": [
+        9.36,
+        17.35
+      ]
+    },
+    {
+      "id": "row2_1_north",
+      "split": "calibration",
+      "group": "lane2_segment1",
+      "category": "row",
+      "label": "lane_2",
+      "view": "north",
+      "spawn": [
+        -5.15,
+        -6.42,
+        1.5707963267948966
+      ],
+      "distance_m": 6.82,
+      "speed_mps": 0.55,
+      "longitudinal_bounds": [
+        -6.42,
+        0.4
+      ]
+    },
+    {
+      "id": "row2_1_south",
+      "split": "calibration",
+      "group": "lane2_segment1",
+      "category": "row",
+      "label": "lane_2",
+      "view": "south",
+      "spawn": [
+        -5.15,
+        0.4,
+        -1.5707963267948966
+      ],
+      "distance_m": 6.82,
+      "speed_mps": 0.55,
+      "longitudinal_bounds": [
+        -6.42,
+        0.4
+      ]
+    },
+    {
+      "id": "row2_2_north",
+      "split": "test",
+      "group": "lane2_segment2",
+      "category": "row",
+      "label": "lane_2",
+      "view": "north",
+      "spawn": [
+        -5.15,
+        1.58,
+        1.5707963267948966
+      ],
+      "distance_m": 6.6,
+      "speed_mps": 0.55,
+      "longitudinal_bounds": [
+        1.58,
+        8.18
+      ]
+    },
+    {
+      "id": "row2_2_south",
+      "split": "test",
+      "group": "lane2_segment2",
+      "category": "row",
+      "label": "lane_2",
+      "view": "south",
+      "spawn": [
+        -5.15,
+        8.18,
+        -1.5707963267948966
+      ],
+      "distance_m": 6.6,
+      "speed_mps": 0.55,
+      "longitudinal_bounds": [
+        1.58,
+        8.18
+      ]
+    },
+    {
+      "id": "row3_1_north",
+      "split": "test",
+      "group": "lane3_segment1",
+      "category": "row",
+      "label": "lane_3",
+      "view": "north",
+      "spawn": [
+        0.0,
+        -6.42,
+        1.5707963267948966
+      ],
+      "distance_m": 6.82,
+      "speed_mps": 0.55,
+      "longitudinal_bounds": [
+        -6.42,
+        0.4
+      ]
+    },
+    {
+      "id": "row3_1_south",
+      "split": "test",
+      "group": "lane3_segment1",
+      "category": "row",
+      "label": "lane_3",
+      "view": "south",
+      "spawn": [
+        0.0,
+        0.4,
+        -1.5707963267948966
+      ],
+      "distance_m": 6.82,
+      "speed_mps": 0.55,
+      "longitudinal_bounds": [
+        -6.42,
+        0.4
+      ]
+    },
+    {
+      "id": "row3_3_north",
+      "split": "calibration",
+      "group": "lane3_segment3",
+      "category": "row",
+      "label": "lane_3",
+      "view": "north",
+      "spawn": [
+        0.0,
+        9.36,
+        1.5707963267948966
+      ],
+      "distance_m": 7.99,
+      "speed_mps": 0.55,
+      "longitudinal_bounds": [
+        9.36,
+        17.35
+      ]
+    },
+    {
+      "id": "row3_3_south",
+      "split": "calibration",
+      "group": "lane3_segment3",
+      "category": "row",
+      "label": "lane_3",
+      "view": "south",
+      "spawn": [
+        0.0,
+        17.35,
+        -1.5707963267948966
+      ],
+      "distance_m": 7.99,
+      "speed_mps": 0.55,
+      "longitudinal_bounds": [
+        9.36,
+        17.35
+      ]
+    },
+    {
+      "id": "row4_2_north",
+      "split": "calibration",
+      "group": "lane4_segment2",
+      "category": "row",
+      "label": "lane_4",
+      "view": "north",
+      "spawn": [
+        5.15,
+        1.58,
+        1.5707963267948966
+      ],
+      "distance_m": 6.6,
+      "speed_mps": 0.55,
+      "longitudinal_bounds": [
+        1.58,
+        8.18
+      ]
+    },
+    {
+      "id": "row4_2_south",
+      "split": "calibration",
+      "group": "lane4_segment2",
+      "category": "row",
+      "label": "lane_4",
+      "view": "south",
+      "spawn": [
+        5.15,
+        8.18,
+        -1.5707963267948966
+      ],
+      "distance_m": 6.6,
+      "speed_mps": 0.55,
+      "longitudinal_bounds": [
+        1.58,
+        8.18
+      ]
+    },
+    {
+      "id": "row4_3_north",
+      "split": "test",
+      "group": "lane4_segment3",
+      "category": "row",
+      "label": "lane_4",
+      "view": "north",
+      "spawn": [
+        5.15,
+        9.36,
+        1.5707963267948966
+      ],
+      "distance_m": 7.99,
+      "speed_mps": 0.55,
+      "longitudinal_bounds": [
+        9.36,
+        17.35
+      ]
+    },
+    {
+      "id": "row4_3_south",
+      "split": "test",
+      "group": "lane4_segment3",
+      "category": "row",
+      "label": "lane_4",
+      "view": "south",
+      "spawn": [
+        5.15,
+        17.35,
+        -1.5707963267948966
+      ],
+      "distance_m": 7.99,
+      "speed_mps": 0.55,
+      "longitudinal_bounds": [
+        9.36,
+        17.35
+      ]
+    },
+    {
+      "id": "row5_1_north",
+      "split": "calibration",
+      "group": "lane5_segment1",
+      "category": "row",
+      "label": "lane_5",
+      "view": "north",
+      "spawn": [
+        9.25,
+        -6.42,
+        1.5707963267948966
+      ],
+      "distance_m": 6.82,
+      "speed_mps": 0.55,
+      "longitudinal_bounds": [
+        -6.42,
+        0.4
+      ]
+    },
+    {
+      "id": "row5_1_south",
+      "split": "calibration",
+      "group": "lane5_segment1",
+      "category": "row",
+      "label": "lane_5",
+      "view": "south",
+      "spawn": [
+        9.25,
+        0.4,
+        -1.5707963267948966
+      ],
+      "distance_m": 6.82,
+      "speed_mps": 0.55,
+      "longitudinal_bounds": [
+        -6.42,
+        0.4
+      ]
+    },
+    {
+      "id": "row5_2_north",
+      "split": "test",
+      "group": "lane5_segment2",
+      "category": "row",
+      "label": "lane_5",
+      "view": "north",
+      "spawn": [
+        9.25,
+        1.58,
+        1.5707963267948966
+      ],
+      "distance_m": 6.6,
+      "speed_mps": 0.55,
+      "longitudinal_bounds": [
+        1.58,
+        8.18
+      ]
+    },
+    {
+      "id": "row5_2_south",
+      "split": "test",
+      "group": "lane5_segment2",
+      "category": "row",
+      "label": "lane_5",
+      "view": "south",
+      "spawn": [
+        9.25,
+        8.18,
+        -1.5707963267948966
+      ],
+      "distance_m": 6.6,
+      "speed_mps": 0.55,
+      "longitudinal_bounds": [
+        1.58,
+        8.18
+      ]
+    }
+  ]
+}

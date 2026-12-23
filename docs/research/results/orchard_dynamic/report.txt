@@ -1,0 +1,60 @@
+果园动态接管与停车监督聚合小试
+
+实验边界
+
+在 orchard_s000/noon、隔离 ROS 域 153 下运行。基线为 orchard_stop_pilot_20261130/language_seed0.pt。聚合组复用同一动作头、冻结 Qwen 特征差分、120 轮训练、种子 0、学习率与旧样本构造。闭环沿用 0.50 阈值、连续三个新预测、0.7 m 前视、0.08 m/s 蠕行下限和原速度限制。目标坐标参与专家接管触发和专家几何控制；正式 eval 分支仅用于事后判分。
+
+接管与记录
+
+策略和专家共用一个进程和一个 /cmd_vel 发布者。只有一次普通回合起点重置；接管时直接在当前观测计算第一条专家控制。桥接看门狗未更改，扫描安全优先于任一控制源。接管的命令间隔以发送进程的单调墙钟和相邻观测仿真时间记录。桥接未提供逐命令接收回执。
+
+HDF5 中 rgb 为当前参与推理或专家控制的原始 RGB8 像素，scan 为每帧全部 360 束。ticks 记录三类消息时间戳、位姿、车体 vx/vy/ω、控制权、实际发布命令、传感器有效范围、计算耗时和停车原因。策略段另存十个路点、跟踪点及索引、Stop logit 和概率。专家段由专家直接闭环发布命令，模型预测列为空。当前 ROS 接口没有逐轮转角和轮速，本轮未重启或改造桥接接口。
+
+最初的两个进区接管均通过。最后一条策略命令到第一条专家命令的墙钟间隔，左 12.9 ms、右 15.6 ms；相邻观测的仿真间隔 0.033 s、0.100 s；实际纵向速度变化 0.0043 m/s、0.0395 m/s。首个专家命令仍为正向运动，下一观测仍在移动。最后在正确停靠区停稳，距圆心 0.299 m、0.318 m。确认通过后继续采进区前及出区前。
+
+监督边界
+
+训练只读取通过质量检查的专家段。专家实际发送的制动命令提供 Stop 正标签，区内持续停稳作为入选检查。安全停车独立记录。接管前策略帧保留供诊断，完全不进入新增监督。十路点由全在专家控制区间内的后续里程计按 0.5 s 间隔插值；如果未来 5 s 超出记录，只计算该样本的 Stop 损失。各文件的监督行数见 fit.json。
+
+扩采六条共 1,146 帧。RGB–scan 最大时间差 33.4 ms，odom–scan 最大时间差 66.7 ms。单次接管的相邻观测间隔 0.033–0.100 仿真秒，命令发布间隔 12.9–91.5 ms，纵向速度变化 0.0023–0.0396 m/s。两条出区前接管的第一条专家命令是基于当时位置主动制动，接管前后的实测速度连续且保持非零。六条最终均在正确区停稳，距圆心 0.265–0.318 m。三种接管的目标距离分别约为进区前 0.522–0.539 m、刚进区 0.388–0.397 m、出区前 0.236–0.239 m。详细时间戳和有效扫描统计见 dataset_audit.json。
+
+新增 56 行专家监督（43 制动、13 继续），每行十路点的 5 s 时域都完全处于专家控制区间。与原 502 行合并后，新样本占 10.0%，Stop 正类从 198/502 变为 241/558。训练统一洗牌，没有把回归起点的数据伪称为独立测试。六条采集也未覆盖完全越过目标后再返回的任务，当前证据限于出区前动态制动等三种接管时刻。
+
+离线对照（种子 0）
+
+同一批历史 pair03 专家终点，正确条件和错误条件的阈值命中在两组均为 6/6 与 0/6。错误条件 Stop 概率中位数由 0.00023 升至 0.01097，仍低于运行阈值。五个共享锚点的左右跟踪点符号均保持 5/5，横向平均差由 0.074 m 降至 0.056 m；原训练锚点则从 12/12 变为 11/12。新增样本后训练路点 MAE 由 1.74 cm 变为 2.81 cm，两次训练目标集合不同。前两项是在相同诊断观测上的直接对照。历史 pair03 终点帧未用于拟合，但位置条件与新增数据相近，只作为回归诊断。详见 offline_comparison.json。
+
+固定控制器闭环结果
+
+                                  原模型结果                        聚合模型结果
+原左起点（回归）                  历史：进区后未锁停，超时           提前锁停：0.546 m，停在 0.528 m
+原右起点（回归）                  历史：进区后未及时锁停，越界       提前锁停：0.524 m，停在 0.518 m
+独立新起点左指令                  进区后未锁停，超时                 提前锁停：0.526 m，停在 0.504 m
+独立新起点右指令                  区内成功，停在 0.154 m             区内成功，停在 0.368 m
+
+距离均为到指令指定圆心。目标圆半径 0.40 m。聚合模型三个失败回合全部在进区前锁停，触发时纵向速度 0.046–0.107 m/s。新起点右指令在距圆心 0.382 m 时锁停、实际 vx=0.094 m/s。两组均无错误目标区停车或扫描急停。原起点的原模型结果引用 orchard_stop_pilot_20261130/closed_loop_summary.json；独立新起点使用本轮同一记录器进行 A/B 复测。这里的独立新起点只有一个物理起点，两种指令各跑一次。本轮没有统计正式成功率，也没有验证跨布局泛化。
+
+这次聚合成功提高了 Stop 的触发，但将原起点的问题从进区后不及时锁停变为进区前锁停。没有证据支持替换基线。新增监督中制动有 43 行、继续 13 行，且靠近进区边界的继续状态仅来自两次进区前接管；这是下一条需要独立检验的解释。下一轮应在离线回放中按距离阶段和状态分布核查这次误停，再设计同区域动态继续与制动的平衡对照。原阈值与连续帧规则未调整。
+
+复现命令
+
+    qa=data/qa/orchard_dynamic_20261130
+    baseline=data/qa/orchard_stop_pilot_20261130
+    out=$(mktemp -d /tmp/orchard-dynamic.XXXXXX)
+    ROS_DOMAIN_ID=153 scripts/step2_run.sh --robot ranger --headless --duration 185 --layout configs/scenes/orchard_s000.json --lighting noon
+
+仿真桥接就绪后，在另一终端运行：
+
+    source /isaac-sim/setup_ros_env.sh
+    export FASTDDS_BUILTIN_TRANSPORTS=UDPv4
+    export PYTHONPATH="/isaac-sim/exts/isaacsim.ros2.core/jazzy/rclpy:${PYTHONPATH:-}"
+    export ROS_DOMAIN_ID=153 HF_HUB_OFFLINE=1
+    /isaac-sim/python.sh scripts/orchard_dynamic_rollout.py --checkpoint "$baseline/language_seed0.pt" --tasks "$baseline/smoke_tasks.json" --out "$out/episodes" --require-handoff --runs pair03_left:entry pair03_right:entry
+    /isaac-sim/python.sh scripts/orchard_dynamic_rollout.py --checkpoint "$baseline/language_seed0.pt" --tasks "$baseline/smoke_tasks.json" --out "$out/episodes" --runs pair03_left:pre pair03_right:pre pair03_left:outbound pair03_right:outbound
+    /isaac-sim/python.sh scripts/fit_orchard_stop_pilot.py --prior data/qa/orchard_language_visible_20261130 --root "$baseline" --dynamic "$out/episodes" --groups language --seed-count 1 --weights-dir "$out/weights" --out "$out/fit.json"
+
+闭环评估使用同条件独立仿真，连接同一隔离域。原起点为回归验证，new_left/new_right 是一对本轮未用于聚合的同布局新起点。
+
+    /isaac-sim/python.sh scripts/orchard_dynamic_rollout.py --checkpoint "$baseline/language_seed0.pt" --tasks "$qa/eval_tasks.json" --out "$out/eval_baseline_new" --runs new_left:eval new_right:eval
+    /isaac-sim/python.sh scripts/orchard_dynamic_rollout.py --checkpoint "$out/weights/language_seed0.pt" --tasks "$qa/eval_tasks.json" --out "$out/eval_aggregated" --runs pair03_left:eval pair03_right:eval new_left:eval new_right:eval
+    /isaac-sim/python.sh scripts/analyze_orchard_dynamic.py --root "$out" --out "$out/closed_loop.json"

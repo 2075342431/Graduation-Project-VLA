@@ -1,0 +1,44 @@
+{
+  "fixture_id": "v7_a_supply_park_v1",
+  "coordinate_frame": "world",
+  "scene_dir": "assets/agri_vln_v7/orchard_a",
+  "tasks": [
+    {
+      "name": "v7_a_supply_park_v1",
+      "scene_id": "agri_vln_v7_orchard_A_t1_a64638275f47",
+      "base_layout_id": "agri_vln_v7_A_9e5a637d36bc",
+      "scene": "orchard",
+      "lighting_id": "v7_a_authored_day",
+      "split": "engineering",
+      "task_type": "stop_at_landmark",
+      "instruction": "Drive to the blue-roofed supply shed and stop beside it.",
+      "instruction_zh": "开到蓝顶物资棚旁边停稳。",
+      "landmark": {
+        "id": "v7_a_supply",
+        "usd_prim": "/World/Supply",
+        "center_xy": [11.85, 4.69],
+        "visible_from_spawn_front_camera": false
+      },
+      "parking_zone_id": "v7_a_supply_west_lane",
+      "spawn": [2.0, -9.0, 0.0],
+      "goal": [9.25, 4.40, 1.5707963267948966],
+      "centerline": [
+        [2.0, -9.0],
+        [7.55, -9.0],
+        [8.20, -8.87],
+        [8.75, -8.50],
+        [9.12, -7.95],
+        [9.25, -7.30],
+        [9.25, 4.40]
+      ],
+      "timeout_sim": 100.0,
+      "acceptance": {
+        "goal_radius_m": 0.35,
+        "yaw_deg": 15.0,
+        "stop_speed_mps": 0.05,
+        "stop_yaw_rate_rad_s": 0.10,
+        "hold_s": 1.0
+      }
+    }
+  ]
+}

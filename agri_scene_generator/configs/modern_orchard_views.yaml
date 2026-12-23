@@ -1,0 +1,19 @@
+views:
+  - name: orchard_overview
+    eye: [1.5, -9.0, 9.8]
+    target: [18.8, 10.1, 0.5]
+    focal_mm: 14
+    far_clip_m: 500
+  - name: trellis_detail
+    eye: [9.6, 5.28, 1.29]
+    target: [10.78, 3.53, 1.35]
+    focal_mm: 15
+  - name: drip_detail
+    eye: [10.2, 4.40, 0.68]
+    target: [11.3, 3.16, 0.24]
+    focal_mm: 20
+  - name: headland
+    eye: [35.0, 11.4, 4.7]
+    target: [27.0, 9.8, 0.82]
+    focal_mm: 14
+    far_clip_m: 500

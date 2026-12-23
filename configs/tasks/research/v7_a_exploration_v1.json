@@ -1,0 +1,8 @@
+{
+  "experiment_id": "v7_a_exploration_v1",
+  "scene_dir": "assets/agri_vln_v7/orchard_a",
+  "scene_id": "agri_vln_v7_orchard_A_t1_a64638275f47",
+  "work_area_map_xyxy": [-11.0, -15.0, 11.0, 22.5],
+  "simulation_budget_s": 300.0,
+  "navigation_goal_timeout_s": 45.0
+}

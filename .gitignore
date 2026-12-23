@@ -10,9 +10,9 @@ venv/
 !/assets/orchard/
 /assets/orchard/*
 !/assets/orchard/orchard_nav.usda
-/data/*
-!/data/eval_*.json
-!/data/eval_vla/
+
+# 原始采集、特征缓存和批量评测留在本机；可发布的结果归档到 docs/research/results/。
+/data/
 /logs/
 /runs/
 *.log

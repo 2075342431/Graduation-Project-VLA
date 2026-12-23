@@ -1,0 +1,21 @@
+template: smart_farm
+scene_type: farmland
+terrain: {length: 64, width: 33, material: loam_pbr}
+layout: {type: straight, origin: [6.5, 4.35], length: 51, row_count: 12, row_spacing: 2.2}
+beds: {width: 1.02, height: 0.23, top_fraction: 0.56, irrigation: true}
+farm: {headland_depth: 5.0, service_road_width: 2.8}
+vegetation:
+  crop_type: cabbage
+  plant_spacing: 0.56
+  position_jitter: 0.06
+  missing_rate: 0.03
+  scale_range: [0.80, 1.15]
+navigation: {mode: auto, map_resolution: 0.08}
+surface:
+  cover_material: orchard_sward
+  alley: compacted
+  track_strength: 0.43
+  track_half_gauge: 0.33
+  margin: 30
+  context: {variant: cabbage_green, row_spacing: 2.1, plant_spacing: 0.68, road_width: 4.5, block_depth: 23}
+lighting: {preset: orchard_soft_daylight}

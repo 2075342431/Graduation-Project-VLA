@@ -1,8 +1,8 @@
 {
   "noon": {
-    "dome_intensity": 250.0,
+    "dome_intensity": 600.0,
     "dome_color": [1.0, 1.0, 1.0],
-    "sun_intensity": 3200.0,
+    "sun_intensity": 2600.0,
     "sun_color": [1.0, 0.98, 0.92],
     "sun_elevation_deg": 65.0,
     "sun_azimuth_deg": 35.0,
@@ -11,9 +11,9 @@
     "description": "晴天正午，强直射光"
   },
   "overcast": {
-    "dome_intensity": 650.0,
+    "dome_intensity": 900.0,
     "dome_color": [0.90, 0.93, 0.97],
-    "sun_intensity": 700.0,
+    "sun_intensity": 600.0,
     "sun_color": [0.92, 0.95, 1.0],
     "sun_elevation_deg": 55.0,
     "sun_azimuth_deg": 120.0,
@@ -22,9 +22,9 @@
     "description": "阴天，柔和漫射光"
   },
   "low_sun": {
-    "dome_intensity": 180.0,
+    "dome_intensity": 320.0,
     "dome_color": [1.0, 0.86, 0.72],
-    "sun_intensity": 2600.0,
+    "sun_intensity": 2200.0,
     "sun_color": [1.0, 0.80, 0.62],
     "sun_elevation_deg": 12.0,
     "sun_azimuth_deg": 90.0,

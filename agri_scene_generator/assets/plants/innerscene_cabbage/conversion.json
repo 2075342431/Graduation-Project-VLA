@@ -1,0 +1,268 @@
+{
+  "source_format": ".glb",
+  "source_name": "innerscene_cabbage.glb",
+  "source_sha256": "ddba8a0941cc16238e92b90cf642d4c0b9637ade97891f49f035956d0f9d270f",
+  "blender_version": "4.5.16 LTS",
+  "import_axes": "Z-up (Blender)",
+  "source_imported_bounds_m": {
+    "min": [
+      -0.17599444091320038,
+      -0.16600005328655243,
+      0.0
+    ],
+    "max": [
+      0.1959574818611145,
+      0.15299199521541595,
+      0.23905199766159058
+    ],
+    "dimensions": [
+      0.3719519227743149,
+      0.3189920485019684,
+      0.23905199766159058
+    ]
+  },
+  "source_meshes": [
+    {
+      "name": "Cabbage cut stem and dense inner head",
+      "min": [
+        -0.07980000227689743,
+        -0.07980000227689743,
+        0.0
+      ],
+      "max": [
+        0.07980000227689743,
+        0.07980000227689743,
+        0.23024675250053406
+      ],
+      "dimensions": [
+        0.15960000455379486,
+        0.15960000455379486,
+        0.23024675250053406
+      ],
+      "triangles": 928,
+      "materials": [
+        "cabbage head, core and midribs"
+      ],
+      "uv_layers": [
+        "UVMap"
+      ]
+    },
+    {
+      "name": "Cabbage head leaves (alpha-cut, wrapping over the top)",
+      "min": [
+        -0.09437193721532822,
+        -0.09086186438798904,
+        0.07128355652093887
+      ],
+      "max": [
+        0.09180046617984772,
+        0.09428152441978455,
+        0.23905199766159058
+      ],
+      "dimensions": [
+        0.18617240339517593,
+        0.1851433888077736,
+        0.1677684411406517
+      ],
+      "triangles": 2240,
+      "materials": [
+        "cabbage leaves (waxy)"
+      ],
+      "uv_layers": [
+        "UVMap"
+      ]
+    },
+    {
+      "name": "Cabbage wrapper leaves (thick solid blades)",
+      "min": [
+        -0.17599444091320038,
+        -0.16600005328655243,
+        0.010615583509206772
+      ],
+      "max": [
+        0.1959574818611145,
+        0.15299199521541595,
+        0.22053995728492737
+      ],
+      "dimensions": [
+        0.3719519227743149,
+        0.3189920485019684,
+        0.2099243737757206
+      ],
+      "triangles": 5280,
+      "materials": [
+        "cabbage wrapper leaves (thick, waxy)"
+      ],
+      "uv_layers": [
+        "UVMap"
+      ]
+    },
+    {
+      "name": "Cabbage wrapper midribs and raised veins",
+      "min": [
+        -0.17159152030944824,
+        -0.1529773771762848,
+        0.003137826919555664
+      ],
+      "max": [
+        0.18908797204494476,
+        0.15252257883548737,
+        0.2076093554496765
+      ],
+      "dimensions": [
+        0.360679492354393,
+        0.30549995601177216,
+        0.20447152853012085
+      ],
+      "triangles": 5328,
+      "materials": [
+        "cabbage head, core and midribs"
+      ],
+      "uv_layers": [
+        "UVMap"
+      ]
+    }
+  ],
+  "excluded_meshes": [],
+  "normalized_bounds_m": {
+    "min": [
+      -0.18248379230499268,
+      -0.16600005328655243,
+      0.0
+    ],
+    "max": [
+      0.1894681304693222,
+      0.15299199521541595,
+      0.23905199766159058
+    ],
+    "dimensions": [
+      0.3719519227743149,
+      0.3189920485019684,
+      0.23905199766159058
+    ]
+  },
+  "normalized_meshes": [
+    {
+      "name": "Cabbage cut stem and dense inner head",
+      "min": [
+        -0.08628936111927032,
+        -0.07980000227689743,
+        0.0
+      ],
+      "max": [
+        0.07331064343452454,
+        0.07980000227689743,
+        0.23024675250053406
+      ],
+      "dimensions": [
+        0.15960000455379486,
+        0.15960000455379486,
+        0.23024675250053406
+      ],
+      "triangles": 928,
+      "materials": [
+        "cabbage head, core and midribs"
+      ],
+      "uv_layers": [
+        "UVMap"
+      ]
+    },
+    {
+      "name": "Cabbage head leaves (alpha-cut, wrapping over the top)",
+      "min": [
+        -0.10086129605770111,
+        -0.09086186438798904,
+        0.07128355652093887
+      ],
+      "max": [
+        0.08531110733747482,
+        0.09428152441978455,
+        0.23905199766159058
+      ],
+      "dimensions": [
+        0.18617240339517593,
+        0.1851433888077736,
+        0.1677684411406517
+      ],
+      "triangles": 2240,
+      "materials": [
+        "cabbage leaves (waxy)"
+      ],
+      "uv_layers": [
+        "UVMap"
+      ]
+    },
+    {
+      "name": "Cabbage wrapper leaves (thick solid blades)",
+      "min": [
+        -0.18248379230499268,
+        -0.16600005328655243,
+        0.010615583509206772
+      ],
+      "max": [
+        0.1894681304693222,
+        0.15299199521541595,
+        0.22053995728492737
+      ],
+      "dimensions": [
+        0.3719519227743149,
+        0.3189920485019684,
+        0.2099243737757206
+      ],
+      "triangles": 5280,
+      "materials": [
+        "cabbage wrapper leaves (thick, waxy)"
+      ],
+      "uv_layers": [
+        "UVMap"
+      ]
+    },
+    {
+      "name": "Cabbage wrapper midribs and raised veins",
+      "min": [
+        -0.17808087170124054,
+        -0.1529773771762848,
+        0.003137826919555664
+      ],
+      "max": [
+        0.18259862065315247,
+        0.15252257883548737,
+        0.2076093554496765
+      ],
+      "dimensions": [
+        0.360679492354393,
+        0.30549995601177216,
+        0.20447152853012085
+      ],
+      "triangles": 5328,
+      "materials": [
+        "cabbage head, core and midribs"
+      ],
+      "uv_layers": [
+        "UVMap"
+      ]
+    }
+  ],
+  "anchor_before_normalization_m": [
+    0.006489356979727745,
+    0.0,
+    0.0
+  ],
+  "scale_applied": 1.0,
+  "xy_scale_applied": 1.0,
+  "radius_m": 0.1930859735491065,
+  "above_ground_radius_at_or_below_m": {
+    "0.08": 0.1324491702121552,
+    "0.15": 0.18960641341641385,
+    "0.35": 0.1930859735491065,
+    "0.75": 0.1930859735491065,
+    "0.8": 0.1930859735491065
+  },
+  "output_axes": "Z-up, metres",
+  "triangles": 13776,
+  "files": {
+    "plant.usdc": 971505,
+    "textures/produce_cabbage_basecolor.png": 2654081,
+    "textures/produce_fix2_cabbage_basecolor.png": 2936002
+  }
+}

@@ -1,0 +1,95 @@
+[
+  {
+    "task": "pair03_left",
+    "group": "language",
+    "control_steps": 197,
+    "stop_reason": "timeout",
+    "final_xy_yaw": [
+      3.841322660446167,
+      4.321974754333496,
+      0.7396809182941873
+    ],
+    "settled": true,
+    "distance_to_correct_m": 0.9798540831876288,
+    "distance_to_wrong_m": 1.6171159002770925,
+    "correct_zone": false,
+    "wrong_zone": false,
+    "trace": "data/qa/orchard_stop_pilot_20261130/smoke_pair03_left.jsonl",
+    "min_correct_distance_m": 0.06145750383191035,
+    "control_frames_in_correct_zone": 46,
+    "first_correct_zone_s": 12.166666666,
+    "max_stop_in_correct_zone": 0.38860026001930237,
+    "peak_stop": 0.5894744992256165,
+    "longest_stop_streak_in_zone": 0,
+    "longest_stop_streak_total": 1,
+    "first_lookahead_xy": [
+      0.6934145190272214,
+      0.03421254856413547
+    ],
+    "median_lookahead_nominal_index": 10.0,
+    "speed_tracking_mae_m_s": 0.02669735090949918,
+    "yaw_rate_tracking_mae_rad_s": 0.030927847532370403
+  },
+  {
+    "task": "pair03_right",
+    "group": "language",
+    "control_steps": 178,
+    "stop_reason": "model_stop",
+    "final_xy_yaw": [
+      3.546144485473633,
+      2.5270416736602783,
+      -1.330361160311255
+    ],
+    "settled": true,
+    "distance_to_correct_m": 0.6868984152265256,
+    "distance_to_wrong_m": 1.4764675453395282,
+    "correct_zone": false,
+    "wrong_zone": false,
+    "trace": "data/qa/orchard_stop_pilot_20261130/smoke_pair03_right.jsonl",
+    "min_correct_distance_m": 0.03678354662240928,
+    "control_frames_in_correct_zone": 42,
+    "first_correct_zone_s": 11.466666666999998,
+    "max_stop_in_correct_zone": 0.56251460313797,
+    "peak_stop": 0.9860712885856628,
+    "longest_stop_streak_in_zone": 1,
+    "longest_stop_streak_total": 3,
+    "first_lookahead_xy": [
+      0.6949805223056096,
+      -0.04904281402509644
+    ],
+    "median_lookahead_nominal_index": 8.441844992195515,
+    "speed_tracking_mae_m_s": 0.02986333064761443,
+    "yaw_rate_tracking_mae_rad_s": 0.052189113135551676
+  },
+  {
+    "task": "wrong_left_to_right",
+    "group": "language",
+    "control_steps": 77,
+    "stop_reason": "model_stop",
+    "final_xy_yaw": [
+      3.1718575954437256,
+      2.625056505203247,
+      -1.2702295726394812
+    ],
+    "settled": true,
+    "distance_to_correct_m": 0.3610327351847785,
+    "distance_to_wrong_m": 1.2760707699179565,
+    "correct_zone": true,
+    "wrong_zone": false,
+    "trace": "data/qa/orchard_stop_pilot_20261130/smoke_wrong_left_to_right.jsonl",
+    "min_correct_distance_m": 0.06400484125043603,
+    "control_frames_in_correct_zone": 45,
+    "first_correct_zone_s": 3.566666665999996,
+    "max_stop_in_correct_zone": 0.9065437316894531,
+    "peak_stop": 0.9065437316894531,
+    "longest_stop_streak_in_zone": 3,
+    "longest_stop_streak_total": 3,
+    "first_lookahead_xy": [
+      0.6837872273911607,
+      -0.0622615846066337
+    ],
+    "median_lookahead_nominal_index": 10.0,
+    "speed_tracking_mae_m_s": 0.054205151723600374,
+    "yaw_rate_tracking_mae_rad_s": 0.04629499451543251
+  }
+]
