@@ -13,6 +13,11 @@ from vla.mapless.model import TemporalPolicy
 @torch.no_grad()
 def run():
     motion=os.getenv('MOTION')=='1'
+    paired=os.getenv('PAIRED')=='1'
+    if paired:
+        from vla.mapless.distance import DistanceHead
+        distance=DistanceHead().eval()
+        distance.load_state_dict(torch.load('distance.pt',weights_only=True))
     if motion:
         from vla.mapless.model import MotionMemory
         estimator=MotionMemory().eval()
@@ -42,6 +47,8 @@ def run():
             state=None
             previous=(0.,0.)
             text=sentence(enc,phrase)[None]
+            if paired:
+                target=distance([phrase])[0]
             monitor=Feedback(key,phrase)
         assert monitor.task_id==key
         images=enc.image(np.load('obs.npy'))[None,None]
@@ -55,6 +62,10 @@ def run():
             # 农业命令使用固定技能长度先验，按意图分布选取。
             intent=out['intent'][0].softmax(-1)
             length=intent @ lengths
+            if paired:
+                intent=torch.zeros_like(intent)
+                intent[:,4]=1  # 固定跟行技能，只测语言距离条件
+                length=target
             progress=intent[:,:4].sum()*relative[:,1]+intent[:,4:].sum()*(length-relative[:,1]).clamp(-.5,2.)
             estimate=torch.stack((relative[:,0],progress),1)
             task=torch.cat((intent*5,torch.Tensor([velocity])*4,estimate*4),1)
@@ -66,6 +77,8 @@ def run():
         pred=dict(intent=int(out['intent'].argmax()),speed=out['speed'].item(),
                   angular=out['angular'].item(),stop=out['stop'].sigmoid().item(),
                   path=out['path'][0,0].tolist(),estimate=out['motion'][0,0].tolist())
+        if paired:
+            pred.update(intent=4,language_distance=target.item())
         previous=decode(pred)
         status=monitor.observe(stamp,*velocity,command=previous,prediction=pred)
         pred['status']=status['status']
