@@ -1,5 +1,9 @@
 # nav-platform · 农业 VLA 导航
 
+**当前研究主线见 [V5 纯模型导航总方案](docs/V5纯模型导航总方案.html) 和 [V5.0 实验说明](docs/V5纯模型导航.md)**。采用学习式时序记忆和分层视觉语言驾驶。推理不使用显式地图、拓扑、传统路径搜索或地点检索。原有 SLAM、Nav2 和 V4 文档保留供基线对照。
+
+历史本地实验代码归档于 `codex/archive-pre-v5`。主线保留仿真平台、驾驶基线与复现实验所需的依赖。
+
 面向果园、田间和温室的视觉语言动作导航科研平台。项目在 Isaac Sim 中使用 Ranger Mini 四轮转向底盘，研究通道跟随、地标停靠、空间记忆和有序巡检。历史巡检路线以 **V7 Orchard A 围栏修正版**为基线，学习策略沿用精修果园 V2 的独立数据协议。
 
 [巡检架构](docs/research/INSPECTION_ARCHITECTURE.md) · [执行清单](docs/research/INSPECTION_EXECUTION_PLAN.md) · [V7 实测和复现](docs/research/V7_ORCHARD_BASELINE.md) · [操作手册](docs/操作指令手册.md)

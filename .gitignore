@@ -25,3 +25,7 @@ venv/
 .vscode/
 .idea/
 .DS_Store
+
+# 本地前向评测产物
+/scripts/research/v4_forward/**/*.json*
+/scripts/research/v4_forward/**/*.csv

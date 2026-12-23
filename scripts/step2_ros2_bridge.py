@@ -57,7 +57,10 @@ parser.add_argument("--monitor-layout-contacts", action="store_true",
                     help="为 --layout 果园记录 PhysX 树干接触，仅评测遥测")
 parser.add_argument("--lighting", default="", help="光照预设，覆盖 layout.lighting_id")
 AppLauncher.add_app_launcher_args(parser)
+parser.add_argument("--four-cameras", action="store_true", help="Ranger 前视 RGB-D 加左右后 RGB")
 args_cli = parser.parse_args()
+if args_cli.four_cameras and args_cli.robot != "ranger":
+    parser.error("--four-cameras requires Ranger")
 args_cli.enable_cameras = True
 if args_cli.headless_sparse_camera and (
     not args_cli.headless or int(os.environ.get("LIVESTREAM", "0")) or args_cli.livestream > 0
@@ -256,6 +259,9 @@ def main():
             scene_cfg.robot.init_state.rot = spawn_rot
             log(f"layout spawn {spawn_pos} yaw={math.degrees(spawn_yaw):.1f} "
                 f"usd={usd_path}")
+        if args_cli.four_cameras:
+            import ranger_cameras
+            ranger_cameras.configure(scene_cfg)
         scene = InteractiveScene(scene_cfg)
         robot_mark = P.ROBOT_PRIM_MARK
         wheel_r, wheel_base = P.WHEEL_RADIUS, P.TRACK
@@ -314,6 +320,7 @@ def main():
 
     robot = scene["robot"]
     camera = scene["camera"]
+    surround = ranger_cameras.Surround(scene, sim.device, cam_pos, cam_rot) if args_cli.four_cameras else None
 
     # TiledCamera 的世界位姿从 USD prim 读取，但 Ranger 的 articulation 变换只写
     # PhysX/fabric，USD 里的 base_link 停在出生点，导致相机画面不跟车。这里不再
@@ -611,6 +618,9 @@ def main():
         tf_msg(R.FRAME_BASE, R.FRAME_LASER, scan_offset, (0.0, 0.0, 0.0, 1.0), 0.0),
         tf_msg(R.FRAME_BASE, R.FRAME_CAM, cam_pos, cam_rot, 0.0),
     ]
+    if surround:
+        surround.attach(node, tf_static, tf_msg, R.FRAME_BASE, Image, CameraInfo,
+                        qos_profile_sensor_data, qos_default)
     pub_tf_static.publish(tf_static)
 
     # 相机内参
@@ -744,6 +754,8 @@ def main():
         scene.write_data_to_sim()
         sim.step(render=not args_cli.headless_sparse_camera)
         scene.update(sim_dt)
+        if surround:
+            surround.follow(robot.data.root_pose_w.torch[0])
         if contact_view is not None:
             forces = contact_view.get_contact_force_matrix(dt=sim_dt)
             touching = bool(forces.abs().amax().item() > 0.01)
@@ -892,6 +904,8 @@ def main():
 
             pub_cam_info.publish(cam_info(R.FRAME_CAM, t_now))
             pub_depth_info.publish(cam_info(R.FRAME_CAM, t_now))
+            if surround:
+                surround.publish(t_now, Image, cam_info)
             counts["img"] += 1
 
         if t_sim - last_report >= 1.0:
